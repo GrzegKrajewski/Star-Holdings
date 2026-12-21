@@ -8,8 +8,9 @@ A web app for running wspólnota renovation projects. It is a proof of concept f
 
 ## Commands
 
+- Install: `uv venv --python 3.12 .venv`, then `uv pip install -r requirements-dev.txt`
 - Run locally: `uvicorn app.main:app --reload`
-- Tests: `pytest`
+- Tests: `pytest` (no database); `RUN_DB_TESTS=1 pytest` also runs the database tests, which reset the demo data
 - Reset and seed the demo database: `python -m db.seed --reset` (also Opcje → Resetuj demo)
 - Make the synthetic documents: `python -m demo.make_documents`
 - Put the demo offers into the inbox: `python -m demo.inject_offers`
