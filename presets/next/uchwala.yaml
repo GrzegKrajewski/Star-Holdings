@@ -1,0 +1,100 @@
+# Szablon: Uchwała właścicieli (format docs/BLOCKS.md). A second, different process built from
+# the same step card and blocks, to show reuse: no renovation, no contractor.
+# Resolution adopted by collecting votes individually (art. 23 ust. 1 ustawy o własności lokali);
+# votes are weighted by the flat's share (udział), so the project covers every lokal of the wspólnota.
+# Its stages are its own: the engine must accept stage names from the template (open question
+# in docs/DEMO_CASES.md). Not loaded by app/presets.py until the block engine switches over.
+# Dane syntetyczne.
+id: uchwala
+nazwa: Uchwała właścicieli
+opis: Projekt uchwały, zawiadomienie właścicieli, głosy per lokal i ogłoszenie wyniku.
+parametry:
+  termin_glosowania_dni: 14
+etapy:
+- nr: 1
+  nazwa: Projekt uchwały
+  kroki:
+  - nr: '1.1'
+    nazwa: Przygotuj projekt uchwały
+    opis: Treść uchwały z numerem, tytułem i uzasadnieniem.
+    wskazowki:
+    - Dołącz projekt uchwały.
+    - Uzupełnij numer i tytuł.
+    bloki:
+      pola:
+      - {klucz: uchwala_nr, etykieta: Numer uchwały}
+      - {klucz: tytul, etykieta: W sprawie}
+  - nr: '1.2'
+    nazwa: Uzgodnij projekt z zarządem
+    kto: zarząd
+    opis: Zarząd akceptuje treść przed wysłaniem do właścicieli.
+    wskazowki:
+    - Wyślij projekt zarządowi i dołącz jego odpowiedź.
+    - Gotowe, gdy zarząd zaakceptował treść.
+    bloki:
+      email:
+        do: zarzad
+      pola:
+      - {klucz: data_akceptacji, etykieta: Data akceptacji zarządu, typ: data}
+- nr: 2
+  nazwa: Zawiadomienie właścicieli
+  kroki:
+  - nr: '2.1'
+    nazwa: Zawiadom właścicieli o głosowaniu
+    opis: E-mail do właścicieli i ogłoszenie na klatkę z treścią uchwały i terminem.
+    wskazowki:
+    - Wpisz termin oddawania głosów.
+    - Dołącz projekt uchwały i kartę do głosowania.
+    - Właściciele bez e-maila dostają kartę do skrzynki.
+    bloki:
+      pola:
+      - {klucz: termin_glosowania, etykieta: Termin oddania głosów, typ: data}
+      email:
+        do: mieszkancy
+        zalacznik: ogloszenie_pdf
+- nr: 3
+  nazwa: Głosowanie
+  kroki:
+  - nr: '3.1'
+    nazwa: Zbierz głosy
+    kto: właściciele
+    opis: Głos przy każdym lokalu; wynik liczony udziałami.
+    wskazowki:
+    - Zapisz głos z karty, e-maila lub zebrania; dołącz skany kart.
+    - Sumy za, przeciw i wstrzymujących liczy system.
+    bloki:
+      lista_lokali:
+        kolumny: [glos]
+  - nr: '3.2'
+    nazwa: Przypomnij o głosowaniu
+    opcjonalny: true
+    opis: Kilka dni przed terminem, do właścicieli, którzy nie głosowali.
+    wskazowki:
+    - AI przygotuje przypomnienie – sprawdź termin.
+    bloki:
+      email:
+        do: mieszkancy
+        szkic_ai: przypomnienie
+- nr: 4
+  nazwa: Wynik
+  kroki:
+  - nr: '4.1'
+    nazwa: Ustal wynik
+    kto: zarząd
+    opis: Uchwała podjęta, gdy za głosowała większość udziałów.
+    wskazowki:
+    - Przepisz sumy z listy głosów i dołącz protokół podpisany przez zarząd.
+    bloki:
+      pola:
+      - {klucz: wynik, etykieta: Wynik}
+      - {klucz: za_udzialy, etykieta: Za (udziały), typ: procent}
+      - {klucz: data_podjecia, etykieta: Data podjęcia, typ: data}
+  - nr: '4.2'
+    nazwa: Zawiadom właścicieli o wyniku
+    opis: Każdy właściciel musi dostać informację o treści i wyniku uchwały.
+    wskazowki:
+    - Wyślij e-mail i powieś ogłoszenie; właścicielom bez e-maila – list.
+    bloki:
+      email:
+        do: mieszkancy
+        zalacznik: ogloszenie_pdf

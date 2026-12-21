@@ -355,7 +355,7 @@
       "nip": "9832753275",
       "sender_email": "vava.demo.case+inspektor1@gmail.com",
       "number": "IN/27/014",
-      "date": "2027-05-17",
+      "date": "2027-05-10",
       "budynek_id": 1,
       "scope": "Pełnienie funkcji inspektora nadzoru inwestorskiego w specjalności konstrukcyjno-budowlanej przy remoncie płyt balkonowych w budynku przy ul. Lipowej 14 w Warszawie (piony 3–5, 15 balkonów): sprawdzenie oferty i harmonogramu wykonawcy, udział w przekazaniu placu budowy, kontrola jakości robót co najmniej raz w tygodniu oraz przy robotach zanikających (zbrojenie, hydroizolacja), potwierdzanie obmiarów, udział w odbiorach częściowych i końcowym oraz sprawdzenie faktur wykonawcy pod kątem zgodności z umową.",
       "visits": "co najmniej 1 wizyta w tygodniu i na każde wezwanie wykonawcy",
@@ -367,7 +367,7 @@
       "validity_days": 30,
       "mime": "application/pdf",
       "size": 32170,
-      "sha256": "9aa314de97db747f9deef3a1741b6bb0d41488a2dcae028a43d420f9a2378c9c"
+      "sha256": "452cd5caff12c9e1774b87ec1a6520531d617ca586845d632a503a0c770d052b"
     },
     {
       "kind": "oferta_inspektor",
@@ -377,7 +377,7 @@
       "nip": "9198077049",
       "sender_email": "vava.demo.case+inspektor2@gmail.com",
       "number": "NT/2027/09",
-      "date": "2027-05-17",
+      "date": "2027-05-10",
       "budynek_id": 1,
       "scope": "Pełnienie funkcji inspektora nadzoru inwestorskiego w specjalności konstrukcyjno-budowlanej przy remoncie płyt balkonowych w budynku przy ul. Lipowej 14 w Warszawie (piony 3–5, 15 balkonów): sprawdzenie oferty i harmonogramu wykonawcy, udział w przekazaniu placu budowy, kontrola jakości robót co najmniej raz w tygodniu oraz przy robotach zanikających (zbrojenie, hydroizolacja), potwierdzanie obmiarów, udział w odbiorach częściowych i końcowym oraz sprawdzenie faktur wykonawcy pod kątem zgodności z umową.",
       "visits": "wizyty w uzgodnionym harmonogramie, nie rzadziej niż co 10 dni",
@@ -388,8 +388,8 @@
       "gross": "7134.00",
       "validity_days": 60,
       "mime": "application/pdf",
-      "size": 32259,
-      "sha256": "f361609584a369d0b48abb42ebd16873c9c92a32efadf62d53230d268f2d8779"
+      "size": 32257,
+      "sha256": "f3f9e6c13c46bef13632d50073ac9619818251820f6280cd2c6e42f927fcc681"
     },
     {
       "kind": "faktura",
@@ -775,5 +775,1399 @@
       "budynek_id": 5,
       "for_invoice": "faktura_inspektor3_grabowa27.xml"
     }
-  ]
+  ],
+  "sprawy": [
+    {
+      "plik": "uchwala_zarzadu_4-2027_lipowa14.pdf",
+      "projekt": "L14",
+      "krok": "1.1",
+      "rodzaj": "uchwala_zarzadu",
+      "tytul": "Uchwała Zarządu nr 4/2027 z 6 maja 2027 r.",
+      "dodal": "bolek",
+      "dodano": "2027-05-10T09:40",
+      "mime": "application/pdf",
+      "size": 36016,
+      "sha256": "ccec4b4b7f5a83d5e5ee8c61ccbaac3388ddd0631fc0fe930218e1932349cb5b"
+    },
+    {
+      "plik": "uchwala_zarzadu_11-2026_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.1",
+      "rodzaj": "uchwala_zarzadu",
+      "tytul": "Uchwała Zarządu nr 11/2026 z 12 listopada 2026 r.",
+      "dodal": "bolek",
+      "dodano": "2026-11-19T09:15",
+      "mime": "application/pdf",
+      "size": 36271,
+      "sha256": "2b6ef75ba3cbc8289e9372cb17c9048b6c25ca636112ffcec49eb0389b31b144"
+    },
+    {
+      "plik": "uchwala_zarzadu_2-2027_jasminowa8.pdf",
+      "projekt": "J8",
+      "krok": "1.1",
+      "rodzaj": "uchwala_zarzadu",
+      "tytul": "Uchwała Zarządu nr 2/2027 z 26 stycznia 2027 r.",
+      "dodal": "bolek",
+      "dodano": "2027-02-03T10:05",
+      "mime": "application/pdf",
+      "size": 35767,
+      "sha256": "ea96d8c05e78b795b59f897bbe7f4a8d7438f825174854815c87fdddb68b9ae7"
+    },
+    {
+      "plik": "uchwala_zarzadu_3-2026_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "1.1",
+      "rodzaj": "uchwala_zarzadu",
+      "tytul": "Uchwała Zarządu nr 3/2026 z 8 kwietnia 2026 r.",
+      "dodal": "lolek",
+      "dodano": "2026-04-15T11:20",
+      "mime": "application/pdf",
+      "size": 35485,
+      "sha256": "3cec418e8c9522d870172c3e1bb4ef732168d550b3c34ac149c8cd4f9733ab67"
+    },
+    {
+      "plik": "oferta_wykonawca4_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta OF/BT/2026/211 – BetonTech Sp. z o.o.",
+      "dodal": "system",
+      "dodano": "2026-11-30T09:30",
+      "nadawca": "vava.demo.case+wykonawca4@gmail.com",
+      "cena_m2": "650.00",
+      "netto": "40722.50",
+      "brutto": "43980.30",
+      "mime": "application/pdf",
+      "size": 33806,
+      "sha256": "13fa25ba0057cf57aac911089e185c37ee4fe1445d901ccdd0c094606714178a"
+    },
+    {
+      "plik": "oferta_wykonawca5_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta R/2026/11/58 – Renowa Budownictwo Sp. j.",
+      "dodal": "system",
+      "dodano": "2026-12-01T09:30",
+      "nadawca": "vava.demo.case+wykonawca5@gmail.com",
+      "cena_m2": "720.00",
+      "netto": "48308.00",
+      "brutto": "52172.64",
+      "mime": "application/pdf",
+      "size": 33618,
+      "sha256": "07666c457b485e83c3f3d8a3b463b6b107fd1a5ef8dcd851a79d4bcaf33edf30"
+    },
+    {
+      "plik": "oferta_wykonawca1_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta OF/2026/12/004 – Murex Remonty Sp. z o.o.",
+      "dodal": "system",
+      "dodano": "2026-12-02T09:30",
+      "nadawca": "vava.demo.case+wykonawca1@gmail.com",
+      "cena_m2": "690.00",
+      "netto": "43228.50",
+      "brutto": "46686.78",
+      "mime": "application/pdf",
+      "size": 33880,
+      "sha256": "8dcd9a04623bf98d81482f93a9bebe66d7c649b1059d9f929cd26ad90897286f"
+    },
+    {
+      "plik": "oferta_wykonawca2_jasminowa8.pdf",
+      "projekt": "J8",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta 07/02/2027 – Fasadex s.c.",
+      "dodal": "system",
+      "dodano": "2027-02-15T09:30",
+      "nadawca": "vava.demo.case+wykonawca2@gmail.com",
+      "cena_m2": "640.00",
+      "netto": "61476.00",
+      "brutto": "66394.08",
+      "mime": "application/pdf",
+      "size": 35677,
+      "sha256": "80a758c345c48ba42635555313d100f0b975aea862966c1223086d2e0fda0a2c"
+    },
+    {
+      "plik": "oferta_wykonawca3_jasminowa8.pdf",
+      "projekt": "J8",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta PS/OF/021/2027 – Płyta-Serwis Sp. z o.o.",
+      "dodal": "system",
+      "dodano": "2027-02-17T09:30",
+      "nadawca": "vava.demo.case+wykonawca3@gmail.com",
+      "cena_m2": "760.00",
+      "netto": "71259.00",
+      "brutto": "76959.72",
+      "mime": "application/pdf",
+      "size": 35087,
+      "sha256": "bf71d95bef08c25356f2a412bbff45ad4e47b0bd304428f56315bc026cb5475f"
+    },
+    {
+      "plik": "oferta_wykonawca5_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta R/2026/05/17 – Renowa Budownictwo Sp. j.",
+      "dodal": "system",
+      "dodano": "2026-05-04T09:30",
+      "nadawca": "vava.demo.case+wykonawca5@gmail.com",
+      "cena_m2": "670.00",
+      "netto": "61088.00",
+      "brutto": "65975.04",
+      "mime": "application/pdf",
+      "size": 34197,
+      "sha256": "80dc206f64b0640a6181fecae4d5a6e731a9fc1d020b900642ba4f281a2b2013"
+    },
+    {
+      "plik": "oferta_wykonawca1_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "1.2",
+      "rodzaj": "oferta_wykonawca",
+      "tytul": "Oferta OF/2026/05/009 – Murex Remonty Sp. z o.o.",
+      "dodal": "system",
+      "dodano": "2026-05-06T09:30",
+      "nadawca": "vava.demo.case+wykonawca1@gmail.com",
+      "cena_m2": "700.00",
+      "netto": "63536.00",
+      "brutto": "68618.88",
+      "mime": "application/pdf",
+      "size": 34554,
+      "sha256": "52e1cb1b5dd876f2c798593a44cd288d79ddc9323576479f6b8b4717606de698"
+    },
+    {
+      "plik": "oferta_inspektor3_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.5",
+      "rodzaj": "oferta_inspektor",
+      "tytul": "Wycena nadzoru KB/26/77 – Kontrola Budowlana Piotr Gil",
+      "dodal": "bolek",
+      "dodano": "2026-11-27T15:00",
+      "netto": "4200.00",
+      "mime": "application/pdf",
+      "size": 32200,
+      "sha256": "f762a840d7850a79ddee2ef2b7b3c650364db0755c0016625326007786c00afc"
+    },
+    {
+      "plik": "oferta_inspektor1_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.5",
+      "rodzaj": "oferta_inspektor",
+      "tytul": "Wycena nadzoru IN/26/131 – Inspekt-Bud Jan Wrona",
+      "dodal": "bolek",
+      "dodano": "2026-11-30T15:00",
+      "netto": "4800.00",
+      "mime": "application/pdf",
+      "size": 32408,
+      "sha256": "fc5d240e9ed4015dba042844d8ac5d25eda37ca65eef25ee2f67eb232a1f7009"
+    },
+    {
+      "plik": "email_zarzad_wybor_inspektora_lipowa14.pdf",
+      "projekt": "L14",
+      "krok": "1.6",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Decyzja zarządu: wybór inspektora",
+      "dodal": "lolek",
+      "dodano": "2027-05-11T15:25",
+      "mime": "application/pdf",
+      "size": 29500,
+      "sha256": "88f54fd87c7850dd67002bd68c06c7f99b8f1cfbfeec8099da6ab54a4d417514"
+    },
+    {
+      "plik": "email_zarzad_wybor_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.4",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Decyzja zarządu: wybór wykonawcy",
+      "dodal": "bolek",
+      "dodano": "2026-12-10T19:30",
+      "mime": "application/pdf",
+      "size": 30028,
+      "sha256": "200736e221a1743afdff79a9bf50f398a4d70bdcca3488b8571a344c51673b8f"
+    },
+    {
+      "plik": "email_zarzad_wybor_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "1.6",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Decyzja zarządu: wybór inspektora",
+      "dodal": "bolek",
+      "dodano": "2026-12-10T19:30",
+      "mime": "application/pdf",
+      "size": 30028,
+      "sha256": "200736e221a1743afdff79a9bf50f398a4d70bdcca3488b8571a344c51673b8f"
+    },
+    {
+      "plik": "email_zarzad_wybor_jasminowa8.pdf",
+      "projekt": "J8",
+      "krok": "1.4",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Decyzja zarządu: wybór wykonawcy",
+      "dodal": "bolek",
+      "dodano": "2027-02-24T20:53",
+      "mime": "application/pdf",
+      "size": 29600,
+      "sha256": "43a445e0a623334c3edfd90db01b572f955013282dedeb53a6717f9a1715f3ac"
+    },
+    {
+      "plik": "email_zarzad_wybor_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "1.4",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Decyzja zarządu: wybór wykonawcy",
+      "dodal": "lolek",
+      "dodano": "2026-05-20T18:45",
+      "mime": "application/pdf",
+      "size": 28495,
+      "sha256": "20cfbc0cd2b8bb4e20274a78ff2f029b82c3c898d9492a5f0b8081eeede15389"
+    },
+    {
+      "plik": "projekt_umowy_UM-GRA-2027-02.pdf",
+      "projekt": "G27",
+      "krok": "2.3",
+      "rodzaj": "projekt_umowy",
+      "tytul": "Projekt umowy UM/GRA/2027/02",
+      "dodal": "bolek",
+      "dodano": "2027-01-29T14:00",
+      "wartosc_netto": "40722.50",
+      "kontrahent_id": 4,
+      "mime": "application/pdf",
+      "size": 36836,
+      "sha256": "245e7b6121d7c38cfa4d714c4eb0e7067e5ffd2e4d4ff0bb776d746e68fc654c"
+    },
+    {
+      "plik": "umowa_UM-GRA-2027-02_podpisana.pdf",
+      "projekt": "G27",
+      "krok": "3.1",
+      "rodzaj": "umowa_skan",
+      "tytul": "Umowa UM/GRA/2027/02 – skan podpisanej",
+      "dodal": "bolek",
+      "dodano": "2027-02-15T16:20",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2027-02-15",
+        "miejsce": "świetlica wspólnoty, ul. Grabowa 27, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 40733,
+      "sha256": "bfe4b3d005b7f11ed932cd8f114da19696895d6ef56021576a58e559d41f1e1e"
+    },
+    {
+      "plik": "projekt_umowy_UM-GRA-2027-03.pdf",
+      "projekt": "G27",
+      "krok": "2.4",
+      "rodzaj": "projekt_umowy",
+      "tytul": "Projekt umowy UM/GRA/2027/03",
+      "dodal": "bolek",
+      "dodano": "2027-01-29T14:20",
+      "wartosc_netto": "4200.00",
+      "kontrahent_id": 8,
+      "mime": "application/pdf",
+      "size": 32327,
+      "sha256": "219400cca5358ec12db52793ce18f03fde9337b14257ce94e432c6c165f587f8"
+    },
+    {
+      "plik": "umowa_UM-GRA-2027-03_podpisana.pdf",
+      "projekt": "G27",
+      "krok": "3.2",
+      "rodzaj": "umowa_skan",
+      "tytul": "Umowa UM/GRA/2027/03 – skan podpisanej",
+      "dodal": "bolek",
+      "dodano": "2027-02-15T16:20",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2027-02-15",
+        "miejsce": "świetlica wspólnoty, ul. Grabowa 27, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 37222,
+      "sha256": "97b6366756c8f8bf6905022b0bc006eaea43c1f8af989e8ab1d07ec6c6e6f9de"
+    },
+    {
+      "plik": "projekt_umowy_UM-JAS-2027-03.pdf",
+      "projekt": "J8",
+      "krok": "2.3",
+      "rodzaj": "projekt_umowy",
+      "tytul": "Projekt umowy UM/JAS/2027/03",
+      "dodal": "bolek",
+      "dodano": "2027-03-17T13:30",
+      "wartosc_netto": "61476.00",
+      "kontrahent_id": 2,
+      "mime": "application/pdf",
+      "size": 37324,
+      "sha256": "47cb8dee05fdf2545575bfce3f3b958d8dbe969ff4e5880ef19c9002c2fcf2e1"
+    },
+    {
+      "plik": "umowa_UM-JAS-2027-03_podpis_wykonawca.pdf",
+      "projekt": "J8",
+      "krok": "3.1",
+      "rodzaj": "umowa_podpis_email",
+      "tytul": "Umowa UM/JAS/2027/03 – egzemplarz podpisany przez wykonawcę",
+      "dodal": "system",
+      "dodano": "2027-04-16T11:42",
+      "podpis": {
+        "sposob": "email",
+        "strona": "wykonawca",
+        "nadawca": "vava.demo.case+wykonawca2@gmail.com",
+        "wyslano": "2027-04-14T10:00",
+        "otrzymano": "2027-04-16T11:42"
+      },
+      "mime": "application/pdf",
+      "size": 38261,
+      "sha256": "7a73ae69103b0a130991742b9df3ca9359706c9c91c3062f898e072f1e8bcdf3"
+    },
+    {
+      "plik": "umowa_UM-JAS-2027-03_podpis_zarzad.pdf",
+      "projekt": "J8",
+      "krok": "3.1",
+      "rodzaj": "umowa_podpis_email",
+      "tytul": "Umowa UM/JAS/2027/03 – egzemplarz podpisany przez zarząd",
+      "dodal": "system",
+      "dodano": "2027-04-28T19:05",
+      "podpis": {
+        "sposob": "email",
+        "strona": "zarzad",
+        "nadawca": "vava.demo.case+zarzad-jasminowa8-prezes@gmail.com",
+        "wyslano": "2027-04-14T10:00",
+        "otrzymano": "2027-04-28T19:05"
+      },
+      "mime": "application/pdf",
+      "size": 40091,
+      "sha256": "51823ebfad488a1157c9c260b03b6ba70d0290046f8b76f76f9eacd592247035"
+    },
+    {
+      "plik": "projekt_umowy_UM-SAS-2026-04.pdf",
+      "projekt": "S3",
+      "krok": "2.3",
+      "rodzaj": "projekt_umowy",
+      "tytul": "Projekt umowy UM/SAS/2026/04",
+      "dodal": "lolek",
+      "dodano": "2026-06-16T12:00",
+      "wartosc_netto": "61088.00",
+      "kontrahent_id": 5,
+      "mime": "application/pdf",
+      "size": 37113,
+      "sha256": "900e566946cab1c5318cc15b343af671a80f7a1c3201a34d18c18ac0c1dcbd06"
+    },
+    {
+      "plik": "umowa_UM-SAS-2026-04_podpis_wykonawca.pdf",
+      "projekt": "S3",
+      "krok": "3.1",
+      "rodzaj": "umowa_podpis_email",
+      "tytul": "Umowa UM/SAS/2026/04 – egzemplarz podpisany przez wykonawcę",
+      "dodal": "system",
+      "dodano": "2026-07-08T09:14",
+      "podpis": {
+        "sposob": "email",
+        "strona": "wykonawca",
+        "nadawca": "vava.demo.case+wykonawca5@gmail.com",
+        "wyslano": "2026-07-06T10:00",
+        "otrzymano": "2026-07-08T09:14"
+      },
+      "mime": "application/pdf",
+      "size": 38143,
+      "sha256": "5164c8fcf2c780742c1547ad1e3355b7936fa309bad1b542ad72a0451825cabc"
+    },
+    {
+      "plik": "umowa_UM-SAS-2026-04_podpis_zarzad.pdf",
+      "projekt": "S3",
+      "krok": "3.1",
+      "rodzaj": "umowa_podpis_email",
+      "tytul": "Umowa UM/SAS/2026/04 – egzemplarz podpisany przez zarząd",
+      "dodal": "system",
+      "dodano": "2026-07-13T20:31",
+      "podpis": {
+        "sposob": "email",
+        "strona": "zarzad",
+        "nadawca": "vava.demo.case+zarzad-sasanki3-prezes@gmail.com",
+        "wyslano": "2026-07-06T10:00",
+        "otrzymano": "2026-07-13T20:31"
+      },
+      "mime": "application/pdf",
+      "size": 39725,
+      "sha256": "d5e6a00c78d804d08f44086e4a61b7181321ca5baefe16a8885b54fb34d77d92"
+    },
+    {
+      "plik": "ogloszenie_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "4.1",
+      "rodzaj": "ogloszenie",
+      "tytul": "Ogłoszenie na klatkę – remont balkonów",
+      "dodal": "bolek",
+      "dodano": "2027-02-22T12:10",
+      "data_startu": "2027-03-15",
+      "mime": "application/pdf",
+      "size": 29827,
+      "sha256": "4031fc03e278b670a2cfee17a47849c6b4edaaf086d05e6363387be42eefc10d"
+    },
+    {
+      "plik": "ogloszenie_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "4.1",
+      "rodzaj": "ogloszenie",
+      "tytul": "Ogłoszenie na klatkę – remont balkonów",
+      "dodal": "lolek",
+      "dodano": "2026-08-10T10:30",
+      "data_startu": "2026-09-01",
+      "mime": "application/pdf",
+      "size": 29483,
+      "sha256": "a538975995d074c5324550bdcff127a1a3af966f4a2701780dda56d8842293bb"
+    },
+    {
+      "plik": "protokol_otwarcia_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "4.5",
+      "rodzaj": "protokol_otwarcie",
+      "tytul": "Protokół przekazania placu budowy",
+      "dodal": "bolek",
+      "dodano": "2027-03-15T13:00",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2027-03-15",
+        "miejsce": "plac budowy, ul. Grabowa 27, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 36388,
+      "sha256": "ee3a37b086aa1b91f58dd930a266a9a6abb9d67d89e5b796d5dbaf39abbb0f1b"
+    },
+    {
+      "plik": "protokol_odbioru_grabowa27.pdf",
+      "projekt": "G27",
+      "krok": "5.2",
+      "rodzaj": "protokol_odbior",
+      "tytul": "Protokół odbioru końcowego",
+      "dodal": "bolek",
+      "dodano": "2027-04-29T15:00",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2027-04-29",
+        "miejsce": "ul. Grabowa 27, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 38096,
+      "sha256": "17d7c6bc61c436145a9a03adc4f778c2361f74abf4222ac93a7b82c9696387c0"
+    },
+    {
+      "plik": "protokol_otwarcia_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "4.5",
+      "rodzaj": "protokol_otwarcie",
+      "tytul": "Protokół przekazania placu budowy",
+      "dodal": "lolek",
+      "dodano": "2026-09-01T12:30",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2026-09-01",
+        "miejsce": "plac budowy, ul. Sasanki 3, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 34526,
+      "sha256": "e1371ee3f10a7be4f755f9010e27451ca94f14f654b7a4faf20ac3553dedab07"
+    },
+    {
+      "plik": "protokol_odbioru_sasanki3.pdf",
+      "projekt": "S3",
+      "krok": "5.2",
+      "rodzaj": "protokol_odbior",
+      "tytul": "Protokół odbioru końcowego",
+      "dodal": "lolek",
+      "dodano": "2026-10-20T14:45",
+      "podpis": {
+        "sposob": "osobiscie",
+        "data": "2026-10-20",
+        "miejsce": "ul. Sasanki 3, Warszawa"
+      },
+      "mime": "application/pdf",
+      "size": 36417,
+      "sha256": "a794a081604d3ddb8bc1c16bf576e5f2d04d972ba82da6bb40bf5ef85582279f"
+    },
+    {
+      "plik": "faktura_wykonawca5_sasanki3.xml",
+      "projekt": "S3",
+      "krok": "6.1",
+      "rodzaj": "faktura",
+      "tytul": "Faktura FV/R/2026/10/112 (KSeF)",
+      "dodal": "lolek",
+      "dodano": "2026-10-26T10:15",
+      "netto": "61088.00",
+      "brutto": "65975.04",
+      "umowa": "UM/SAS/2026/04",
+      "dzielona_z_wlascicielami": true,
+      "mime": "application/xml",
+      "size": 4208,
+      "sha256": "3dbc80a2b1b8370fb1a078c251cf85d75d72235bc827b3a721e2fe3c91d6bcdf"
+    },
+    {
+      "plik": "email_zarzad_wstrzymanie_sasanki5.pdf",
+      "projekt": "S5",
+      "krok": "1.1",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Zarząd wstrzymuje projekt do uchwały o finansowaniu",
+      "dodal": "bolek",
+      "dodano": "2027-05-03T09:00",
+      "mime": "application/pdf",
+      "size": 28581,
+      "sha256": "132c0e8144309e255cf7bc0679d24a54a8492d0120e46460ab059ebc7295b883"
+    },
+    {
+      "plik": "projekt_uchwaly_3-2027_jasminowa8.pdf",
+      "projekt": "UCH",
+      "krok": "1.1",
+      "rodzaj": "projekt_uchwaly",
+      "tytul": "Projekt uchwały nr 3/2027",
+      "dodal": "lolek",
+      "dodano": "2027-04-30T11:00",
+      "mime": "application/pdf",
+      "size": 31693,
+      "sha256": "33a22546f34e1b801d53bdad247a66378400a25bb01738b7dcfd305486696271"
+    },
+    {
+      "plik": "email_zarzad_akceptacja_uchwaly_jasminowa8.pdf",
+      "projekt": "UCH",
+      "krok": "1.2",
+      "rodzaj": "email_zarzadu",
+      "tytul": "Akceptacja zarządu",
+      "dodal": "lolek",
+      "dodano": "2027-05-04T19:40",
+      "mime": "application/pdf",
+      "size": 29618,
+      "sha256": "c345b8c0777ffa7c929f0a294c4dd074a18ddc69753521da084c3e1001fe43a6"
+    },
+    {
+      "plik": "zawiadomienie_uchwala_3-2027_jasminowa8.pdf",
+      "projekt": "UCH",
+      "krok": "2.1",
+      "rodzaj": "zawiadomienie",
+      "tytul": "Zawiadomienie o głosowaniu",
+      "dodal": "lolek",
+      "dodano": "2027-05-05T09:10",
+      "mime": "application/pdf",
+      "size": 29487,
+      "sha256": "5f2ed38d4289a80b77ad5d13dfff63e8740f30b7f56b61d1abbc848252e2d3ba"
+    },
+    {
+      "plik": "karta_glosowania_3-2027_jasminowa8.pdf",
+      "projekt": "UCH",
+      "krok": "2.1",
+      "rodzaj": "karta_glosowania",
+      "tytul": "Karta do głosowania (wzór)",
+      "dodal": "lolek",
+      "dodano": "2027-05-05T09:12",
+      "mime": "application/pdf",
+      "size": 28533,
+      "sha256": "8d05b46c7cf34e9692043b3c4fbffdf62a4adac5c18b136cdfa6e859e69c827e"
+    },
+    {
+      "plik": "karty_glosowania_skan_jasminowa8.pdf",
+      "projekt": "UCH",
+      "krok": "3.1",
+      "rodzaj": "karty_skan",
+      "tytul": "Karty do głosowania – lok. 21, 50, 54 (skan)",
+      "dodal": "lolek",
+      "dodano": "2027-05-14T16:30",
+      "mime": "application/pdf",
+      "size": 35903,
+      "sha256": "0e1d6b2d68a09507542afd868a1aef472a8c44c6bf35218dfe4e45eefc161c52"
+    }
+  ],
+  "umowy": [
+    {
+      "projekt": "G27",
+      "numer": "UM/GRA/2027/02",
+      "kontrahent_id": 4,
+      "data": "2027-02-15",
+      "wartosc_netto": "40722.50",
+      "stawka_vat": "8",
+      "brutto": "43980.30",
+      "podpis": "osobiscie"
+    },
+    {
+      "projekt": "G27",
+      "numer": "UM/GRA/2027/03",
+      "kontrahent_id": 8,
+      "data": "2027-02-15",
+      "wartosc_netto": "4200.00",
+      "stawka_vat": "23",
+      "brutto": "5166.00",
+      "podpis": "osobiscie"
+    },
+    {
+      "projekt": "J8",
+      "numer": "UM/JAS/2027/03",
+      "kontrahent_id": 2,
+      "data": "2027-04-14",
+      "wartosc_netto": "61476.00",
+      "stawka_vat": "8",
+      "brutto": "66394.08",
+      "podpis": "email"
+    },
+    {
+      "projekt": "S3",
+      "numer": "UM/SAS/2026/04",
+      "kontrahent_id": 5,
+      "data": "2026-07-06",
+      "wartosc_netto": "61088.00",
+      "stawka_vat": "8",
+      "brutto": "65975.04",
+      "podpis": "email"
+    }
+  ],
+  "m2_przyjete": {
+    "G27": [
+      {
+        "numer_lokalu": 3,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 5,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 7,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 9,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 11,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 13,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 15,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 4,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 6,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 8,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "4.70",
+        "uwagi": "Ubytek płyty przy ścianie – część powierzchni bez nowej posadzki."
+      },
+      {
+        "numer_lokalu": 10,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 12,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 14,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 16,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      }
+    ],
+    "S3": [
+      {
+        "numer_lokalu": 4,
+        "m2_umowa": "6.25",
+        "m2_przyjete": "6.25",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 7,
+        "m2_umowa": "6.25",
+        "m2_przyjete": "6.25",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 10,
+        "m2_umowa": "6.25",
+        "m2_przyjete": "6.25",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 13,
+        "m2_umowa": "6.25",
+        "m2_przyjete": "6.25",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 5,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 8,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 11,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 14,
+        "m2_umowa": "5.10",
+        "m2_przyjete": "5.10",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 6,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 9,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 12,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      },
+      {
+        "numer_lokalu": 15,
+        "m2_umowa": "3.85",
+        "m2_przyjete": "3.85",
+        "uwagi": ""
+      }
+    ]
+  },
+  "uchwala_glosy": [
+    {
+      "numer_lokalu": 1,
+      "wlasciciel": "Maria Walczak",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-13"
+    },
+    {
+      "numer_lokalu": 2,
+      "wlasciciel": "Andrzej Stępień",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-09"
+    },
+    {
+      "numer_lokalu": 3,
+      "wlasciciel": "Renata Kamińska",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-16"
+    },
+    {
+      "numer_lokalu": 4,
+      "wlasciciel": "Irena Kowalska",
+      "udzial": "0.020957",
+      "m2_lokalu": "68.30",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-12"
+    },
+    {
+      "numer_lokalu": 5,
+      "wlasciciel": "Barbara Król",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-08"
+    },
+    {
+      "numer_lokalu": 6,
+      "wlasciciel": "Barbara Woźniak",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-15"
+    },
+    {
+      "numer_lokalu": 7,
+      "wlasciciel": "Jacek Pawlak",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-11"
+    },
+    {
+      "numer_lokalu": 8,
+      "wlasciciel": "Beata Pawlak",
+      "udzial": "0.020957",
+      "m2_lokalu": "68.30",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 9,
+      "wlasciciel": "Marek Wróbel",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "wstrzymuje",
+      "kanal": "email",
+      "data": "2027-05-14"
+    },
+    {
+      "numer_lokalu": 10,
+      "wlasciciel": "Jerzy Walczak",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 11,
+      "wlasciciel": "Adam Duda",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-06"
+    },
+    {
+      "numer_lokalu": 12,
+      "wlasciciel": "Irena Wieczorek",
+      "udzial": "0.020957",
+      "m2_lokalu": "68.30",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-13"
+    },
+    {
+      "numer_lokalu": 13,
+      "wlasciciel": "Michał Michalski",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 14,
+      "wlasciciel": "Kamil Baran",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-16"
+    },
+    {
+      "numer_lokalu": 15,
+      "wlasciciel": "Barbara Pawłowska",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 16,
+      "wlasciciel": "Michał Pawlak",
+      "udzial": "0.020957",
+      "m2_lokalu": "68.30",
+      "glos": "przeciw",
+      "kanal": "karta",
+      "data": "2027-05-08"
+    },
+    {
+      "numer_lokalu": 17,
+      "wlasciciel": "Wojciech Zieliński",
+      "udzial": "0.014913",
+      "m2_lokalu": "48.60",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 18,
+      "wlasciciel": "Grażyna Krawczyk",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-11"
+    },
+    {
+      "numer_lokalu": 19,
+      "wlasciciel": "Damian Baran",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-07"
+    },
+    {
+      "numer_lokalu": 20,
+      "wlasciciel": "Natalia Krawczyk",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-14"
+    },
+    {
+      "numer_lokalu": 21,
+      "wlasciciel": "Anna Wiśniewska",
+      "udzial": "0.014913",
+      "m2_lokalu": "48.60",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-10"
+    },
+    {
+      "numer_lokalu": 22,
+      "wlasciciel": "Wojciech Ostrowski",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-06"
+    },
+    {
+      "numer_lokalu": 23,
+      "wlasciciel": "Monika Stępień",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 24,
+      "wlasciciel": "Natalia Szewczyk",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-09"
+    },
+    {
+      "numer_lokalu": 25,
+      "wlasciciel": "Urszula Lewandowska",
+      "udzial": "0.014913",
+      "m2_lokalu": "48.60",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-16"
+    },
+    {
+      "numer_lokalu": 26,
+      "wlasciciel": "Renata Woźniak",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-12"
+    },
+    {
+      "numer_lokalu": 27,
+      "wlasciciel": "Wojciech Grabowski",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 28,
+      "wlasciciel": "Jacek Woźniak",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 29,
+      "wlasciciel": "Jan Krawczyk",
+      "udzial": "0.014913",
+      "m2_lokalu": "48.60",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 30,
+      "wlasciciel": "Marek Pawlak",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 31,
+      "wlasciciel": "Paweł Wiśniewski",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "przeciw",
+      "kanal": "email",
+      "data": "2027-05-14"
+    },
+    {
+      "numer_lokalu": 32,
+      "wlasciciel": "Maria Baran",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 33,
+      "wlasciciel": "Tomasz Król",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-06"
+    },
+    {
+      "numer_lokalu": 34,
+      "wlasciciel": "Grażyna Ostrowska",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-13"
+    },
+    {
+      "numer_lokalu": 35,
+      "wlasciciel": "Anna Król",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 36,
+      "wlasciciel": "Jerzy Sikora",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "wstrzymuje",
+      "kanal": "karta",
+      "data": "2027-05-16"
+    },
+    {
+      "numer_lokalu": 37,
+      "wlasciciel": "Małgorzata Malinowska",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-12"
+    },
+    {
+      "numer_lokalu": 38,
+      "wlasciciel": "Teresa Stępień",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-08"
+    },
+    {
+      "numer_lokalu": 39,
+      "wlasciciel": "Zofia Michalska",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-15"
+    },
+    {
+      "numer_lokalu": 40,
+      "wlasciciel": "Grzegorz Michalski",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-11"
+    },
+    {
+      "numer_lokalu": 41,
+      "wlasciciel": "Grzegorz Walczak",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 42,
+      "wlasciciel": "Wojciech Olszewski",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-14"
+    },
+    {
+      "numer_lokalu": 43,
+      "wlasciciel": "Krzysztof Pawłowski",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-10"
+    },
+    {
+      "numer_lokalu": 44,
+      "wlasciciel": "Anna Wieczorek",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "wstrzymuje",
+      "kanal": "karta",
+      "data": "2027-05-06"
+    },
+    {
+      "numer_lokalu": 45,
+      "wlasciciel": "Adam Piotrowski",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 46,
+      "wlasciciel": "Jacek Zieliński",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 47,
+      "wlasciciel": "Wanda Dudek",
+      "udzial": "0.011169",
+      "m2_lokalu": "36.40",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-16"
+    },
+    {
+      "numer_lokalu": 48,
+      "wlasciciel": "Renata Walczak",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-12"
+    },
+    {
+      "numer_lokalu": 49,
+      "wlasciciel": "Adam Adamczyk",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-08"
+    },
+    {
+      "numer_lokalu": 50,
+      "wlasciciel": "Grzegorz Witkowski",
+      "udzial": "0.022983",
+      "m2_lokalu": "74.90",
+      "glos": "przeciw",
+      "kanal": "karta",
+      "data": "2027-05-15"
+    },
+    {
+      "numer_lokalu": 51,
+      "wlasciciel": "Renata Rutkowska",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-11"
+    },
+    {
+      "numer_lokalu": 52,
+      "wlasciciel": "Piotr Nowak",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 53,
+      "wlasciciel": "Jerzy Szymański",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 54,
+      "wlasciciel": "Urszula Michalska",
+      "udzial": "0.022983",
+      "m2_lokalu": "74.90",
+      "glos": "za",
+      "kanal": "karta",
+      "data": "2027-05-10"
+    },
+    {
+      "numer_lokalu": 55,
+      "wlasciciel": "Alicja Zając",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "za",
+      "kanal": "email",
+      "data": "2027-05-06"
+    },
+    {
+      "numer_lokalu": 56,
+      "wlasciciel": "Agnieszka Dudek",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 57,
+      "wlasciciel": "Danuta Michalska",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 58,
+      "wlasciciel": "Zofia Adamczyk",
+      "udzial": "0.022983",
+      "m2_lokalu": "74.90",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 59,
+      "wlasciciel": "Wojciech Zieliński",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 60,
+      "wlasciciel": "Magdalena Baran",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 61,
+      "wlasciciel": "Jan Dąbrowski",
+      "udzial": "0.018948",
+      "m2_lokalu": "61.75",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 62,
+      "wlasciciel": "Tomasz Jankowski",
+      "udzial": "0.022983",
+      "m2_lokalu": "74.90",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    },
+    {
+      "numer_lokalu": 63,
+      "wlasciciel": "Marek Górski",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": "przeciw",
+      "kanal": "email",
+      "data": "2027-05-07"
+    },
+    {
+      "numer_lokalu": 64,
+      "wlasciciel": "Barbara Jankowska",
+      "udzial": "0.012933",
+      "m2_lokalu": "42.15",
+      "glos": null,
+      "kanal": null,
+      "data": null
+    }
+  ],
+  "uchwala_wynik_16_05": {
+    "lokale": 64,
+    "oddane": 39,
+    "za": {
+      "glosy": 32,
+      "udzial_proc": "49.24"
+    },
+    "przeciw": {
+      "glosy": 4,
+      "udzial_proc": "6.98"
+    },
+    "wstrzymuje": {
+      "glosy": 3,
+      "udzial_proc": "4.91"
+    }
+  }
 }
