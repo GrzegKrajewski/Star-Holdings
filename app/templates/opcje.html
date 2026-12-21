@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Opcje · Remonty{% endblock %}
+{% block content %}
+<h1>Opcje</h1>
+<div class="panel">
+  <section class="card" id="zegar">
+    <h2>Zegar demo</h2>
+    <form method="post" action="/opcje/zegar" class="panel-pola">
+      <label>Data demo <input type="date" name="zegar_demo" value="{{ zegar.isoformat() }}" required></label>
+      <label>Dni bez ruchu do blokady <input type="number" name="inactivity_days" value="{{ dni }}" min="1" max="365" required></label>
+      <button>Zapisz</button>
+    </form>
+  </section>
+
+  <section class="card" id="tryb-ai">
+    <h2>Tryb AI</h2>
+    <form method="post" action="/opcje/tryb-ai" class="panel-pola">
+      <select name="tryb_ai" aria-label="Tryb AI">
+        {% for key, label in tryby.items() %}<option value="{{ key }}"{% if key == tryb %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button>Zapisz</button>
+    </form>
+  </section>
+
+  <section class="card" id="poczta">
+    <h2>Poczta</h2>
+    <div class="panel-pola">
+      <div><span class="dot {{ 'zakonczony' if poczta.ready else 'nie_rozpoczety' }}"></span> {{ 'Połączona' if poczta.ready else 'Niepołączona' }}</div>
+      <div><span class="etykieta">Adres demo</span>{{ adres_demo }}</div>
+    </div>
+    {% if brakuje %}<p class="szary">Brak: {{ brakuje|join(', ') }}</p>{% endif %}
+    <div class="akcje">
+      <form method="post" action="/opcje/test-email"><button class="drugorzedny">Wyślij testowy e-mail</button></form>
+      <form method="post" action="/start/sprawdz-skrzynke">
+        <input type="hidden" name="wroc" value="/opcje">
+        <button class="drugorzedny">Sprawdź skrzynkę</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" id="presety">
+    <h2>Presety</h2>
+    <table class="tabela">
+      <thead><tr><th>Nazwa</th><th>Plik</th><th class="liczba">Kroki</th></tr></thead>
+      <tbody>
+        {% for p in presety %}
+        <tr><td>{{ p.nazwa }}</td><td>presets/{{ p.id }}.yaml</td><td class="liczba">{{ p.kroki }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" id="uzytkownicy">
+    <h2>Użytkownicy</h2>
+    <table class="tabela">
+      <thead><tr><th>Login</th><th>Imię</th></tr></thead>
+      <tbody>
+        {% for u in uzytkownicy %}
+        <tr><td>{{ u.login }}</td><td>{{ u.imie_nazwisko }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" id="reset">
+    <h2>Dane demo</h2>
+    <details class="rozwin">
+      <summary class="przycisk drugorzedny">Resetuj demo</summary>
+      <form method="post" action="/opcje/reset" class="card">
+        <p>Projekty, kroki, e-maile i zdarzenia wrócą do stanu początkowego demo. Zresetować?</p>
+        <div class="akcje">
+          <button>Tak, resetuj</button>
+          <button type="button" class="drugorzedny" onclick="this.closest('details').open = false">Anuluj</button>
+        </div>
+      </form>
+    </details>
+  </section>
+</div>
+{% endblock %}

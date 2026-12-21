@@ -9,8 +9,16 @@ Needs Python 3.12 (`uv` installs it) and a `.env` filled in from `.env.example`.
 ```bash
 uv venv --python 3.12 .venv
 uv pip install -r requirements-dev.txt
-python -m db.seed --reset          # builds crm, app and audit; deletes all demo data
+python -m db.seed --reset          # builds crm, app and audit and the seven demo projects; deletes all demo data
 uvicorn app.main:app --reload
+```
+
+Demo helpers:
+
+```bash
+python -m demo.make_documents      # the synthetic offers (PDF) and KSeF invoices (XML) in demo/dokumenty/
+python -m demo.inject_offers       # puts the three contractor offers into the demo inbox (IMAP APPEND)
+python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, which the reset restores
 ```
 
 Run the commands with the virtualenv active, or call `.venv/Scripts/python` (Windows) or `.venv/bin/python`. Open http://127.0.0.1:8000 and log in as `admin`, `Bolek` or `Lolek`, password `123`.
@@ -34,7 +42,7 @@ One web service built from this GitHub repository. Every push to the branch rede
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health check path | `/health` |
-| Environment variables | `PYTHON_VERSION=3.12.10`, plus every variable in `.env.example` |
+| Environment variables | `PYTHON_VERSION=3.12.10`, plus every variable in `.env.example`: `DATABASE_URL`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`, `AI_DEFAULT_MODEL`, `AI_FALLBACK_MODEL`, `AI_MODE`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `ALLOWED_EMAIL_PATTERN` |
 
 A free instance sleeps when idle: open the link a few minutes before the demo.
 

@@ -36,7 +36,7 @@ def setting(conn: psycopg.Connection[Any], key: str, default: str = "") -> str:
 
 def log_event(
     conn: psycopg.Connection[Any],
-    projekt_id: int,
+    projekt_id: int | None,
     typ: str,
     aktor: str,
     *,
@@ -45,7 +45,8 @@ def log_event(
     zrodlo: str = CZLOWIEK,
     czas: datetime | None = None,
 ) -> int:
-    """Insert one event. `krok` is the krok_projektu id; `zrodlo` is 'czlowiek' or 'ai'."""
+    """Insert one event. `projekt_id` is None outside a project (e.g. dane_podglad); `krok` is the
+    krok_projektu id; `zrodlo` is 'czlowiek' or 'ai'."""
     found = conn.execute(
         "INSERT INTO app.zdarzenie (projekt_id, typ, krok, aktor, dane, czas) "
         "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",

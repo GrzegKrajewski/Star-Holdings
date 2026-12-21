@@ -12,8 +12,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, db, panels, routes_projects
-from app.web import TABS, CurrentUser, LoginRequired, page
+from app import auth, config, db, panels, routes_pages, routes_projects
+from app.web import TABS, LoginRequired, page
 
 log = logging.getLogger("remonty")
 APP_DIR = config.ROOT / "app"
@@ -42,6 +42,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(routes_projects.router)
+app.include_router(routes_pages.router)
 for _router in panels.load():
     app.include_router(_router)
 
@@ -90,23 +91,3 @@ def login(
 def logout(request: Request) -> RedirectResponse:
     auth.log_out(request)
     return RedirectResponse("/login", status_code=303)
-
-
-@app.get("/", response_class=HTMLResponse)
-def start(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "start", tytul="Start")
-
-
-@app.get("/dane", response_class=HTMLResponse)
-def dane(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "dane", tytul="Dane")
-
-
-@app.get("/instrukcja", response_class=HTMLResponse)
-def instrukcja(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "instrukcja", tytul="Instrukcja")
-
-
-@app.get("/opcje", response_class=HTMLResponse)
-def opcje(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "opcje", tytul="Opcje")

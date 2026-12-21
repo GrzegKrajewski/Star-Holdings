@@ -436,14 +436,28 @@ def change_project_owner(aktor: str, pid: int, new_owner: int, *, also_steps: bo
 # --- event descriptions (Historia) -------------------------------------------------------
 
 def describe(e: dict[str, Any], names: dict[str, str], user_names: dict[int, str]) -> str:
+    """A short Polish label for Historia. Never raises: unexpected event data falls back to the type."""
+    try:
+        return _describe(e, user_names)
+    except Exception:
+        return str(e.get("typ", "")).replace("_", " ").capitalize()
+
+
+def _user(user_names: dict[int, str], value: Any) -> str:
+    return user_names.get(value, "?") if isinstance(value, int) else (str(value) if value else "?")
+
+
+def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
     d, t = e.get("dane") or {}, e["typ"]
+    if not isinstance(d, dict):
+        d = {}
     text = {
         "projekt_utworzony": "Projekt utworzony",
         "krok_rozpoczety": "Krok rozpoczęty",
         "krok_zakonczony": "Krok zakończony" + (f": {d['komentarz']}" if d.get("komentarz") else ""),
         "krok_pominiety": f"Krok pominięty: {d.get('powod', '')}",
         "krok_cofniety": "Krok cofnięty",
-        "krok_wlasciciel": f"Właściciel kroku: {user_names.get(d.get('na'), '?')}",
+        "krok_wlasciciel": f"Właściciel kroku: {_user(user_names, d.get('na'))}",
         "krok_termin": (f"Termin: {date.fromisoformat(d['termin']).strftime('%d.%m.%Y')}" if d.get("termin")
                         else "Termin usunięty"),
         "notatka_dodana": "Komentarz dodany",
@@ -453,8 +467,32 @@ def describe(e: dict[str, Any], names: dict[str, str], user_names: dict[int, str
         "krok_opcjonalny": "Krok oznaczony jako opcjonalny" if d.get("opcjonalny") else "Krok oznaczony jako wymagany",
         "projekt_zablokowany": f"Projekt zablokowany: {d.get('powod', '')}",
         "projekt_odblokowany": "Projekt odblokowany",
-        "projekt_wlasciciel": f"Właściciel projektu: {user_names.get(d.get('na'), '?')}",
-        "email_wyslany": "E-mail wysłany",
+        "projekt_wlasciciel": f"Właściciel projektu: {_user(user_names, d.get('na'))}",
+        "email_wyslany": f"E-mail wysłany ({d['adresaci']} adresatów)" if d.get("adresaci") else "E-mail wysłany",
+        "szkic_utworzony": "Szkic przygotowany",
+        "szkic_zapisany": "Szkic zapisany",
+        "szkic_odrzucony": "Szkic odrzucony",
+        "gotowosc_zmieniona": f"Gotowość lokalu {d.get('lokal', '')}: {d.get('z', '')} → {d.get('na', '')}",
+        "terminy_zmienione": "Terminy robót zmienione",
+        "oferta_przypisana": f"Oferta przypisana: {d.get('firma', '')}".rstrip(": "),
+        "oferta_wybrana": f"Wybrana oferta: {d.get('firma', '')}".rstrip(": "),
+        "projekt_edytowany": "Dane projektu zmienione",
+        "zakres_potwierdzony": "Zakres i koszt potwierdzone",
+        "zakres_zmieniony": "Zakres pionów zmieniony",
+        "m2_uzgodnione": "Metraże uzgodnione z zarządem",
+        "odbior_zapisany": "Metraże przyjęte zapisane",
+        "zalacznik_zapisany": "Załącznik nr 1 zapisany",
+        "umowa_utworzona": "Umowa utworzona",
+        "faktura_wczytana": f"Faktura wczytana: {d.get('numer', '')}".rstrip(": "),
+        "faktura_dzielona": "Zmieniono podział faktury z właścicielami",
+        "rozdzielnik_obliczony": "Rozdzielnik obliczony",
+        "rozdzielnik_zatwierdzony": "Rozdzielnik zatwierdzony",
+        "rozdzielnik_wyslany": "Rozdzielnik przekazany do księgowości",
+        "dane_podglad": "Podgląd danych",
+        "ustawienia_zmienione": "Ustawienia zmienione",
+        "skrzynka_sprawdzona": "Skrzynka sprawdzona",
+        "demo_zresetowane": "Demo zresetowane",
+        "projekt_usuniety": "Projekt usunięty",
         "ai_wywolanie": f"AI: {d.get('akcja', '')}" + (" (z pamięci)" if d.get("z_pamieci") else ""),
         "ai_wynik": {"accepted": "Szkic AI przyjęty", "edited": "Szkic AI edytowany",
                      "rejected": "Szkic AI odrzucony"}.get(d.get("wynik") or d.get("outcome"), "Szkic AI"),

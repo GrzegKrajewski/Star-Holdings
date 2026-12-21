@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Start · Remonty{% endblock %}
+{% block content %}
+<h1>Start</h1>
+<div class="panel">
+  <section class="card" id="moje-zadania">
+    <h2>Moje zadania</h2>
+    {% if zadania %}
+    <table class="tabela">
+      <thead><tr><th>Krok</th><th>Projekt</th><th>Termin</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for z in zadania %}
+        <tr>
+          <td><a href="/projekty/{{ z.projekt_id }}?krok={{ z.id }}">{{ z.numer }} {{ z.nazwa }}</a></td>
+          <td>{{ z.projekt }}</td>
+          <td>{{ z.termin|data }}</td>
+          <td><span class="dot {{ 'zablokowany' if z.po_terminie else z.status }}" title="{{ 'Po terminie' if z.po_terminie else STATUS_LABEL[z.status] }}"></span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="szary">Brak zadań.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" id="do-zatwierdzenia">
+    <div class="naglowek">
+      <h2>Do zatwierdzenia</h2>
+      <form method="post" action="/start/sprawdz-skrzynke">
+        <input type="hidden" name="wroc" value="/">
+        <button class="drugorzedny">Sprawdź skrzynkę</button>
+      </form>
+    </div>
+    {% if do_zatwierdzenia %}
+    <table class="tabela">
+      <thead><tr><th>Rodzaj</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
+      <tbody>
+        {% for d in do_zatwierdzenia %}
+        <tr>
+          <td>{{ d.rodzaj }}</td>
+          <td>{% if d.link %}<a href="{{ d.link }}">{{ d.opis }}</a>{% else %}{{ d.opis }}{% endif %}</td>
+          <td>{{ d.projekt }}</td>
+          <td>{{ d.kiedy|czas }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="szary">Nic nie czeka.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" id="ostatnie-zmiany">
+    <h2>Ostatnie zmiany</h2>
+    {% if zmiany %}
+    <table class="tabela">
+      <thead><tr><th>Kto</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
+      <tbody>
+        {% for e in zmiany %}
+        <tr>
+          <td>{{ e.kto }}</td>
+          <td><a href="{{ e.link }}">{{ e.opis }}</a></td>
+          <td>{{ e.projekt }}</td>
+          <td>{{ e.czas|czas }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="szary">Brak zmian.</p>
+    {% endif %}
+    {% if zablokowane %}
+    <h3>Zablokowane</h3>
+    <ul class="lista">
+      {% for p in zablokowane %}
+      <li>
+        <a href="/projekty/{{ p.id }}"><span class="dot zablokowany"></span> {{ p.nazwa }}</a>
+        {% if p.uwaga %}<span class="szary">{{ p.uwaga }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

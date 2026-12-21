@@ -1,0 +1,43 @@
+{# Step type decyzja (APP_SPEC 6.7): the uchwała for the main line, the chosen offer for a track. #}
+{% set p = panel %}
+{% if p.tor %}
+<form method="post" action="{{ p.url }}/wybor" class="formularz">
+  <fieldset>
+    <legend>Wybrana oferta</legend>
+    {% if p.oferty %}
+    <table class="tabela">
+      <thead>
+        <tr><th></th><th>Firma</th>{% if p.pokaz_cene %}<th class="liczba">Cena za m² netto</th>{% endif %}<th class="liczba">Razem netto</th><th class="liczba">Razem brutto</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for o in p.oferty %}
+        <tr>
+          <td><input type="radio" name="oferta_id" value="{{ o.id }}" id="oferta-{{ o.id }}"{% if o.wybrana %} checked{% endif %} required></td>
+          <td><label for="oferta-{{ o.id }}" class="opcja">{{ o.firma }}</label></td>
+          {% if p.pokaz_cene %}<td class="liczba">{{ o.cena_m2 }}</td>{% endif %}
+          <td class="liczba">{{ o.netto }}</td>
+          <td class="liczba">{{ o.brutto }}</td>
+          <td>{% if o.plik_id %}<a href="/pliki/{{ o.plik_id }}" hx-boost="false">PDF</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <span class="szary">Brak ofert w tym torze.</span>
+    {% endif %}
+  </fieldset>
+  {% if p.oferty %}
+  <label>Notatka <textarea name="notatka" rows="2"></textarea></label>
+  <div><button>Zapisz wybór</button></div>
+  {% endif %}
+</form>
+{% else %}
+<form method="post" action="{{ p.url }}/uchwala" class="formularz">
+  <label>Numer uchwały <input name="uchwala_nr" value="{{ p.uchwala.nr }}"></label>
+  <label>Data uchwały <input type="date" name="uchwala_data" value="{{ p.uchwala.data }}"></label>
+  <label>Udział właścicieli w kosztach (%) <input name="udzial" value="{{ p.uchwala.udzial }}" inputmode="decimal"></label>
+  <label>Notatka <textarea name="notatka" rows="2"></textarea></label>
+  <div><button>Zapisz</button></div>
+</form>
+{% endif %}
+<p class="szary">E-mail zarządu z decyzją dołącz w sekcji Pliki.</p>

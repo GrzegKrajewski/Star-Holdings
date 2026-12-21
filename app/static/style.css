@@ -171,3 +171,14 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .podsumowanie { display: flex; gap: 20px; flex-wrap: wrap; }
 .podsumowanie div { display: grid; }
 .podsumowanie strong { font-size: 1.2rem; }
+.tabela select, .tabela input { padding: 4px 6px; font-size: .85rem; }
+.tabela form.akcje { gap: 6px; }
+.card > h3 { margin-top: 20px; }
+.card .naglowek { margin-bottom: 12px; }
+.card .naglowek h2 { margin: 0; }
+tr[data-href] { cursor: pointer; }
+tr[data-href]:hover td { background: #FAFAFA; }
+.wiersz input[type=search] { flex: 1; max-width: 480px; }
+.instrukcja { max-width: 760px; }
+.instrukcja h2 { margin-top: 28px; }
+.instrukcja code { background: #F2F2F2; padding: 0 4px; border-radius: 4px; }

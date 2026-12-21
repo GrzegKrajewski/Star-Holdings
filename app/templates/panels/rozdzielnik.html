@@ -1,0 +1,67 @@
+{# Rozdzielnik (6.2 oblicz, 6.3 zatwierdź – cztery oczy, 6.4 przekaż). `panel` comes from app/panels/rozliczenia.py. #}
+{% set p = panel %}
+<section>
+  <div class="podsumowanie">
+    <div><span class="szary">Koszt płyt brutto</span><strong>{{ p.koszt_brutto }} zł</strong></div>
+    <div><span class="szary">Udział właścicieli</span><strong>{{ (p.udzial ~ '%') if p.udzial is not none else 'brak' }}</strong></div>
+    <div><span class="szary">m² przyjęte</span><strong>{{ p.m2_przyjete }}</strong></div>
+    <div><span class="szary">Lokale</span><strong>{{ p.liczba_lokali }}</strong></div>
+  </div>
+  {% if p.faktury %}
+  <ul class="lista">
+    {% for f in p.faktury %}<li><span>Faktura {{ f.numer }} · {{ f.firma }}</span><span class="szary">{{ f.brutto }} zł brutto · {{ 'zgodna z umową ' ~ f.umowa if f.zgodna else 'niezgodna z umową' }}</span></li>{% endfor %}
+  </ul>
+  {% else %}<p><strong>Brak faktur dzielonych z właścicielami.</strong></p>{% endif %}
+  {% if p.udzial is none %}
+  <p><strong>Brak udziału właścicieli w kosztach projektu.</strong></p>
+  <form method="post" action="/panel/rozdzielnik/{{ krok.id }}/udzial" class="wiersz">
+    <label class="inline">Udział właścicieli (%) <input name="udzial" inputmode="decimal" size="6" required></label>
+    <button class="drugorzedny">Zapisz</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if p.mozna_obliczyc %}
+<div class="akcje">
+  <form method="post" action="/panel/rozdzielnik/{{ krok.id }}/oblicz"><button{% if p.r %} class="drugorzedny"{% endif %}>{{ 'Oblicz ponownie' if p.r else 'Oblicz' }}</button></form>
+</div>
+{% endif %}
+
+{% if p.r %}
+<section>
+  <h3>Rozdzielnik {{ p.r.numer }} · {{ p.r.status }}</h3>
+  <table class="tabela">
+    <thead><tr><th>Lokal</th><th>Właściciel</th><th class="liczba">m² przyjęte</th><th class="liczba">Udział</th><th class="liczba">Kwota (zł)</th></tr></thead>
+    <tbody>
+      {% for x in p.r.wiersze %}
+      <tr><td>{{ x.numer }}</td><td>{{ x.wlasciciel }}</td><td class="liczba">{{ x.m2 }}</td><td class="liczba">{{ x.udzial }}%</td><td class="liczba">{{ x.kwota }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Razem</td><td class="liczba">{{ p.r.m2 }}</td><td></td><td class="liczba">{{ p.r.suma }}</td></tr>
+      <tr><td colspan="4">Różnica zaokrągleń (fundusz)</td><td class="liczba">{{ p.r.roznica }}</td></tr>
+      <tr><td colspan="4">Do rozdzielenia ({{ p.r.udzial }}% z {{ p.r.koszt }} zł)</td><td class="liczba">{{ p.r.cel }}</td></tr>
+    </tfoot>
+  </table>
+  <p class="szary">Obliczył: {{ p.r.obliczyl }} · {{ p.r.obliczono|czas }}{% if p.r.zatwierdzil %} · Zatwierdził: {{ p.r.zatwierdzil }} · {{ p.r.zatwierdzono|czas }}{% endif %}</p>
+</section>
+
+<section>
+  <h3>Wyjątki</h3>
+  {% if p.r.wyjatki %}
+  <ul class="lista">{% for w in p.r.wyjatki %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% else %}<p class="szary">Brak wyjątków.</p>{% endif %}
+</section>
+
+<div class="akcje">
+  {% if p.r.status_kod == 'szkic' %}
+  <form method="post" action="/panel/rozdzielnik/{{ krok.id }}/zatwierdz"><input type="hidden" name="rozdzielnik_id" value="{{ p.r.id }}"><button>Zatwierdź</button></form>
+  {% endif %}
+  {% if p.r.status_kod in ('zatwierdzony', 'wyslany') %}
+  <a class="przycisk{% if p.r.status_kod == 'wyslany' %} drugorzedny{% endif %}" href="/panel/rozdzielnik/{{ krok.id }}/xlsx" hx-boost="false">Pobierz XLSX</a>
+  {% endif %}
+  {% if p.r.status_kod == 'zatwierdzony' %}
+  <form method="post" action="/panel/rozdzielnik/{{ krok.id }}/przekaz"><input type="hidden" name="rozdzielnik_id" value="{{ p.r.id }}"><button class="drugorzedny">Przekaż do księgowości</button></form>
+  {% endif %}
+</div>
+{% endif %}

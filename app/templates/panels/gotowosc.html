@@ -1,0 +1,54 @@
+{# gotowosc (APP_SPEC 6.7; F-22, F-23): readiness per lokal, one form per row. A row's Zapisz refreshes
+   only this panel (hx-select), so the page keeps its scroll position. #}
+{% macro wiersz(l, p, kid, telefon=False) %}
+<tr>
+  <td class="liczba"><span class="dot {{ l.dot }}" title="{{ l.gotowosc }}"></span> {{ l.numer_lokalu }}</td>
+  <td class="liczba">{{ l.pion }}</td>
+  <td class="liczba">{{ l.pietro }}</td>
+  <td>{{ l.wlasciciel }}<div class="szary">{{ (l.telefon if telefon else (l.email or l.telefon)) or '' }}</div></td>
+  <td>
+    <form class="akcje" method="post" action="/panel/gotowosc/{{ kid }}/lokal/{{ l.lokal_id }}"
+          hx-post="/panel/gotowosc/{{ kid }}/lokal/{{ l.lokal_id }}" hx-target="#panel-typu" hx-select="#panel-typu" hx-swap="outerHTML">
+      <select name="gotowosc" aria-label="Status">
+        {% for s in p.statusy %}<option value="{{ s }}"{% if s == l.gotowosc %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <select name="kanal" aria-label="Kanał">
+        <option value="">kanał</option>
+        {% for k, nazwa in p.kanaly %}<option value="{{ k }}"{% if k == l.gotowosc_kanal %} selected{% endif %}>{{ nazwa }}</option>{% endfor %}
+      </select>
+      <input type="date" name="data" value="{{ (l.gotowosc_data or p.dzis).isoformat() }}" aria-label="Data">
+      <input name="opis" value="{{ l.gotowosc_opis or '' }}" placeholder="uwagi" size="14" aria-label="Uwagi">
+      <button class="mini">Zapisz</button>
+    </form>
+  </td>
+</tr>
+{% endmacro %}
+{% macro tabela(rows, p, kid, telefon=False) %}
+<table class="tabela">
+  <thead><tr><th class="liczba">Lokal</th><th class="liczba">Pion</th><th class="liczba">Piętro</th><th>Właściciel</th><th>Gotowość</th></tr></thead>
+  <tbody>{% for l in rows %}{{ wiersz(l, p, kid, telefon) }}{% endfor %}</tbody>
+</table>
+{% endmacro %}
+{% set p = panel %}
+<div class="podsumowanie">
+  {% for s in p.podsumowanie %}
+  <div><strong>{{ s.n }}</strong><span class="szary"><span class="dot {{ s.dot }}"></span> {{ s.etykieta }}</span></div>
+  {% endfor %}
+</div>
+
+{% if p.przeszkody %}
+<section>
+  <h3>Do kontaktu</h3>
+  {% if p.do_kontaktu %}{{ tabela(p.do_kontaktu, p, krok.id, True) }}{% else %}<p class="szary">Brak lokali z przeszkodą lub odmową.</p>{% endif %}
+</section>
+{% if p.pozostale %}
+<details>
+  <summary>Pozostałe lokale ({{ p.pozostale|length }})</summary>
+  {{ tabela(p.pozostale, p, krok.id) }}
+</details>
+{% endif %}
+{% elif p.lokale %}
+{{ tabela(p.lokale, p, krok.id) }}
+{% else %}
+<p class="szary">Projekt nie ma lokali w zakresie.</p>
+{% endif %}

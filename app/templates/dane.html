@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{% if karta %}{{ karta.tytul }} · {% endif %}Dane · Remonty{% endblock %}
+{% block content %}
+<h1>Dane</h1>
+<form method="get" action="/dane" class="wiersz" role="search">
+  <input type="search" name="q" value="{{ q }}" aria-label="Szukaj" size="40" minlength="2"{% if not karta %} autofocus{% endif %}>
+  <button>Szukaj</button>
+</form>
+
+{% if karta %}
+<div class="formularz">
+  {% if q %}<a class="szary" href="/dane?q={{ q|urlencode }}">Wróć do wyników</a>{% endif %}
+  <section class="card" id="karta">
+    <h2>{{ karta.tytul }}</h2>
+    <table class="tabela">
+      <tbody>
+        {% for label, value in karta.pola %}
+        <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="akcje">
+    {% if tel %}<a class="przycisk" href="tel:{{ tel }}" hx-boost="false">Zadzwoń</a>{% endif %}
+    {% if karta.email %}
+    <details class="rozwin">
+      <summary class="przycisk drugorzedny">Napisz e-mail</summary>
+      <form method="post" action="{{ karta.url }}/email" class="card">
+        <input type="hidden" name="q" value="{{ q }}">
+        <div><span class="etykieta">Do</span>{{ karta.email }}</div>
+        <label>Temat <input name="temat" required></label>
+        <label>Treść <textarea name="tresc" rows="6" required></textarea></label>
+        <div><button>Wyślij</button></div>
+      </form>
+    </details>
+    {% endif %}
+    <button type="button" class="drugorzedny" data-tekst="{{ kopiuj }}" onclick="kopiujDane(this)">Kopiuj</button>
+  </div>
+</div>
+<script>
+function kopiujDane(b) {
+  var t = b.dataset.tekst, done = function () { b.textContent = "Skopiowano"; };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(done); return; }
+  var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select();
+  document.execCommand("copy"); a.remove(); done();
+}
+</script>
+
+{% elif blad %}
+<p class="szary">{{ blad }}</p>
+
+{% elif szukano %}
+{% if not wlasciciele and not firmy %}<p class="szary">Brak wyników.</p>{% endif %}
+<div class="panel">
+{% if wlasciciele %}
+<section class="wyniki" id="wlasciciele">
+  <h2>Właściciele <span class="licznik">{{ wlasciciele|length }}</span></h2>
+  <table class="tabela">
+    <thead>
+      <tr><th>Imię i nazwisko</th><th>Wspólnota</th><th>Adres lokalu</th><th>Telefon</th><th>E-mail</th><th>Rachunek</th><th class="liczba">Udział</th><th class="liczba">m² balkonu</th></tr>
+    </thead>
+    <tbody>
+      {% for w in wlasciciele %}
+      {% set href = "/dane/wlasciciel/" ~ w.lokal_id ~ "?q=" ~ (q|urlencode) %}
+      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) location.href = this.dataset.href">
+        <td><a href="{{ href }}">{{ w.imie_nazwisko }}</a></td>
+        <td>{{ w.wspolnota }}</td>
+        <td>{{ w.adres_lokalu }}</td>
+        <td>{{ w.telefon }}</td>
+        <td>{{ w.email or '' }}</td>
+        <td>{{ w.rachunek_bankowy or '' }}</td>
+        <td class="liczba">{{ w.udzial_txt }}</td>
+        <td class="liczba">{{ w.balkon_txt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if wlasciciele|length >= limit %}<p class="szary">Pokazano pierwsze {{ limit }} wyników.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if firmy %}
+<section class="wyniki" id="firmy">
+  <h2>Firmy <span class="licznik">{{ firmy|length }}</span></h2>
+  <table class="tabela">
+    <thead>
+      <tr><th>Firma</th><th>NIP</th><th>Typ</th><th>Osoba kontaktowa</th><th>Telefon</th><th>E-mail</th></tr>
+    </thead>
+    <tbody>
+      {% for f in firmy %}
+      {% set href = "/dane/firma/" ~ f.id ~ "?q=" ~ (q|urlencode) %}
+      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) location.href = this.dataset.href">
+        <td><a href="{{ href }}">{{ f.nazwa }}</a></td>
+        <td>{{ f.nip }}</td>
+        <td>{{ f.typ|capitalize }}</td>
+        <td>{{ f.osoba_kontaktowa }}</td>
+        <td>{{ f.telefon }}</td>
+        <td>{{ f.email }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}
