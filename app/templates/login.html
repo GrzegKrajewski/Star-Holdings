@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Logowanie · Remonty{% endblock %}
+{% block content %}
+<form class="card login" method="post" action="/login">
+  <h1>Remonty</h1>
+  {% if blad %}<p class="blad" role="alert">{{ blad }}</p>{% endif %}
+  <label>Login <input name="login" value="{{ login or '' }}" autocomplete="username" autofocus required></label>
+  <label>Hasło <input name="haslo" type="password" autocomplete="current-password" required></label>
+  <button type="submit">Zaloguj</button>
+</form>
+{% endblock %}
