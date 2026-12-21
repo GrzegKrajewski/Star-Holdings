@@ -8,6 +8,9 @@ no test ever sends a real email or resets the database.
 from __future__ import annotations
 
 import html
+import re
+import sys
+import types
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
@@ -18,7 +21,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth, db, mail, routes_pages
+from app import auth, db, events, mail, money, projects, routes_pages
 from app.main import app
 from app.routes_pages import render_markdown
 
@@ -78,11 +81,51 @@ def test_instrukcja_renders(fake_client: TestClient) -> None:
 def test_dane_without_a_query_needs_no_database(fake_client: TestClient) -> None:
     r = fake_client.get("/dane")
     assert r.status_code == 200 and 'name="q"' in r.text and "Szukaj" in r.text
+    assert "<title>Dane · Star Holdings</title>" in r.text
+    assert 'hx-get="/dane/wyniki"' in r.text and 'hx-target="#wyniki"' in r.text and 'id="wyniki"' in r.text
 
 
 def test_dane_asks_for_two_characters(fake_client: TestClient) -> None:
     r = fake_client.get("/dane", params={"q": "a"})
     assert "Wpisz co najmniej 2 znaki." in r.text
+
+
+def test_dane_results_partial_has_no_layout(fake_client: TestClient) -> None:
+    r = fake_client.get("/dane/wyniki", params={"q": "a"})
+    assert r.status_code == 200 and r.text.strip() == '<p class="szary">Wpisz co najmniej 2 znaki.</p>'
+    assert fake_client.get("/dane/wyniki", params={"q": " "}).text.strip() == ""
+
+
+def test_mcp_status_reads_the_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = types.ModuleType("app.mcp_server")
+    status = {"wlaczony": True, "adres": "/mcp", "narzedzia": ["szukaj_danych"]}
+    fake.status = lambda: status  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "app.mcp_server", fake)
+    assert routes_pages.mcp_status() == status
+
+
+def test_mcp_status_is_none_without_the_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "app.mcp_server", None)  # import raises ImportError
+    assert routes_pages.mcp_status() is None
+
+
+def a_step(sid: int, owner: int, termin: date | None, *, dzialanie: bool = True, late: int = 0) -> dict[str, Any]:
+    return {"id": sid, "wlasciciel_id": owner, "termin": termin, "dzialanie": dzialanie, "projekt": "P",
+            "etap_nr": 1, "kolejnosc": sid, "po_terminie": late > 0, "dni_po_terminie": late}
+
+
+def test_tasks_filter_by_person_and_actionable_and_sort_by_due_date() -> None:
+    steps = [a_step(1, 2, None), a_step(2, 2, date(2027, 5, 1)), a_step(3, 3, date(2027, 4, 1)),
+             a_step(4, 2, date(2027, 3, 1), dzialanie=False)]
+    assert [s["id"] for s in routes_pages.tasks(2, steps=steps)] == [2, 1]
+    assert [s["id"] for s in routes_pages.tasks(2, all_open=True, steps=steps)] == [4, 2, 1]
+    assert [s["id"] for s in routes_pages.tasks(None, steps=steps)] == [3, 2, 1]
+
+
+def test_overdue_steps_most_days_first() -> None:
+    steps = [a_step(1, 2, date(2027, 5, 1), late=16), a_step(2, 3, None), a_step(3, 2, date(2027, 1, 1), late=136),
+             a_step(4, 3, date(2027, 4, 1), dzialanie=False, late=46)]
+    assert [s["id"] for s in routes_pages.overdue_steps(steps)] == [3, 4, 1]
 
 
 def test_inbox_button_returns_only_to_known_pages(fake_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -168,37 +211,137 @@ def an_owner() -> dict[str, Any]:
                   "WHERE email IS NOT NULL AND rachunek_bankowy IS NOT NULL ORDER BY lokal_id LIMIT 1")
 
 
+def section(text: str, sid: str) -> str:
+    start = text.index(f'id="{sid}"')
+    return text[start:text.index("</section>", start)]
+
+
+def kpi_tiles(text: str) -> dict[str, str]:
+    tiles = re.findall(r'<div class="kpi"><strong>([^<]+)</strong><span>([^<]+)</span>', text)
+    return {label: value for value, label in tiles}
+
+
+@pytest.fixture
+def project(db_ready: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
+    """A fresh project owned by bolek; soft-deleted afterwards so the demo never sees it."""
+    monkeypatch.setattr(mail, "send", lambda *a, **k: pytest.fail("no email in these tests"))
+    pid = projects.create_project("bolek", wspolnota_id=1, budynek_id=1, piony=[3, 4, 5], owner_id=bolek_id(),
+                                  start_plan=date(2027, 7, 1), szablon="remont_balkonow_z_inspektorem")
+    steps = db.rows("SELECT id, nazwa FROM app.krok_projektu WHERE projekt_id = %s AND usunieto IS NULL "
+                    "ORDER BY etap_nr, kolejnosc, id", (pid,))
+    yield {"id": pid, "nazwa": db.row("SELECT nazwa FROM app.projekt WHERE id = %s", (pid,))["nazwa"], "kroki": steps}
+    with db.tx("bolek", "Test: sprzątanie") as conn:
+        conn.execute("UPDATE app.projekt SET usunieto = %s, usunal = 'test' WHERE id = %s",
+                     (events.demo_now(conn), pid))
+        events.log_event(conn, pid, "projekt_usuniety", "bolek", dane={"test": True})
+
+
 # Beat 1 of the demo
 @pytest.mark.db
-def test_start_shows_the_three_boxes(client: TestClient) -> None:
+def test_start_shows_tiles_filters_and_boxes(client: TestClient) -> None:
     r = client.get("/")
     assert r.status_code == 200
-    for text in ("Moje zadania", "Do zatwierdzenia", "Ostatnie zmiany", "Sprawdź skrzynkę"):
+    assert "<title>Start · Star Holdings</title>" in r.text
+    for text in ("Moje zadania", "Do zatwierdzenia", "Ostatnie zmiany", "Najbardziej zaległe", "Sprawdź skrzynkę",
+                 'name="osoba"', ">Wszyscy</option>", 'name="pokaz"', "Wymagające działania", "Wszystkie otwarte"):
         assert text in r.text
     assert '<a href="/" class="active" aria-current="page">Start</a>' in r.text
+    tiles = kpi_tiles(r.text)
+    assert list(tiles) == ["Projekty w toku", "Zablokowane", "Kroki po terminie", "Do zatwierdzenia"]
+    assert all(v.isdigit() for v in tiles.values())
+    assert "<th>Kto</th>" not in section(r.text, "zadania")  # only when Osoba is Wszyscy
 
 
 @pytest.mark.db
-def test_my_tasks_are_mine_open_and_sorted_by_due_date(db_ready: None) -> None:
+def test_start_filter_by_person(client: TestClient) -> None:
+    lolek = db.row("SELECT id FROM app.uzytkownik WHERE login = 'lolek'")["id"]
+    r = client.get("/", params={"osoba": "wszyscy", "pokaz": "otwarte"})
+    assert "<h2>Zadania " in r.text and "<th>Kto</th>" in section(r.text, "zadania")
+    assert '<option value="otwarte" selected>' in r.text and '<option value="wszyscy" selected>' in r.text
+    r = client.get("/", params={"osoba": str(lolek)})
+    assert "<h2>Zadania " in r.text and f'<option value="{lolek}" selected>' in r.text
+    assert "<h2>Moje zadania " in client.get("/", params={"osoba": "999999"}).text  # unknown: back to me
+
+
+@pytest.mark.db
+def test_tasks_are_open_and_sorted_by_due_date(db_ready: None) -> None:
     uid = bolek_id()
-    tasks = routes_pages.my_tasks(uid)
-    for t in tasks:
+    steps = routes_pages.open_steps()
+    mine = routes_pages.tasks(uid, steps=steps)
+    for t in mine:
         s = db.row("SELECT wlasciciel_id, status FROM app.krok_projektu WHERE id = %s", (t["id"],))
-        assert s["wlasciciel_id"] == uid and s["status"] in ("nie_rozpoczety", "w_toku")
-    due = [t["termin"] for t in tasks]
+        assert s["wlasciciel_id"] == uid and s["status"] in ("nie_rozpoczety", "w_toku") and t["dzialanie"]
+    due = [t["termin"] for t in mine]
     dated = [d for d in due if d is not None]
     assert dated == sorted(dated) and due == dated + [None] * (len(due) - len(dated))
+    everyone = {t["id"] for t in routes_pages.tasks(None, all_open=True, steps=steps)}
+    assert {t["id"] for t in mine} <= everyone and len(everyone) == len(steps)
+
+
+@pytest.mark.db
+def test_overdue_steps_show_in_the_box_tile_and_my_tasks(client: TestClient, project: dict[str, Any]) -> None:
+    with db.connection() as conn:
+        today = events.demo_today(conn)
+    first, later = project["kroki"][0], project["kroki"][3]  # 1.1 actionable; 1.4 waits for 1.2 and 1.3
+    projects.set_step_due("bolek", first["id"], today - timedelta(days=400))
+    projects.set_step_due("bolek", later["id"], today - timedelta(days=399))
+    late = routes_pages.overdue_steps()
+    assert [s["id"] for s in late[:2]] == [first["id"], later["id"]]
+    assert late[0]["po_terminie_txt"] == "400 dni po terminie"
+    bolek = db.row("SELECT imie_nazwisko FROM app.uzytkownik WHERE login = 'bolek'")["imie_nazwisko"]
+    assert late[0]["wlasciciel"] == bolek
+
+    r = client.get("/")
+    box = section(r.text, "najbardziej-zalegle")
+    assert "400 dni po terminie" in box and "399 dni po terminie" in box and html.escape(first["nazwa"]) in box
+    assert html.escape(project["nazwa"]) in box
+    assert int(kpi_tiles(r.text)["Kroki po terminie"]) >= 2
+    tasks = section(r.text, "zadania")
+    assert f'?krok={first["id"]}"' in tasks and '<span class="chip zablokowany">Po terminie</span>' in tasks
+    assert f'?krok={later["id"]}"' not in tasks  # not actionable yet; Wszystkie otwarte shows it
+    assert f'?krok={later["id"]}"' in client.get("/", params={"pokaz": "otwarte"}).text
+
+
+@pytest.mark.db
+def test_dane_overview_tiles(client: TestClient) -> None:
+    r = client.get("/dane")
+    assert r.status_code == 200
+    n = db.row("SELECT count(*) AS n FROM crm.lokal")["n"]
+    assert f'<div class="kpi glowny"><strong>{n}</strong><span>Lokale w zarządzie</span></div>' in r.text
+    m2 = db.row("SELECT sum(powierzchnia_m2) AS s FROM crm.lokal")["s"]
+    tiles = kpi_tiles(r.text)
+    assert list(tiles) == ["Wspólnoty", "Budynki", "Powierzchnia lokali", "Powierzchnia balkonów",
+                           "Właściciele bez e-maila"]
+    assert tiles["Powierzchnia lokali"] == money.format_amount(m2, 0) + " m²"
+    assert tiles["Wspólnoty"] == str(db.row("SELECT count(*) AS n FROM crm.wspolnota")["n"])
+    assert tiles["Właściciele bez e-maila"] == str(
+        db.row("SELECT count(*) AS n FROM crm.wlasciciel WHERE email IS NULL")["n"])
 
 
 # Check 12
 @pytest.mark.db
-def test_dane_finds_an_owner_with_phone_email_and_account(client: TestClient) -> None:
+def test_dane_finds_an_owner_with_address_phone_and_email(client: TestClient) -> None:
     o = an_owner()
+    adres = db.row("SELECT adres_lokalu, wspolnota FROM crm.v_lokal WHERE lokal_id = %s", (o["lokal_id"],))
     r = client.get("/dane", params={"q": o["nazwisko"]})
     assert r.status_code == 200
-    for value in (o["telefon"], o["email"], o["rachunek_bankowy"]):
+    for value in (o["telefon"], o["email"], adres["adres_lokalu"], adres["wspolnota"]):
         assert html.escape(value) in r.text
     assert f"/dane/wlasciciel/{o['lokal_id']}?q=" in r.text
+
+
+@pytest.mark.db
+def test_dane_live_search_returns_only_the_results(client: TestClient) -> None:
+    o = an_owner()
+    r = client.get("/dane/wyniki", params={"q": o["nazwisko"]}, headers={"HX-Request": "true"})
+    assert r.status_code == 200 and "<html" not in r.text and "<h1>" not in r.text
+    assert f'<a href="/dane/wlasciciel/{o["lokal_id"]}?q=' in r.text and html.escape(o["telefon"]) in r.text
+    for header in ("Imię i nazwisko", "Adres lokalu", "Telefon", "E-mail", "Wspólnota"):
+        assert f"<th>{header}</th>" in r.text
+    k = db.row("SELECT id, nazwa, nip, telefon FROM crm.kontrahent ORDER BY id LIMIT 1")
+    r = client.get("/dane/wyniki", params={"q": k["nip"]})
+    assert f'<a href="/dane/firma/{k["id"]}?q=' in r.text and html.escape(k["nazwa"]) in r.text
+    assert "<th>NIP</th>" in r.text and html.escape(k["telefon"]) in r.text
 
 
 @pytest.mark.db
@@ -248,11 +391,25 @@ def test_card_email_goes_through_mail_send(client: TestClient, rollback: dict[st
 def test_opcje_shows_every_section(client: TestClient) -> None:
     r = client.get("/opcje")
     assert r.status_code == 200
+    assert "<title>Opcje · Star Holdings</title>" in r.text
     for text in ("Data demo", "Dni bez ruchu do blokady", "Na żywo", "Najpierw pamięć", "Tylko pamięć", "Poczta",
                  "Wyślij testowy e-mail", "Sprawdź skrzynkę", "Presety", "Użytkownicy", "bolek", "lolek",
-                 "Resetuj demo", "Tak, resetuj", "Anuluj"):
+                 "<th>Imię i nazwisko</th>", "<h2>MCP</h2>", "Resetuj demo", "Tak, resetuj", "Anuluj"):
         assert text in r.text
+    for u in projects.users():
+        assert f"<tr><td>{html.escape(u['imie_nazwisko'])}</td><td>{u['login']}</td></tr>" in r.text
     assert "confirm(" not in r.text  # the confirmation is inside the page
+
+
+@pytest.mark.db
+def test_opcje_mcp_section(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes_pages, "mcp_status", lambda: None)
+    assert "Serwer MCP niedostępny" in client.get("/opcje").text
+    monkeypatch.setattr(routes_pages, "mcp_status",
+                        lambda: {"wlaczony": True, "adres": "/mcp", "narzedzia": ["szukaj_danych", "lista_projektow"]})
+    r = client.get("/opcje")
+    assert "Włączony" in r.text and "/mcp" in r.text and "szukaj_danych, lista_projektow" in r.text
+    assert "Serwer MCP niedostępny" not in r.text
 
 
 @pytest.mark.db

@@ -182,3 +182,62 @@ tr[data-href]:hover td { background: #FAFAFA; }
 .instrukcja { max-width: 760px; }
 .instrukcja h2 { margin-top: 28px; }
 .instrukcja code { background: #F2F2F2; padding: 0 4px; border-radius: 4px; }
+
+/* Metric tiles and filter bar (Start, Dane) */
+.kpi-wiersz { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { border: 1px solid var(--ramka); border-radius: 8px; padding: 12px 14px; background: #fff; display: grid; gap: 2px; }
+.kpi strong { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi span { color: var(--szary); font-size: .82rem; }
+.kpi.glowny { background: linear-gradient(135deg, #491111, #6E1F1F); border-color: transparent; color: #fff; }
+.kpi.glowny strong { font-size: 2rem; }
+.kpi.glowny span { color: rgba(255, 255, 255, .78); }
+.filtry { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 16px; }
+.siatka-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+
+/* Star Holdings theme: maroon frame, white canvas, compact for a 16:9 laptop screen */
+:root { --marka: #491111; --marka-2: #6E1F1F; }
+body { background: linear-gradient(135deg, #491111 0%, #2E0B0B 100%) fixed; min-height: 100vh; }
+.bar { background: transparent; height: 50px; padding: 0 32px; gap: 32px; }
+.brand { gap: 8px; }
+.logo { width: 20px; height: 20px; flex: none; }
+.page { max-width: none; margin: 0 12px 12px; padding: 18px 20px 24px; background: #fff; border-radius: 10px; min-height: calc(100vh - 62px); }
+.page.logowanie { background: transparent; margin: 0; padding-top: 12vh; min-height: 100vh; }
+.login { margin-top: 0; }
+.login h1 { display: flex; align-items: center; gap: 8px; }
+h1 { font-size: 1.35rem; margin-bottom: 14px; }
+.naglowek { margin-bottom: 14px; }
+.tablica { gap: 12px; }
+.karta { padding: 10px 12px; margin-bottom: 10px; }
+.projekt { grid-template-columns: 28% minmax(0, 1fr); gap: 20px; }
+.projekt-naglowek { margin-bottom: 10px; }
+.etap-wiersz { padding: 7px 12px; }
+.kroki a { padding: 4px 12px 4px 20px; }
+.panel { gap: 14px; }
+.panel-dolny { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+/* Status as text in a rounded box, in the status colour */
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; background: #EFEFEF; color: #5F5F5F; }
+.pill.w_toku { background: #E6EFFB; color: #1557AE; }
+.pill.zablokowany { background: #FCF1D6; color: #7A5900; }
+.pill.zakonczony { background: #E4F1E5; color: #23632A; }
+.pill.pominiety { background: #F2F2F2; color: #9E9E9E; text-decoration: line-through; }
+
+/* Demo menu */
+.demo-menu { position: relative; }
+.demo-menu > summary { list-style: none; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+.demo-menu > summary::-webkit-details-marker { display: none; }
+.demo-menu .strzalka { display: inline-block; transition: transform .15s; }
+.demo-menu[open] .strzalka { transform: rotate(180deg); }
+.demo-lista { position: absolute; right: 0; top: calc(100% + 8px); width: 290px; background: #fff; border: 1px solid var(--ramka); border-radius: 8px; padding: 6px; z-index: 20; display: grid; }
+.demo-lista form { margin: 0; }
+.demo-lista button, .demo-lista a, .demo-lista summary {
+  all: unset; box-sizing: border-box; display: flex; gap: 10px; width: 100%; padding: 7px 10px;
+  border-radius: 6px; cursor: pointer; color: var(--tekst); font-size: .9rem; list-style: none;
+}
+.demo-lista summary::-webkit-details-marker { display: none; }
+.demo-lista button:hover, .demo-lista a:hover, .demo-lista summary:hover { background: #F5F5F5; }
+.demo-lista .nr { color: #A3A3A3; width: 14px; font-variant-numeric: tabular-nums; }
+.demo-lista .potwierdz form { padding: 2px 10px 8px 34px; }
+.demo-lista .potwierdz button.tak { display: inline-block; width: auto; padding: 3px 12px; background: var(--marka); color: #fff; border-radius: 6px; }
+.naglowek .filtry { margin-bottom: 0; }
+.tabela .chip, .tabela .pill { white-space: nowrap; }

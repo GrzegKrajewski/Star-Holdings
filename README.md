@@ -64,3 +64,24 @@ A free instance sleeps when idle: open the link a few minutes before the demo.
 - Starlette's test client now prefers `httpx2` over `httpx`; switch when convenient.
 - Mail threads per project, the Gmail API with OAuth, and background inbox polling.
 - Store each offer's lines against the project's bill of quantities (`app.pozycja`) instead of the offer JSON.
+
+## MCP
+
+The app is also an MCP server (Model Context Protocol), so an AI assistant such as Claude Code or Claude Desktop can read the projects. The endpoint is `/mcp` (streamable HTTP, stateless); every request needs `Authorization: Bearer <MCP_TOKEN>`. Without `MCP_TOKEN` the endpoint answers 503 and Opcje shows MCP as off. Code: `app/mcp_server.py`.
+
+| Tool | What it does |
+| --- | --- |
+| `lista_projektow` | Every live project: code, name, Kanban column, note, owner, progress |
+| `projekt(kod)` | One project: stages with status and progress, steps with number (e.g. 1.2), type, track, status, owner, due date, overdue flag |
+| `zalegle_kroki(limit=5)` | Open steps past their due date on the demo clock, most overdue first |
+| `dodaj_komentarz(kod, krok_nr, tresc)` | The only write: a comment on a step, as actor `mcp`, with an event in Historia |
+
+No tool returns owners' or residents' personal data.
+
+Connect Claude Code (set `MCP_TOKEN` in Render first):
+
+```bash
+claude mcp add --transport http star-holdings https://star-holdings.onrender.com/mcp --header "Authorization: Bearer <MCP_TOKEN>"
+```
+
+Locally use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.

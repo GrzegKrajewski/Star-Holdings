@@ -30,3 +30,12 @@ def test_optional_steps_are_marked() -> None:
     p = presets.get("remont_balkonow_bez_inspektora")
     assert p is not None
     assert {s.nr for s in p.kroki if s.opcjonalny} == {"2.2", "4.3", "4.4", "6.2", "6.3", "6.4"}
+
+
+def test_step_kinds_map_to_known_types_and_actions() -> None:
+    for value, label in presets.STEP_KINDS:
+        typ, akcja = presets.parse_kind(value)
+        assert typ in presets.STEP_TYPES and label
+        assert akcja is None or akcja in presets.AI_ACTIONS
+    assert presets.parse_kind("komunikat:ogloszenie") == ("komunikat", "ogloszenie")
+    assert presets.parse_kind("cokolwiek") == ("zadanie", None)

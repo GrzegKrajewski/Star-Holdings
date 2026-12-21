@@ -175,3 +175,16 @@ These are recorded here; `case_memory.md` sits outside the repository.
 - Render web service: in Phase 1, when I say.
 - `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` and `ALLOWED_EMAIL_PATTERN` by Phase 3, because the synthetic CRM's emails are plus-addresses of the demo inbox.
 - `ANTHROPIC_API_KEY` by Phase 5.
+
+## 9. Feedback round 1 (21 Dec 2026)
+
+Changes the user asked for after the first full build; each deviates from APP_SPEC where noted.
+
+- Brand "Star Holdings" with a white star; the UI frame is a dark red gradient (#491111) around a white canvas, compact for a 16:9 laptop screen (APP_SPEC 4 asked for a black bar).
+- The "Dane syntetyczne" label is removed from the UI (APP_SPEC 0, 4); generated documents still carry it.
+- Status shown as text in rounded boxes, not only as a coloured dot.
+- "Dodaj krok" offers a step kind (type plus its AI action), a description and hints, so an added step gets that type's panel.
+- A "Demo" menu (top right) runs the demo helpers in the app: inject offers, check the inbox, test email, test the AI API, open the demo project, reset.
+- Start: metric tiles, filters by person and by "requiring action", and a "Najbardziej zaległe" box; Dane: overview metrics and live search.
+- An MCP server at `/mcp` (bearer token `MCP_TOKEN`) exposes read tools and one comment tool to AI assistants; no owners' personal data.
+- Users carry surnames (Bolek Mazur, Lolek Kowal, Administrator Systemu); the seed sets due dates so some steps are overdue.

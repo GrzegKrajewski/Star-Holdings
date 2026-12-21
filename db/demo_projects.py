@@ -207,6 +207,15 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
                      (reason, since, p7))
         events.log_event(conn, p7, "projekt_zablokowany", "bolek", dane={"powod": reason}, czas=since)
 
+    # Due dates for open steps, some already past on the demo clock (Start: "Najbardziej zaległe").
+    # Set without events, so P1 keeps its six idle days.
+    dues = [(p7, "1.1", date(2027, 4, 30)), (p6, "2.1", date(2027, 5, 7)), (p2, "4.1", date(2027, 5, 12)),
+            (p1, "1.2", date(2027, 5, 14)), (p3, "6.2", date(2027, 5, 14)), (p1, "1.5", date(2027, 5, 21)),
+            (p1, "1.3", date(2027, 5, 28)), (p2, "4.2", date(2027, 6, 4))]
+    with db.tx("seed", REASON) as conn:
+        for pid, nr, due in dues:
+            conn.execute("UPDATE app.krok_projektu SET termin = %s WHERE projekt_id = %s AND nr = %s", (due, pid, nr))
+
     return {"projekty": db.row("SELECT count(*) AS n FROM app.projekt")["n"],
             "kroki": db.row("SELECT count(*) AS n FROM app.krok_projektu")["n"],
             "zdarzenia": db.row("SELECT count(*) AS n FROM app.zdarzenie")["n"]}

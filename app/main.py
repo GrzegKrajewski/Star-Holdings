@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, db, panels, routes_pages, routes_projects
+from app import auth, config, db, mcp_server, panels, routes_pages, routes_projects
 from app.web import TABS, LoginRequired, page
 
 log = logging.getLogger("remonty")
@@ -27,7 +27,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             db.pool()
         except Exception:  # the app still serves /health and the login page
             log.exception("The database pool could not be opened")
-    yield
+    async with mcp_server.running():  # the MCP session manager at /mcp
+        yield
     db.close()
 
 
@@ -41,6 +42,7 @@ app.add_middleware(
     https_only=config.on_render(),
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+app.add_route(mcp_server.PATH, mcp_server.endpoint, include_in_schema=False)  # MCP, every method, bearer token
 app.include_router(routes_projects.router)
 app.include_router(routes_pages.router)
 for _router in panels.load():

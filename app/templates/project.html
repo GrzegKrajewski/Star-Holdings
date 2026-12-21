@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ projekt.nazwa }} · Remonty{% endblock %}
+{% block title %}{{ projekt.nazwa }} · Star Holdings{% endblock %}
 {% block content %}
 <header class="projekt-naglowek">
   <div>
@@ -47,7 +47,7 @@
       <a class="etap-wiersz" href="/projekty/{{ projekt.id }}?etap={{ e.nr }}{% if edycja %}&edycja=1{% endif %}">
         <span class="nr">{{ e.nr }}</span>
         <span class="nazwa">{{ e.nazwa }}</span>
-        <span class="dot {{ 'zablokowany' if e.po_terminie else e.status }}"></span>
+        <span class="pill {{ 'zablokowany' if e.po_terminie else e.status }}">{{ 'Po terminie' if e.po_terminie else STATUS_LABEL[e.status] }}</span>
         <span class="licznik">{{ e.zrobione }}/{{ e.razem }}</span>
       </a>
       {% if e.nr == etap.nr %}
@@ -59,7 +59,7 @@
             <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}</span>
             {% if s.tor %}<span class="tor">{{ s.tor }}</span>{% else %}<span></span>{% endif %}
             <span class="inicjaly" title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>
-            <span class="dot {{ 'zablokowany' if s.po_terminie else s.status }}"></span>
+            <span class="pill {{ 'zablokowany' if s.po_terminie else s.status }}">{{ 'Po terminie' if s.po_terminie else STATUS_LABEL[s.status] }}</span>
           </a>
           {% if edycja %}
           <div class="edycja">
@@ -83,6 +83,11 @@
           </select>
         </label>
         <label>Nazwa <input name="nazwa" required></label>
+        <label>Rodzaj kroku
+          <select name="rodzaj">{% for value, label in rodzaje %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label>Opis <input name="opis"></label>
+        <label>Wskazówki <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
         <label>Tor <input name="tor" list="tory"></label>
         <datalist id="tory">{% for t in tory %}<option value="{{ t }}">{% endfor %}</datalist>
         <label class="opcja"><input type="checkbox" name="opcjonalny" value="1"> Opcjonalny</label>
@@ -147,6 +152,7 @@
       {% endif %}
     </div>
 
+    <div class="panel-dolny">
     <section>
       <h3>Pliki</h3>
       <ul class="lista">
@@ -179,6 +185,7 @@
         {% else %}<li class="szary">Brak zdarzeń.</li>{% endfor %}
       </ul>
     </section>
+    </div>
     {% else %}
     <p class="szary">Ten etap nie ma kroków.{% if not edycja %} Dodaj je przez „Edytuj kroki”.{% endif %}</p>
     {% endif %}

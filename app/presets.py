@@ -30,6 +30,32 @@ AI_ACTIONS = ("zapytanie_ofertowe", "analiza_skrzynki", "podsumowanie_ofert", "r
               "pismo_umowa", "ogloszenie", "przypomnienie", "notatka_faktura")
 
 
+# What "Dodaj krok" offers: (value "typ:akcja", label). Each kind brings its step panel (APP_SPEC 6.7).
+STEP_KINDS: tuple[tuple[str, str], ...] = (
+    ("zadanie:", "Zadanie"),
+    ("decyzja:", "Decyzja zarządu"),
+    ("zapytanie:zapytanie_ofertowe", "Zapytanie ofertowe (AI)"),
+    ("oferty:podsumowanie_ofert", "Oferty i porównanie (AI)"),
+    ("zakres:", "Zakres i koszt z rejestru"),
+    ("zakres:rozbieznosci", "Rozbieżności metraży (AI)"),
+    ("umowa:pismo_umowa", "Umowa i pismo przewodnie (AI)"),
+    ("komunikat:ogloszenie", "Ogłoszenie dla mieszkańców (AI)"),
+    ("komunikat:przypomnienie", "Przypomnienie dla mieszkańców (AI)"),
+    ("gotowosc:", "Gotowość lokali"),
+    ("odbior:", "Odbiór – m² przyjęte"),
+    ("faktura:notatka_faktura", "Faktura KSeF (AI)"),
+    ("rozdzielnik:", "Rozdzielnik kosztów"),
+)
+
+
+def parse_kind(value: str) -> tuple[str, str | None]:
+    """'komunikat:ogloszenie' -> ('komunikat', 'ogloszenie'); unknown kinds fall back to a plain zadanie."""
+    if value not in dict(STEP_KINDS):
+        return "zadanie", None
+    typ, _, akcja = value.partition(":")
+    return typ, akcja or None
+
+
 class PresetError(ValueError):
     """A preset file breaks the rules of APP_SPEC 7."""
 

@@ -1,12 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{% if karta %}{{ karta.tytul }} · {% endif %}Dane · Remonty{% endblock %}
+{% block title %}{% if karta %}{{ karta.tytul }} · {% endif %}Dane · Star Holdings{% endblock %}
 {% block content %}
 <h1>Dane</h1>
+{% if przeglad %}
+<div class="kpi-wiersz" id="przeglad">
+  <div class="kpi glowny"><strong>{{ przeglad.lokale }}</strong><span>Lokale w zarządzie</span></div>
+  <div class="kpi"><strong>{{ przeglad.wspolnoty }}</strong><span>Wspólnoty</span></div>
+  <div class="kpi"><strong>{{ przeglad.budynki }}</strong><span>Budynki</span></div>
+  <div class="kpi"><strong>{{ przeglad.powierzchnia_lokali }} m²</strong><span>Powierzchnia lokali</span></div>
+  <div class="kpi"><strong>{{ przeglad.powierzchnia_balkonow }} m²</strong><span>Powierzchnia balkonów</span></div>
+  <div class="kpi"><strong>{{ przeglad.bez_emaila }}</strong><span>Właściciele bez e-maila</span></div>
+</div>
+{% endif %}
 <form method="get" action="/dane" class="wiersz" role="search">
-  <input type="search" name="q" value="{{ q }}" aria-label="Szukaj" size="40" minlength="2"{% if not karta %} autofocus{% endif %}>
+  <input type="search" name="q" value="{{ q }}" aria-label="Szukaj" size="40" minlength="2" autocomplete="off"
+         hx-get="/dane/wyniki" hx-trigger="input changed delay:250ms, search" hx-target="#wyniki"{% if not karta %} autofocus{% endif %}>
   <button>Szukaj</button>
 </form>
 
+<div id="wyniki">
 {% if karta %}
 <div class="formularz">
   {% if q %}<a class="szary" href="/dane?q={{ q|urlencode }}">Wróć do wyników</a>{% endif %}
@@ -45,63 +57,8 @@ function kopiujDane(b) {
   document.execCommand("copy"); a.remove(); done();
 }
 </script>
-
-{% elif blad %}
-<p class="szary">{{ blad }}</p>
-
-{% elif szukano %}
-{% if not wlasciciele and not firmy %}<p class="szary">Brak wyników.</p>{% endif %}
-<div class="panel">
-{% if wlasciciele %}
-<section class="wyniki" id="wlasciciele">
-  <h2>Właściciele <span class="licznik">{{ wlasciciele|length }}</span></h2>
-  <table class="tabela">
-    <thead>
-      <tr><th>Imię i nazwisko</th><th>Wspólnota</th><th>Adres lokalu</th><th>Telefon</th><th>E-mail</th><th>Rachunek</th><th class="liczba">Udział</th><th class="liczba">m² balkonu</th></tr>
-    </thead>
-    <tbody>
-      {% for w in wlasciciele %}
-      {% set href = "/dane/wlasciciel/" ~ w.lokal_id ~ "?q=" ~ (q|urlencode) %}
-      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) location.href = this.dataset.href">
-        <td><a href="{{ href }}">{{ w.imie_nazwisko }}</a></td>
-        <td>{{ w.wspolnota }}</td>
-        <td>{{ w.adres_lokalu }}</td>
-        <td>{{ w.telefon }}</td>
-        <td>{{ w.email or '' }}</td>
-        <td>{{ w.rachunek_bankowy or '' }}</td>
-        <td class="liczba">{{ w.udzial_txt }}</td>
-        <td class="liczba">{{ w.balkon_txt }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if wlasciciele|length >= limit %}<p class="szary">Pokazano pierwsze {{ limit }} wyników.</p>{% endif %}
-</section>
-{% endif %}
-
-{% if firmy %}
-<section class="wyniki" id="firmy">
-  <h2>Firmy <span class="licznik">{{ firmy|length }}</span></h2>
-  <table class="tabela">
-    <thead>
-      <tr><th>Firma</th><th>NIP</th><th>Typ</th><th>Osoba kontaktowa</th><th>Telefon</th><th>E-mail</th></tr>
-    </thead>
-    <tbody>
-      {% for f in firmy %}
-      {% set href = "/dane/firma/" ~ f.id ~ "?q=" ~ (q|urlencode) %}
-      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) location.href = this.dataset.href">
-        <td><a href="{{ href }}">{{ f.nazwa }}</a></td>
-        <td>{{ f.nip }}</td>
-        <td>{{ f.typ|capitalize }}</td>
-        <td>{{ f.osoba_kontaktowa }}</td>
-        <td>{{ f.telefon }}</td>
-        <td>{{ f.email }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
+{% else %}
+{% include "_dane_wyniki.html" %}
 {% endif %}
 </div>
-{% endif %}
 {% endblock %}

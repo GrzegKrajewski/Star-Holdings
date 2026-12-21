@@ -99,6 +99,7 @@ def view(request: Request, user: CurrentUser, pid: int, etap: int | None = None,
                 for e in data["szczegoly"].get("historia", [])]
     panel = panels.context_for(data["projekt"], data["krok"], user) if data["krok"] else None
     return page(request, "project.html", user, "projekty", **data, uzytkownicy=users, imiona=user_names,
+                rodzaje=presets.STEP_KINDS,
                 autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question, panel=panel)
 
 
@@ -134,10 +135,14 @@ def project_unblock(user: CurrentUser, pid: int) -> Response:
 @router.post("/projekty/{pid}/kroki")
 def step_add(request: Request, user: CurrentUser, pid: int, etap_nr: Annotated[int, Form()],
              nazwa: Annotated[str, Form()] = "", po_kroku: Annotated[str, Form()] = "",
-             tor: Annotated[str, Form()] = "", opcjonalny: Annotated[str, Form()] = "") -> Response:
+             tor: Annotated[str, Form()] = "", opcjonalny: Annotated[str, Form()] = "",
+             rodzaj: Annotated[str, Form()] = "zadanie:", opis: Annotated[str, Form()] = "",
+             wskazowki: Annotated[str, Form()] = "") -> Response:
+    typ, akcja = presets.parse_kind(rodzaj)
     try:
         kid = projects.add_step(user["login"], pid, etap_nr, nazwa, po_kroku=int(po_kroku) if po_kroku else None,
-                                tor=tor, opcjonalny=bool(opcjonalny))
+                                tor=tor, opcjonalny=bool(opcjonalny), typ=typ, akcja_ai=akcja, opis=opis,
+                                wskazowki=wskazowki.splitlines())
     except projects.ActionError as e:
         flash(request, str(e))
         return redirect(f"/projekty/{pid}?etap={etap_nr}&edycja=1")

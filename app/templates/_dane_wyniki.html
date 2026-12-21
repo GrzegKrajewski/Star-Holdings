@@ -1,0 +1,49 @@
+{% if blad %}
+<p class="szary">{{ blad }}</p>
+{% elif szukano %}
+{% if not wlasciciele and not firmy %}<p class="szary">Brak wyników.</p>{% endif %}
+<div class="panel">
+{% if wlasciciele %}
+<section class="wyniki" id="wlasciciele">
+  <h2>Właściciele <span class="licznik">{{ wlasciciele|length }}</span></h2>
+  <table class="tabela">
+    <thead><tr><th>Imię i nazwisko</th><th>Adres lokalu</th><th>Telefon</th><th>E-mail</th><th>Rachunek</th><th>Wspólnota</th></tr></thead>
+    <tbody>
+      {% for w in wlasciciele %}
+      {% set href = "/dane/wlasciciel/" ~ w.lokal_id ~ "?q=" ~ (q|urlencode) %}
+      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) this.querySelector('a').click()">
+        <td><a href="{{ href }}">{{ w.imie_nazwisko }}</a></td>
+        <td>{{ w.adres_lokalu }}</td>
+        <td>{{ w.telefon }}</td>
+        <td>{{ w.email or '' }}</td>
+        <td>{{ w.rachunek_bankowy or '' }}</td>
+        <td>{{ w.wspolnota }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if wlasciciele|length >= limit %}<p class="szary">Pokazano pierwsze {{ limit }} wyników.</p>{% endif %}
+</section>
+{% endif %}
+{% if firmy %}
+<section class="wyniki" id="firmy">
+  <h2>Firmy <span class="licznik">{{ firmy|length }}</span></h2>
+  <table class="tabela">
+    <thead><tr><th>Firma</th><th>Telefon</th><th>E-mail</th><th>NIP</th></tr></thead>
+    <tbody>
+      {% for f in firmy %}
+      {% set href = "/dane/firma/" ~ f.id ~ "?q=" ~ (q|urlencode) %}
+      <tr data-href="{{ href }}" onclick="if (!event.target.closest('a')) this.querySelector('a').click()">
+        <td><a href="{{ href }}">{{ f.nazwa }}</a></td>
+        <td>{{ f.telefon }}</td>
+        <td>{{ f.email }}</td>
+        <td>{{ f.nip }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if firmy|length >= limit %}<p class="szary">Pokazano pierwsze {{ limit }} wyników.</p>{% endif %}
+</section>
+{% endif %}
+</div>
+{% endif %}

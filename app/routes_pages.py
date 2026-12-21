@@ -7,6 +7,7 @@ events outside a project carry projekt_id NULL (dane_podglad, ustawienia_zmienio
 from __future__ import annotations
 
 import imaplib
+import importlib
 import re
 from datetime import date
 from decimal import Decimal
@@ -19,9 +20,9 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from markupsafe import Markup, escape
 
-from app import auth, config, db, events, mail, presets, projects, rules
+from app import auth, config, db, events, mail, money, presets, projects, rules
 from app.ai import client as ai_client
-from app.web import CurrentUser, flash, page, redirect
+from app.web import CurrentUser, flash, page, partial, redirect
 
 router = APIRouter()
 
@@ -36,18 +37,22 @@ COUNT_LABEL = {"wspolnoty": "wspólnoty", "wlasciciele": "właściciele", "uzytk
 
 # --- Start (APP_SPEC 5.1) -----------------------------------------------------------------------
 
-def my_tasks(uid: int) -> list[dict[str, Any]]:
-    """Open steps I own that are actionable, sorted by due date (no date last)."""
+TOP_OVERDUE = 5
+SHOW_ACTIONABLE, SHOW_ALL_OPEN = "dzialanie", "otwarte"
+EVERYONE = "wszyscy"
+
+
+def open_steps() -> list[dict[str, Any]]:
+    """Every open step of every live project, numbered as in the project view (stage.position)."""
     with db.connection() as conn:
         today = events.demo_today(conn)
         steps = conn.execute(
             f"SELECT {projects.STEP_COLS} FROM app.krok_projektu WHERE usunieto IS NULL AND projekt_id IN ("
-            "  SELECT k.projekt_id FROM app.krok_projektu k JOIN app.projekt p ON p.id = k.projekt_id"
-            "  WHERE p.usunieto IS NULL AND k.usunieto IS NULL AND k.wlasciciel_id = %s"
-            "  AND k.status IN ('nie_rozpoczety', 'w_toku')) "
-            "ORDER BY projekt_id, etap_nr, kolejnosc, id", (uid,)).fetchall()
+            "  SELECT id FROM app.projekt WHERE usunieto IS NULL) "
+            "ORDER BY projekt_id, etap_nr, kolejnosc, id").fetchall()
         names = {r["id"]: r["nazwa"] for r in conn.execute(
             "SELECT id, nazwa FROM app.projekt WHERE usunieto IS NULL").fetchall()}
+    owners = {u["id"]: u["imie_nazwisko"] for u in projects.users()}
     by_project: dict[int, list[dict[str, Any]]] = {}
     for s in steps:
         by_project.setdefault(s["projekt_id"], []).append(s)
@@ -55,18 +60,39 @@ def my_tasks(uid: int) -> list[dict[str, Any]]:
     for pid, st in by_project.items():
         rs = [projects.to_rule(s) for s in st]
         position: dict[int, int] = {}
-        for s in st:  # the number shown in the project view: stage.position
-            position[s["etap_nr"]] = position.get(s["etap_nr"], 0) + 1
-            s["numer"] = f"{s['etap_nr']}.{position[s['etap_nr']]}"
         for s, r in zip(st, rs):
-            if s["wlasciciel_id"] == uid and not rules.is_done(r) and rules.actionable(r, rs):
-                out.append({"id": s["id"], "projekt_id": pid, "projekt": names.get(pid, ""), "numer": s["numer"],
-                            "nazwa": s["nazwa"], "termin": s["termin"], "status": s["status"],
-                            "etap_nr": s["etap_nr"], "kolejnosc": s["kolejnosc"],
-                            "po_terminie": rules.overdue(r, today)})
-    out.sort(key=lambda t: (t["termin"] is None, t["termin"] or date.max, t["projekt"], t["etap_nr"],
-                            t["kolejnosc"]))
+            position[s["etap_nr"]] = position.get(s["etap_nr"], 0) + 1
+            if rules.is_done(r):
+                continue
+            late = (today - s["termin"]).days if rules.overdue(r, today) else 0
+            out.append({"id": s["id"], "projekt_id": pid, "projekt": names.get(pid, ""),
+                        "numer": f"{s['etap_nr']}.{position[s['etap_nr']]}", "nazwa": s["nazwa"],
+                        "termin": s["termin"], "status": s["status"], "etap_nr": s["etap_nr"],
+                        "kolejnosc": s["kolejnosc"], "wlasciciel_id": s["wlasciciel_id"],
+                        "wlasciciel": owners.get(s["wlasciciel_id"], ""),
+                        "dzialanie": rules.actionable(r, rs), "po_terminie": late > 0, "dni_po_terminie": late,
+                        "po_terminie_txt": f"{late} {rules.days_word(late)} po terminie" if late else ""})
     return out
+
+
+def tasks(owner_id: int | None, all_open: bool = False,
+          steps: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Open steps of one person (None: everyone), only the actionable ones unless all_open.
+
+    Sorted by due date, steps without a date last.
+    """
+    found = [s for s in (open_steps() if steps is None else steps)
+             if (owner_id is None or s["wlasciciel_id"] == owner_id) and (all_open or s["dzialanie"])]
+    found.sort(key=lambda t: (t["termin"] is None, t["termin"] or date.max, t["projekt"], t["etap_nr"],
+                              t["kolejnosc"]))
+    return found
+
+
+def overdue_steps(steps: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Open steps past their due date across all live projects, the most days overdue first."""
+    late = [s for s in (open_steps() if steps is None else steps) if s["po_terminie"]]
+    late.sort(key=lambda s: (-s["dni_po_terminie"], s["projekt"], s["etap_nr"], s["kolejnosc"]))
+    return late
 
 
 def to_approve(login: str) -> list[dict[str, Any]]:
@@ -108,7 +134,7 @@ def to_approve(login: str) -> list[dict[str, Any]]:
 
 
 def recent_changes(uid: int) -> list[dict[str, Any]]:
-    """The last 10 events across projects I own or in which I own a step."""
+    """The last 8 events across projects I own or in which I own a step."""
     users = projects.users()
     names = {u["login"]: u["imie_nazwisko"] for u in users}
     user_names = {u["id"]: u["imie_nazwisko"] for u in users}
@@ -118,17 +144,33 @@ def recent_changes(uid: int) -> list[dict[str, Any]]:
         "WHERE p.usunieto IS NULL AND (p.wlasciciel_id = %(uid)s OR EXISTS ("
         "  SELECT 1 FROM app.krok_projektu k WHERE k.projekt_id = p.id AND k.wlasciciel_id = %(uid)s "
         "  AND k.usunieto IS NULL)) "
-        "ORDER BY z.czas DESC, z.id DESC LIMIT 10", {"uid": uid})
+        "ORDER BY z.czas DESC, z.id DESC LIMIT 8", {"uid": uid})
     return [{**e, "kto": names.get(e["aktor"], e["aktor"]), "opis": projects.describe(e, names, user_names),
              "link": f"/projekty/{e['projekt_id']}" + (f"?krok={e['krok']}" if (e["krok"] or "").isdigit() else "")}
             for e in found]
 
 
 @router.get("/", response_class=HTMLResponse)
-def start(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "start.html", user, "start",
-                zadania=my_tasks(user["id"]), do_zatwierdzenia=to_approve(user["login"]),
-                zmiany=recent_changes(user["id"]), zablokowane=projects.board()[rules.COL_ZABLOKOWANE])
+def start(request: Request, user: CurrentUser, osoba: str = "", pokaz: str = SHOW_ACTIONABLE) -> HTMLResponse:
+    """Osoba: a user id or "wszyscy" (default: me). Pokaż: actionable steps (default) or all open ones."""
+    users = projects.users()
+    owner: int | None = user["id"]
+    if osoba == EVERYONE:
+        owner = None
+    elif osoba.isdigit() and int(osoba) in {u["id"] for u in users}:
+        owner = int(osoba)
+    all_open = pokaz == SHOW_ALL_OPEN
+    steps = open_steps()
+    late = overdue_steps(steps)
+    board = projects.board()
+    approve = to_approve(user["login"])
+    kpi = [(len(board[rules.COL_W_TOKU]), "Projekty w toku"), (len(board[rules.COL_ZABLOKOWANE]), "Zablokowane"),
+           (len(late), "Kroki po terminie"), (len(approve), "Do zatwierdzenia")]
+    return page(request, "start.html", user, "start", kpi=kpi, uzytkownicy=users, osoba=owner,
+                pokaz=SHOW_ALL_OPEN if all_open else SHOW_ACTIONABLE, moje=owner == user["id"],
+                zadania=tasks(owner, all_open, steps), do_zatwierdzenia=approve,
+                zmiany=recent_changes(user["id"]), zalegle=late[:TOP_OVERDUE],
+                zablokowane=board[rules.COL_ZABLOKOWANE])
 
 
 def check_inbox(login: str) -> str:
@@ -205,15 +247,49 @@ def search_companies(q: str) -> list[dict[str, Any]]:
         ORDER BY nazwa LIMIT %(limit)s""", _search_params(q))
 
 
-@router.get("/dane", response_class=HTMLResponse)
-def dane(request: Request, user: CurrentUser, q: str = "") -> HTMLResponse:
+OVERVIEW_SQL = """
+    SELECT (SELECT count(*) FROM crm.lokal)                                    AS lokale,
+           (SELECT count(*) FROM crm.wspolnota)                                AS wspolnoty,
+           (SELECT count(*) FROM crm.budynek)                                  AS budynki,
+           (SELECT coalesce(sum(powierzchnia_m2), 0) FROM crm.lokal)           AS powierzchnia_lokali,
+           (SELECT coalesce(sum(powierzchnia_balkonow_m2), 0) FROM crm.lokal)  AS powierzchnia_balkonow,
+           (SELECT count(*) FROM crm.wlasciciel WHERE email IS NULL)           AS bez_emaila
+"""
+
+
+def overview() -> dict[str, str]:
+    """The register's key numbers for the Dane tiles, in Polish format without decimals ("21 939").
+
+    Empty when the database is down: the tiles are left out and the search box still renders.
+    """
+    try:
+        found = db.row(OVERVIEW_SQL) or {}
+    except db.DatabaseUnavailable:
+        return {}
+    return {k: money.format_amount(Decimal(v), 0) for k, v in found.items()}
+
+
+def search_results(q: str) -> dict[str, Any]:
+    """The context of the results partial; a query needs at least MIN_QUERY characters."""
     q = q.strip()
-    ctx: dict[str, Any] = {"q": q, "szukano": False, "wlasciciele": [], "firmy": [], "blad": None}
+    ctx: dict[str, Any] = {"q": q, "szukano": False, "wlasciciele": [], "firmy": [], "blad": None,
+                           "limit": MAX_ROWS}
     if q and len(q) < MIN_QUERY:
         ctx["blad"] = f"Wpisz co najmniej {MIN_QUERY} znaki."
     elif q:
         ctx.update(szukano=True, wlasciciele=search_owners(q), firmy=search_companies(q))
-    return page(request, "dane.html", user, "dane", limit=MAX_ROWS, **ctx)
+    return ctx
+
+
+@router.get("/dane", response_class=HTMLResponse)
+def dane(request: Request, user: CurrentUser, q: str = "") -> HTMLResponse:
+    return page(request, "dane.html", user, "dane", przeglad=overview(), **search_results(q))
+
+
+@router.get("/dane/wyniki", response_class=HTMLResponse)
+def dane_results(request: Request, user: CurrentUser, q: str = "") -> HTMLResponse:
+    """The live search: only the results, swapped into #wyniki as the user types."""
+    return partial(request, "_dane_wyniki.html", **search_results(q))
 
 
 def _card_text(pola: list[tuple[str, str]]) -> str:
@@ -306,6 +382,15 @@ def company_email(request: Request, user: CurrentUser, kid: int, temat: Annotate
 
 # --- Opcje (APP_SPEC 5.6) -----------------------------------------------------------------------
 
+def mcp_status() -> dict[str, Any] | None:
+    """The MCP server's status ({"wlaczony", "adres", "narzedzia"}), or None when app.mcp_server is missing."""
+    try:
+        mcp_server = importlib.import_module("app.mcp_server")
+    except ImportError:
+        return None
+    return mcp_server.status()
+
+
 def save_settings(login: str, values: dict[str, str]) -> dict[str, Any]:
     """Upsert app.ustawienia; one ustawienia_zmienione event lists what changed. Returns the changes."""
     with db.tx(login, "Ustawienia") as conn:
@@ -332,7 +417,7 @@ def opcje(request: Request, user: CurrentUser) -> HTMLResponse:
     lista = [{"id": p.id, "nazwa": p.nazwa, "kroki": len(p.kroki)} for p in presets.presets().values()]
     return page(request, "opcje.html", user, "opcje", zegar=zegar, dni=dni, tryb=ai_client.current_mode(),
                 tryby=AI_MODE_LABEL, poczta=status, brakuje=missing, adres_demo=config.demo_inbox(),
-                presety=lista, uzytkownicy=projects.users())
+                presety=lista, uzytkownicy=projects.users(), mcp=mcp_status())
 
 
 @router.post("/opcje/zegar")
@@ -368,8 +453,8 @@ def opcje_ai_mode(request: Request, user: CurrentUser, tryb_ai: Annotated[str, F
 @router.post("/opcje/test-email")
 def opcje_test_email(request: Request, user: CurrentUser) -> Response:
     address = config.demo_inbox()
-    flash(request, send_mail(user["login"], address, "Remonty: testowy e-mail",
-                             f"Wiadomość testowa z aplikacji Remonty, wysłana przez: {user['name']}.\n\n"
+    flash(request, send_mail(user["login"], address, "Star Holdings: testowy e-mail",
+                             f"Wiadomość testowa z aplikacji Star Holdings, wysłana przez: {user['name']}.\n\n"
                              "Dane syntetyczne.", {"test": True}))
     return redirect("/opcje")
 

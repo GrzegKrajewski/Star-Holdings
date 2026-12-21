@@ -49,9 +49,9 @@ ADMINISTRATORS = (
 
 # app.uzytkownik (APP_SPEC 3): equal rights; Bolek and Lolek link to their crm.administrator rows.
 USERS = (
-    ("admin", "Admin", None),
-    ("bolek", "Bolek", 1),
-    ("lolek", "Lolek", 2),
+    ("admin", "Administrator Systemu", None),
+    ("bolek", "Bolek Mazur", 1),
+    ("lolek", "Lolek Kowal", 2),
 )
 
 Log = Callable[[str], None]

@@ -450,7 +450,7 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
     roznica = Decimal(str(by_label["Różnica zaokrągleń (fundusz remontowy)"][4]))
     cel = Decimal(str(by_label["Do rozdzielenia"][4]))
     assert sum(amounts) + roznica == cel == approved["cel"]
-    assert by_label["Obliczył"][1] == "Bolek" and by_label["Zatwierdził"][1] == "Lolek"
+    assert by_label["Obliczył"][1] == "Bolek Mazur" and by_label["Zatwierdził"][1] == "Lolek Kowal"
 
     r = lolek.post(f"/panel/rozdzielnik/{s64['id']}/przekaz", data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
     assert "przekazany do księgowości" in r.text

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Opcje · Remonty{% endblock %}
+{% block title %}Opcje · Star Holdings{% endblock %}
 {% block content %}
 <h1>Opcje</h1>
 <div class="panel">
@@ -38,6 +38,19 @@
     </div>
   </section>
 
+  <section class="card" id="mcp">
+    <h2>MCP</h2>
+    {% if mcp %}
+    <div class="panel-pola">
+      <div><span class="chip {{ 'zakonczony' if mcp.wlaczony else 'nie_rozpoczety' }}">{{ 'Włączony' if mcp.wlaczony else 'Wyłączony' }}</span></div>
+      {% if mcp.adres %}<div><span class="etykieta">Adres</span>{{ mcp.adres }}</div>{% endif %}
+    </div>
+    {% if mcp.narzedzia %}<p class="szary">Narzędzia: {{ mcp.narzedzia|join(', ') }}</p>{% endif %}
+    {% else %}
+    <p class="szary">Serwer MCP niedostępny</p>
+    {% endif %}
+  </section>
+
   <section class="card" id="presety">
     <h2>Presety</h2>
     <table class="tabela">
@@ -53,10 +66,10 @@
   <section class="card" id="uzytkownicy">
     <h2>Użytkownicy</h2>
     <table class="tabela">
-      <thead><tr><th>Login</th><th>Imię</th></tr></thead>
+      <thead><tr><th>Imię i nazwisko</th><th>Login</th></tr></thead>
       <tbody>
         {% for u in uzytkownicy %}
-        <tr><td>{{ u.login }}</td><td>{{ u.imie_nazwisko }}</td></tr>
+        <tr><td>{{ u.imie_nazwisko }}</td><td>{{ u.login }}</td></tr>
         {% endfor %}
       </tbody>
     </table>

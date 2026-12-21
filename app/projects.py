@@ -190,6 +190,7 @@ def create_project(aktor: str, *, wspolnota_id: int, budynek_id: int, piony: lis
         if not set(piony) <= known:
             raise ActionError("Wybrane piony nie należą do budynku.")
         now = czas or events.demo_now(conn)   # czas: the demo seed backdates projects
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext('app.projekt.kod'))")  # one code at a time
         year = (start_plan or now.date()).year
         prefix = f"PRJ-{w['kod'].split('-')[-1]}-{year}-"
         seq = conn.execute("SELECT count(*) AS n FROM app.projekt WHERE kod LIKE %s", (prefix + "%",)).fetchone()["n"] + 1
@@ -341,10 +342,13 @@ def add_file(aktor: str, kid: int, nazwa: str, typ_mime: str, dane: bytes) -> in
 # --- editing steps (APP_SPEC 5.3) ---------------------------------------------------------
 
 def add_step(aktor: str, pid: int, etap_nr: int, nazwa: str, *, po_kroku: int | None = None,
-             tor: str | None = None, opcjonalny: bool = False) -> int:
-    """Add a zadanie step below another step of the stage, or at the end of the stage."""
+             tor: str | None = None, opcjonalny: bool = False, typ: str = "zadanie", akcja_ai: str | None = None,
+             opis: str | None = None, wskazowki: list[str] | None = None) -> int:
+    """Add a step below another step of the stage, or at the end of the stage. `typ` decides its panel."""
     if not nazwa.strip():
         raise ActionError("Podaj nazwę kroku.")
+    if typ not in presets.STEP_TYPES or (akcja_ai and akcja_ai not in presets.AI_ACTIONS):
+        raise ActionError("Nieznany rodzaj kroku.")
     if etap_nr not in presets.STAGE_NAMES:
         raise ActionError("Nie ma takiego etapu.")
     with db.tx(aktor, "Dodaj krok") as conn:
@@ -366,11 +370,13 @@ def add_step(aktor: str, pid: int, etap_nr: int, nazwa: str, *, po_kroku: int | 
                 after, nxt = (idx + 1) * 100, (idx + 2) * 100
             kolejnosc = (after + nxt) // 2
         kid = conn.execute(
-            "INSERT INTO app.krok_projektu (projekt_id, etap_nr, etap_nazwa, nr, nazwa, typ, tor, kolejnosc, "
-            "opcjonalny, wlasciciel_id) VALUES (%s, %s, %s, '+', %s, 'zadanie', %s, %s, %s, %s) RETURNING id",
-            (pid, etap_nr, presets.STAGE_NAMES[etap_nr], nazwa.strip(), (tor or "").strip() or None, kolejnosc,
-             opcjonalny, p["wlasciciel_id"])).fetchone()["id"]
-        events.log_event(conn, pid, "krok_dodany", aktor, krok=kid, dane={"nazwa": nazwa.strip()})
+            "INSERT INTO app.krok_projektu (projekt_id, etap_nr, etap_nazwa, nr, nazwa, opis, wskazowki, typ, akcja_ai, "
+            "tor, kolejnosc, opcjonalny, wlasciciel_id) "
+            "VALUES (%s, %s, %s, '+', %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (pid, etap_nr, presets.STAGE_NAMES[etap_nr], nazwa.strip(), (opis or "").strip() or None,
+             Jsonb([w.strip() for w in (wskazowki or []) if w.strip()]), typ, akcja_ai,
+             (tor or "").strip() or None, kolejnosc, opcjonalny, p["wlasciciel_id"])).fetchone()["id"]
+        events.log_event(conn, pid, "krok_dodany", aktor, krok=kid, dane={"nazwa": nazwa.strip(), "typ": typ})
     return kid
 
 

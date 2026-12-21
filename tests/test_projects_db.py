@@ -101,7 +101,7 @@ def test_only_the_selected_stage_shows_its_steps(seeded, client: TestClient) -> 
     html = client.get(f"/projekty/{pid}?etap=2").text
     assert html.count('<ul class="kroki">') == 1
     assert "Zakres i koszt z rejestru" in html and "Wyślij zapytania ofertowe" not in html
-    assert 'class="dot nie_rozpoczety"' in html and 'class="chip nie_rozpoczety"' in html
+    assert 'class="pill nie_rozpoczety"' in html and 'class="chip nie_rozpoczety"' in html
 
 
 # Check 7
@@ -179,3 +179,15 @@ def test_new_project_form_and_board_render(seeded, client: TestClient) -> None:
                                             "szablon": "wlasny", "wlasciciel_id": user_id("bolek")},
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/projekty/")
+
+
+def test_added_step_gets_the_chosen_kind_and_its_panel(seeded, client: TestClient) -> None:
+    pid = new_project()
+    r = client.post(f"/projekty/{pid}/kroki", data={"etap_nr": 4, "nazwa": "Drugie ogłoszenie", "rodzaj": "komunikat:ogloszenie",
+                                                   "opis": "Po zmianie terminu", "wskazowki": "Sprawdź daty\nWymień piony"},
+                    follow_redirects=False)
+    kid = int(r.headers["location"].split("krok=")[1].split("&")[0])
+    s = db.row("SELECT typ, akcja_ai, opis, wskazowki FROM app.krok_projektu WHERE id = %s", (kid,))
+    assert (s["typ"], s["akcja_ai"], s["opis"]) == ("komunikat", "ogloszenie", "Po zmianie terminu")
+    assert s["wskazowki"] == ["Sprawdź daty", "Wymień piony"]
+    assert "/panel/komunikat/" in client.get(f"/projekty/{pid}?krok={kid}").text

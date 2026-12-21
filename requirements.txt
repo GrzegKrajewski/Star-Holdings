@@ -11,3 +11,4 @@ PyYAML==6.0.4
 anthropic==2.18.0
 fpdf2==2.9.0
 openpyxl==3.1.5
+mcp==2.3.0  # MCP server at /mcp (app/mcp_server.py), official Model Context Protocol SDK

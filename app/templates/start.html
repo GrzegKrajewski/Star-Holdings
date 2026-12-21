@@ -1,86 +1,138 @@
 {% extends "base.html" %}
-{% block title %}Start · Remonty{% endblock %}
+{% block title %}Start · Star Holdings{% endblock %}
 {% block content %}
-<h1>Start</h1>
+<div class="naglowek">
+  <h1>Start</h1>
+  <form method="get" action="/" class="filtry" id="filtry">
+    <label class="inline">Osoba
+      <select name="osoba" onchange="this.form.requestSubmit()">
+        <option value="wszyscy"{% if osoba is none %} selected{% endif %}>Wszyscy</option>
+        {% for u in uzytkownicy %}
+        <option value="{{ u.id }}"{% if u.id == osoba %} selected{% endif %}>{{ u.imie_nazwisko }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="inline">Pokaż
+      <select name="pokaz" onchange="this.form.requestSubmit()">
+        <option value="dzialanie"{% if pokaz == 'dzialanie' %} selected{% endif %}>Wymagające działania</option>
+        <option value="otwarte"{% if pokaz == 'otwarte' %} selected{% endif %}>Wszystkie otwarte</option>
+      </select>
+    </label>
+    <button class="drugorzedny">Filtruj</button>
+  </form>
+</div>
+
+<div class="kpi-wiersz" id="kpi">
+  {% for liczba, opis in kpi %}
+  <div class="kpi"><strong>{{ liczba }}</strong><span>{{ opis }}</span></div>
+  {% endfor %}
+</div>
+
 <div class="panel">
-  <section class="card" id="moje-zadania">
-    <h2>Moje zadania</h2>
-    {% if zadania %}
-    <table class="tabela">
-      <thead><tr><th>Krok</th><th>Projekt</th><th>Termin</th><th>Status</th></tr></thead>
-      <tbody>
-        {% for z in zadania %}
-        <tr>
-          <td><a href="/projekty/{{ z.projekt_id }}?krok={{ z.id }}">{{ z.numer }} {{ z.nazwa }}</a></td>
-          <td>{{ z.projekt }}</td>
-          <td>{{ z.termin|data }}</td>
-          <td><span class="dot {{ 'zablokowany' if z.po_terminie else z.status }}" title="{{ 'Po terminie' if z.po_terminie else STATUS_LABEL[z.status] }}"></span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="szary">Brak zadań.</p>
-    {% endif %}
-  </section>
+  <div class="siatka-2">
+    <section class="card" id="zadania">
+      <h2>{{ 'Moje zadania' if moje else 'Zadania' }} <span class="licznik">{{ zadania|length }}</span></h2>
+      {% if zadania %}
+      <table class="tabela">
+        <thead><tr><th>Krok</th><th>Projekt</th>{% if osoba is none %}<th>Kto</th>{% endif %}<th>Termin</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for z in zadania %}
+          <tr>
+            <td><a href="/projekty/{{ z.projekt_id }}?krok={{ z.id }}">{{ z.numer }} {{ z.nazwa }}</a></td>
+            <td>{{ z.projekt }}</td>
+            {% if osoba is none %}<td><span class="inicjaly" title="{{ z.wlasciciel }}">{{ z.wlasciciel|inicjaly }}</span></td>{% endif %}
+            <td>{{ z.termin|data }}</td>
+            <td><span class="chip {{ 'zablokowany' if z.po_terminie else z.status }}">{{ 'Po terminie' if z.po_terminie else STATUS_LABEL[z.status] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="szary">Brak zadań.</p>
+      {% endif %}
+    </section>
 
-  <section class="card" id="do-zatwierdzenia">
-    <div class="naglowek">
-      <h2>Do zatwierdzenia</h2>
-      <form method="post" action="/start/sprawdz-skrzynke">
-        <input type="hidden" name="wroc" value="/">
-        <button class="drugorzedny">Sprawdź skrzynkę</button>
-      </form>
-    </div>
-    {% if do_zatwierdzenia %}
-    <table class="tabela">
-      <thead><tr><th>Rodzaj</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
-      <tbody>
-        {% for d in do_zatwierdzenia %}
-        <tr>
-          <td>{{ d.rodzaj }}</td>
-          <td>{% if d.link %}<a href="{{ d.link }}">{{ d.opis }}</a>{% else %}{{ d.opis }}{% endif %}</td>
-          <td>{{ d.projekt }}</td>
-          <td>{{ d.kiedy|czas }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="szary">Nic nie czeka.</p>
-    {% endif %}
-  </section>
+    <section class="card" id="do-zatwierdzenia">
+      <div class="naglowek">
+        <h2>Do zatwierdzenia</h2>
+        <form method="post" action="/start/sprawdz-skrzynke">
+          <input type="hidden" name="wroc" value="/">
+          <button class="drugorzedny">Sprawdź skrzynkę</button>
+        </form>
+      </div>
+      {% if do_zatwierdzenia %}
+      <table class="tabela">
+        <thead><tr><th>Rodzaj</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
+        <tbody>
+          {% for d in do_zatwierdzenia %}
+          <tr>
+            <td>{{ d.rodzaj }}</td>
+            <td>{% if d.link %}<a href="{{ d.link }}">{{ d.opis }}</a>{% else %}{{ d.opis }}{% endif %}</td>
+            <td>{{ d.projekt }}</td>
+            <td>{{ d.kiedy|czas }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="szary">Nic nie czeka.</p>
+      {% endif %}
+    </section>
+  </div>
 
-  <section class="card" id="ostatnie-zmiany">
-    <h2>Ostatnie zmiany</h2>
-    {% if zmiany %}
-    <table class="tabela">
-      <thead><tr><th>Kto</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
-      <tbody>
-        {% for e in zmiany %}
-        <tr>
-          <td>{{ e.kto }}</td>
-          <td><a href="{{ e.link }}">{{ e.opis }}</a></td>
-          <td>{{ e.projekt }}</td>
-          <td>{{ e.czas|czas }}</td>
-        </tr>
+  <div class="siatka-2">
+    <section class="card" id="ostatnie-zmiany">
+      <h2>Ostatnie zmiany</h2>
+      {% if zmiany %}
+      <table class="tabela">
+        <thead><tr><th>Kto</th><th>Co</th><th>Projekt</th><th>Kiedy</th></tr></thead>
+        <tbody>
+          {% for e in zmiany %}
+          <tr>
+            <td>{{ e.kto }}</td>
+            <td><a href="{{ e.link }}">{{ e.opis }}</a></td>
+            <td>{{ e.projekt }}</td>
+            <td>{{ e.czas|czas }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="szary">Brak zmian.</p>
+      {% endif %}
+      {% if zablokowane %}
+      <h3>Zablokowane</h3>
+      <ul class="lista">
+        {% for p in zablokowane %}
+        <li>
+          <a href="/projekty/{{ p.id }}"><span class="dot zablokowany"></span> {{ p.nazwa }}</a>
+          {% if p.uwaga %}<span class="szary">{{ p.uwaga }}</span>{% endif %}
+        </li>
         {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="szary">Brak zmian.</p>
-    {% endif %}
-    {% if zablokowane %}
-    <h3>Zablokowane</h3>
-    <ul class="lista">
-      {% for p in zablokowane %}
-      <li>
-        <a href="/projekty/{{ p.id }}"><span class="dot zablokowany"></span> {{ p.nazwa }}</a>
-        {% if p.uwaga %}<span class="szary">{{ p.uwaga }}</span>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-  </section>
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="card" id="najbardziej-zalegle">
+      <h2>Najbardziej zaległe</h2>
+      {% if zalegle %}
+      <table class="tabela">
+        <thead><tr><th>Krok</th><th>Kto</th><th>Termin</th><th class="liczba">Po terminie</th></tr></thead>
+        <tbody>
+          {% for z in zalegle %}
+          <tr>
+            <td><a href="/projekty/{{ z.projekt_id }}?krok={{ z.id }}">{{ z.numer }} {{ z.nazwa }}</a><br><span class="szary">{{ z.projekt }}</span></td>
+            <td><span class="inicjaly" title="{{ z.wlasciciel }}">{{ z.wlasciciel|inicjaly }}</span></td>
+            <td>{{ z.termin|data }}</td>
+            <td class="liczba">{{ z.po_terminie_txt }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="szary">Brak kroków po terminie.</p>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}
