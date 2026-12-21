@@ -92,3 +92,13 @@ SELECT p.kod AS projekt_kod,
 FROM projekt_lokal pl
 JOIN projekt p     ON p.id = pl.projekt_id
 JOIN crm.v_lokal v ON v.lokal_id = pl.lokal_id;
+
+-- ⚑ Offers keep the fields of APP_SPEC 8.3 as read (with the page of each value), their track
+-- and the email they came in. Appendix C's oferta has no columns for price per m² or totals.
+ALTER TABLE oferta
+    ADD COLUMN dane      jsonb,
+    ADD COLUMN tor       text,
+    ADD COLUMN email_id  bigint REFERENCES email_przychodzacy(id);
+
+-- ⚑ dane_podglad (APP_SPEC 5.4) records who looked at whose data outside any project.
+ALTER TABLE zdarzenie ALTER COLUMN projekt_id DROP NOT NULL;

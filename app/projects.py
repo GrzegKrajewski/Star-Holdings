@@ -6,7 +6,7 @@ app.zdarzenie row (events.log_event). Status rules come from app.rules.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 import psycopg
@@ -169,7 +169,7 @@ def short_name(wspolnota: str) -> str:
 
 
 def create_project(aktor: str, *, wspolnota_id: int, budynek_id: int, piony: list[int], owner_id: int,
-                   start_plan: date | None, szablon: str) -> int:
+                   start_plan: date | None, szablon: str, czas: datetime | None = None) -> int:
     """APP_SPEC 5.2, 6.4, 6.5: the project, its lokale from the register and the preset's steps."""
     preset = None if szablon == presets.WLASNY else presets.get(szablon)
     if szablon != presets.WLASNY and preset is None:
@@ -189,7 +189,7 @@ def create_project(aktor: str, *, wspolnota_id: int, budynek_id: int, piony: lis
             (budynek_id,)).fetchall()}
         if not set(piony) <= known:
             raise ActionError("Wybrane piony nie należą do budynku.")
-        now = events.demo_now(conn)
+        now = czas or events.demo_now(conn)   # czas: the demo seed backdates projects
         year = (start_plan or now.date()).year
         prefix = f"PRJ-{w['kod'].split('-')[-1]}-{year}-"
         seq = conn.execute("SELECT count(*) AS n FROM app.projekt WHERE kod LIKE %s", (prefix + "%",)).fetchone()["n"] + 1

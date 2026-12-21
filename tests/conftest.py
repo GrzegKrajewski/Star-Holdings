@@ -32,3 +32,13 @@ def seeded() -> Iterator[dict[str, int]]:
     counts = reset_demo()
     yield counts
     db.close()
+
+
+@pytest.fixture(scope="session")
+def db_ready() -> Iterator[None]:
+    """The database as it is, without a reset (for tests that create their own projects)."""
+    from app import db
+
+    db.row("SELECT 1 AS ok")
+    yield
+    db.close()

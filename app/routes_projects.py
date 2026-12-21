@@ -9,7 +9,7 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from urllib.parse import quote
 
-from app import db, presets, projects, rules
+from app import db, panels, presets, projects, rules
 from app.web import CurrentUser, flash, page, partial, redirect
 
 router = APIRouter()
@@ -97,8 +97,9 @@ def view(request: Request, user: CurrentUser, pid: int, etap: int | None = None,
     names = projects.names_by_login()
     historia = [{**e, "opis": projects.describe(e, names, user_names), "kto": names.get(e["aktor"], e["aktor"])}
                 for e in data["szczegoly"].get("historia", [])]
+    panel = panels.context_for(data["projekt"], data["krok"], user) if data["krok"] else None
     return page(request, "project.html", user, "projekty", **data, uzytkownicy=users, imiona=user_names,
-                autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question)
+                autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question, panel=panel)
 
 
 @router.post("/projekty/{pid}/wlasciciel")

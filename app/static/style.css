@@ -157,3 +157,17 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .lista li { display: grid; gap: 2px; }
 .wiersz { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
 .wiersz textarea { flex: 1; }
+
+/* Tables and step-type panels */
+.tabela { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabela th, .tabela td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ramka); vertical-align: top; }
+.tabela th { font-weight: 600; color: var(--szary); font-size: .85rem; }
+.tabela td.liczba, .tabela th.liczba { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabela tr.flaga td { font-weight: 600; }
+.tabela tfoot td { font-weight: 600; border-bottom: none; }
+.panel-typu { display: grid; gap: 16px; }
+.szkic-ai { display: grid; gap: 10px; }
+.szkic-ai textarea[readonly], .szkic-ai input[readonly] { background: #FAFAFA; }
+.podsumowanie { display: flex; gap: 20px; flex-wrap: wrap; }
+.podsumowanie div { display: grid; }
+.podsumowanie strong { font-size: 1.2rem; }

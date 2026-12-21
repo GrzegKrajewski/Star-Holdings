@@ -25,7 +25,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app import auth, config, db
-from db import crm_data
+from db import crm_data, demo_projects
 
 SQL_DIR = Path(__file__).resolve().parent
 ACTOR = "seed"
@@ -160,6 +160,8 @@ def reset_demo(log: Log = lambda _msg: None) -> dict[str, int]:
             ("audyt", "audit.zmiana"),
         ):
             counts[label] = conn.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"]
+    # The demo projects use the app's own services, which open their own transactions.
+    counts.update(demo_projects.seed(log))
     return counts
 
 

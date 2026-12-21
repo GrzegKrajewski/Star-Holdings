@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, db, routes_projects
+from app import auth, config, db, panels, routes_projects
 from app.web import TABS, CurrentUser, LoginRequired, page
 
 log = logging.getLogger("remonty")
@@ -42,6 +42,8 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(routes_projects.router)
+for _router in panels.load():
+    app.include_router(_router)
 
 
 @app.exception_handler(LoginRequired)

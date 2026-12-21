@@ -1,0 +1,348 @@
+"""Email through one demo Gmail account (APP_SPEC 9): SMTP send, IMAP fetch, the recipient allowlist.
+
+Every recipient (To and Bcc) must fullmatch ALLOWED_EMAIL_PATTERN before any connection is made;
+an empty or broken pattern allows nobody. Never weaken this check (CLAUDE.md).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import imaplib
+import re
+import smtplib
+import ssl
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from email import policy
+from email.header import decode_header, make_header
+from email.message import EmailMessage, Message
+from email.parser import BytesParser
+from email.utils import formatdate, getaddresses, make_msgid, parseaddr
+from html.parser import HTMLParser
+from typing import Any
+
+import psycopg
+
+from app.config import env, log
+from app.events import demo_now, log_event
+
+SMTP_HOST, SMTP_PORT = "smtp.gmail.com", 465
+IMAP_HOST, IMAP_PORT = "imap.gmail.com", 993
+TIMEOUT_S = 30
+
+Attachment = tuple[str, str, bytes]   # (filename, mime type, content)
+
+
+class RecipientRefused(ValueError):
+    """A recipient does not match ALLOWED_EMAIL_PATTERN; nothing was sent."""
+
+    def __init__(self, address: str) -> None:
+        self.address = address
+        super().__init__(
+            f"Adres „{address}” nie jest dozwolony (ALLOWED_EMAIL_PATTERN). Wiadomość nie została wysłana."
+        )
+
+
+class MailNotConfigured(RuntimeError):
+    """GMAIL_ADDRESS or GMAIL_APP_PASSWORD is missing."""
+
+
+# ---------------------------------------------------------------- allowlist
+
+def allowed(address: str) -> bool:
+    """True only if the bare address fullmatches ALLOWED_EMAIL_PATTERN. Empty or invalid pattern: False."""
+    pattern = env("ALLOWED_EMAIL_PATTERN")
+    if not pattern or not address or any(c in address for c in "\r\n"):
+        return False
+    try:
+        return re.fullmatch(pattern, address.strip()) is not None
+    except re.error:
+        log.error("ALLOWED_EMAIL_PATTERN is not a valid regular expression; every recipient is refused.")
+        return False
+
+
+def _checked(recipients: str | Iterable[str]) -> list[str]:
+    """Bare addresses from 'a@x', 'Name <a@x>' or 'a@x, b@y'; raises RecipientRefused on the first bad one."""
+    items = [recipients] if isinstance(recipients, str) else list(recipients)
+    out: list[str] = []
+    for item in items:
+        if not item or not item.strip():
+            continue
+        if any(c in item for c in "\r\n"):
+            raise RecipientRefused(item.replace("\r", " ").replace("\n", " ").strip())
+        parsed = getaddresses([item])
+        if not parsed or any(not addr or "@" not in addr for _name, addr in parsed):
+            raise RecipientRefused(item.strip())
+        for _name, addr in parsed:
+            if not allowed(addr):
+                raise RecipientRefused(addr)
+            out.append(addr)
+    return out
+
+
+def _credentials() -> tuple[str, str]:
+    address, password = env("GMAIL_ADDRESS"), env("GMAIL_APP_PASSWORD").replace(" ", "")
+    if not address or not password:
+        raise MailNotConfigured(
+            "Brak GMAIL_ADDRESS lub GMAIL_APP_PASSWORD: uzupełnij plik .env albo zmienne w Render."
+        )
+    return address, password
+
+
+# ---------------------------------------------------------------- send
+
+def send(
+    to: str | Iterable[str],
+    subject: str,
+    body: str,
+    *,
+    bcc: str | Iterable[str] = (),
+    attachments: Iterable[Attachment] = (),
+) -> str:
+    """Send one plain-text UTF-8 email over SMTP SSL and return its Message-ID.
+
+    Every recipient is checked before connecting: one bad address refuses the whole message.
+    Bcc addresses go only into the SMTP envelope, never into a header.
+    """
+    to_list, bcc_list = _checked(to), _checked(bcc)
+    if not to_list and not bcc_list:
+        raise ValueError("Brak adresata: wiadomość nie została wysłana.")
+    sender, password = _credentials()
+
+    msg = EmailMessage(policy=policy.SMTP)
+    msg["From"] = sender
+    msg["To"] = ", ".join(to_list) if to_list else "undisclosed-recipients:;"
+    msg["Subject"] = " ".join(subject.split())
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
+    msg.set_content(body, charset="utf-8")
+    for filename, mime, data in attachments:
+        maintype, _, subtype = (mime or "application/octet-stream").partition("/")
+        msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=filename)
+
+    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ssl.create_default_context(),
+                          timeout=TIMEOUT_S) as smtp:
+        smtp.login(sender, password)
+        smtp.send_message(msg, from_addr=sender, to_addrs=to_list + bcc_list)
+    return str(msg["Message-ID"])
+
+
+# ---------------------------------------------------------------- receive
+
+@dataclass(frozen=True)
+class IncomingEmail:
+    message_id: str
+    sender: str                 # the From header, decoded ("Firma <a@x>")
+    to: str                     # the To header, decoded
+    subject: str
+    date: datetime | None       # the Date header; None when missing or malformed
+    body: str                   # plain text; stripped HTML when there is no text part
+    attachments: list[Attachment] = field(default_factory=list)
+
+    @property
+    def sender_address(self) -> str:
+        """The bare From address, lower-case, for matching to crm.kontrahent.email."""
+        return parseaddr(self.sender)[1].lower()
+
+
+class _TextFromHtml(HTMLParser):
+    _BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "table", "blockquote"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        if tag in ("script", "style"):
+            self._skip += 1
+        elif tag in self._BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+        elif tag in self._BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data)
+
+
+def _strip_html(html: str) -> str:
+    p = _TextFromHtml()
+    p.feed(html)
+    p.close()
+    lines = (" ".join(line.split()) for line in "".join(p.parts).splitlines())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def _decoded(value: str) -> str:
+    """Decode RFC 2047 words that some mailers leave inside filenames."""
+    if "=?" not in value:
+        return value
+    try:
+        return str(make_header(decode_header(value)))
+    except (ValueError, LookupError):
+        return value
+
+
+def _part_text(part: Message) -> str:
+    try:
+        return str(part.get_content())  # type: ignore[attr-defined]
+    except (LookupError, UnicodeError, KeyError):
+        payload = part.get_payload(decode=True) or b""
+        return payload.decode(part.get_content_charset() or "utf-8", errors="replace") \
+            if isinstance(payload, bytes) else str(payload)
+
+
+def parse_message(raw: bytes) -> IncomingEmail:
+    """Pure: raw RFC 822 bytes to an IncomingEmail."""
+    msg = BytesParser(policy=policy.default).parsebytes(raw)
+
+    message_id = str(msg.get("Message-ID", "") or "").strip()
+    if not message_id:  # stable fallback, so a re-import is still recognised as a duplicate
+        message_id = f"<{hashlib.sha256(raw).hexdigest()[:32]}@bez-message-id>"
+
+    when: datetime | None = None
+    date_header = msg.get("Date")
+    if date_header is not None:
+        try:
+            when = getattr(date_header, "datetime", None)
+        except (TypeError, ValueError):
+            when = None
+
+    body = ""
+    plain = msg.get_body(preferencelist=("plain",))
+    if plain is not None:
+        body = _part_text(plain).strip()
+    else:
+        html = msg.get_body(preferencelist=("html",))
+        if html is not None:
+            body = _strip_html(_part_text(html))
+
+    attachments: list[Attachment] = []
+    for part in msg.walk():
+        if part.is_multipart():
+            continue
+        filename = part.get_filename()
+        if not filename and part.get_content_disposition() != "attachment":
+            continue
+        data = part.get_payload(decode=True)
+        attachments.append((
+            _decoded(filename) if filename else "zalacznik",
+            part.get_content_type(),
+            data if isinstance(data, bytes) else b"",
+        ))
+
+    return IncomingEmail(
+        message_id=message_id,
+        sender=str(msg.get("From", "") or ""),
+        to=str(msg.get("To", "") or ""),
+        subject=" ".join(str(msg.get("Subject", "") or "").split()),
+        date=when,
+        body=body,
+        attachments=attachments,
+    )
+
+
+def fetch_unread() -> list[IncomingEmail]:
+    """Unread messages in INBOX. Each is marked \\Seen only after it parsed; a bad one stays unread."""
+    address, password = _credentials()
+    out: list[IncomingEmail] = []
+    with imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT, ssl_context=ssl.create_default_context(),
+                           timeout=TIMEOUT_S) as imap:
+        imap.login(address, password)
+        imap.select("INBOX")
+        _typ, found = imap.uid("SEARCH", None, "UNSEEN")
+        for uid in (found[0] or b"").split():
+            _typ, data = imap.uid("FETCH", uid, "(BODY.PEEK[])")  # PEEK: no \Seen yet
+            raw = next((part[1] for part in data if isinstance(part, tuple)), None)
+            if not isinstance(raw, bytes):
+                continue
+            try:
+                email = parse_message(raw)
+            except Exception:  # noqa: BLE001 - one broken message must not stop the rest
+                log.exception("Cannot parse IMAP message uid=%s; left unread.", uid.decode())
+                continue
+            imap.uid("STORE", uid, "+FLAGS", "(\\Seen)")
+            out.append(email)
+    return out
+
+
+# ---------------------------------------------------------------- database (caller opens db.tx)
+
+def store_incoming(conn: psycopg.Connection[Any], email: IncomingEmail, aktor: str) -> int | None:
+    """Store one email and its attachments; returns the email_przychodzacy id, None if already stored.
+
+    No app.zdarzenie row: an unassigned email has no project yet (zdarzenie.projekt_id is NOT NULL);
+    the audit trigger still records the inserts.
+    """
+    if conn.execute("SELECT 1 FROM app.email_przychodzacy WHERE message_id = %s",
+                    (email.message_id,)).fetchone():
+        return None
+    now = demo_now(conn)
+    plik_ids: list[int] = []
+    for filename, mime, data in email.attachments:
+        plik_ids.append(conn.execute(
+            "INSERT INTO app.plik (projekt_id, krok, nazwa, opis, typ_mime, rozmiar, dane, dodal, dodano) "
+            "VALUES (NULL, NULL, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (filename, f"Załącznik e-maila: {email.subject}"[:500], mime, len(data), data, aktor, now),
+        ).fetchone()["id"])
+    return int(conn.execute(
+        "INSERT INTO app.email_przychodzacy (message_id, od, do_adres, temat, tresc, otrzymano, pliki, status) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s::bigint[], 'nowy') RETURNING id",
+        (email.message_id, email.sender, email.to, email.subject, email.body, now, plik_ids),
+    ).fetchone()["id"])
+
+
+def record_sent(
+    conn: psycopg.Connection[Any],
+    *,
+    projekt_id: int,
+    krok_id: int | None,
+    szablon: str,
+    do_adres: str | Sequence[str],
+    temat: str,
+    tresc: str,
+    aktor: str,
+) -> int:
+    """Store a sent email in app.wiadomosc and log `email_wyslany` on its project and step."""
+    adres = do_adres if isinstance(do_adres, str) else ", ".join(do_adres)
+    now = demo_now(conn)
+    wiadomosc_id = int(conn.execute(
+        "INSERT INTO app.wiadomosc (projekt_id, krok, szablon, kanal, do_adres, temat, tresc_wyslana, "
+        "status, tryb, utworzyl, przekazal, utworzono, przekazano) "
+        "VALUES (%s, %s, %s, 'email', %s, %s, %s, 'przekazana', 'smtp', %s, %s, %s, %s) RETURNING id",
+        (projekt_id, None if krok_id is None else str(krok_id), szablon, adres, temat, tresc,
+         aktor, aktor, now, now),
+    ).fetchone()["id"])
+    log_event(conn, projekt_id, "email_wyslany", aktor, krok=krok_id,
+              dane={"wiadomosc_id": wiadomosc_id, "do": adres, "temat": temat, "szablon": szablon},
+              czas=now)
+    return wiadomosc_id
+
+
+# ---------------------------------------------------------------- Opcje
+
+def status() -> dict[str, Any]:
+    """For the Opcje page. Never returns the password."""
+    address, password = env("GMAIL_ADDRESS"), env("GMAIL_APP_PASSWORD")
+    pattern = env("ALLOWED_EMAIL_PATTERN")
+    try:
+        re.compile(pattern)
+        pattern_valid = bool(pattern)
+    except re.error:
+        pattern_valid = False
+    return {
+        "address": address,
+        "address_set": bool(address),
+        "password_set": bool(password),
+        "pattern": pattern,
+        "pattern_valid": pattern_valid,
+        "ready": bool(address and password and pattern_valid),
+        "smtp": f"{SMTP_HOST}:{SMTP_PORT}",
+        "imap": f"{IMAP_HOST}:{IMAP_PORT}",
+    }

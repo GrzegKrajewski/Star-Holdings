@@ -14,6 +14,7 @@ A web app for running wspólnota renovation projects. It is a proof of concept f
 - Reset and seed the demo database: `python -m db.seed --reset` (also Opcje → Resetuj demo)
 - Make the synthetic documents: `python -m demo.make_documents`
 - Put the demo offers into the inbox: `python -m demo.inject_offers`
+- Save the AI cache for the demo (after a live run): `python -m app.ai.client export`
 
 Keep this list current when commands change.
 

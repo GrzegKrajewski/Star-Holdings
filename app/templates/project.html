@@ -118,7 +118,7 @@
     {% if krok.opis %}<p class="opis">{{ krok.opis }}</p>{% endif %}
     {% if krok.wskazowki %}<ul class="wskazowki">{% for w in krok.wskazowki %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
 
-    <div id="panel-typu" data-typ="{{ krok.typ }}"></div>
+    {% if panel %}<div class="panel-typu" id="panel-typu">{% include panel.template %}</div>{% endif %}
 
     <div class="akcje">
       {% if krok.status == 'nie_rozpoczety' %}

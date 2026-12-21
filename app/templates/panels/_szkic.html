@@ -1,0 +1,16 @@
+{# The AI draft box (APP_SPEC 4). Include with `szkic` = the app.wiadomosc row, `akcja_url` = the POST
+   URL that receives decyzja=wyslij|zapisz|odrzuc plus temat and tresc, and optional `adresaci` (list of
+   strings shown to the user), `przycisk` ("Wyślij" or "Zapisz"). #}
+{% set meta = (szkic.zalaczniki or {}).get('ai', {}) %}
+<form class="szkic-ai" method="post" action="{{ akcja_url }}">
+  <div class="etykieta">{% if meta.get('ok') %}Szkic AI{% if meta.get('z_pamieci') %} · z pamięci{% endif %}{% else %}Szablon{% if meta.get('komunikat') %} · {{ meta.get('komunikat') }}{% endif %}{% endif %}</div>
+  <input type="hidden" name="wiadomosc_id" value="{{ szkic.id }}">
+  {% if adresaci %}<div class="szary">Do: {{ adresaci|join(', ') }}</div>{% endif %}
+  <label>Temat <input name="temat" value="{{ szkic.temat or '' }}" readonly></label>
+  <label>Treść <textarea name="tresc" rows="12" readonly>{{ szkic.tresc_szkic or '' }}</textarea></label>
+  <div class="akcje">
+    <button name="decyzja" value="{{ 'zapisz' if przycisk == 'Zapisz' else 'wyslij' }}">{{ przycisk or 'Wyślij' }}</button>
+    <button type="button" class="drugorzedny" onclick="this.form.querySelectorAll('[readonly]').forEach(e => e.removeAttribute('readonly')); this.form.tresc.focus()">Edytuj</button>
+    <button name="decyzja" value="odrzuc" class="drugorzedny" formnovalidate>Odrzuć</button>
+  </div>
+</form>
