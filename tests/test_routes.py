@@ -64,10 +64,10 @@ def test_top_bar_after_login(client: TestClient, monkeypatch: pytest.MonkeyPatch
     r = client.post("/login", data={"login": "bolek", "haslo": "123"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
 
-    page = client.get("/projekty").text
+    page = client.get("/dane").text
     for label in ("Start", "Projekty", "Dane", "Instrukcja", "Opcje", "Bolek", "Wyloguj", "Remonty"):
         assert label in page
-    assert '<a href="/projekty" class="active" aria-current="page">Projekty</a>' in page
+    assert '<a href="/dane" class="active" aria-current="page">Dane</a>' in page
     assert page.count('aria-current="page"') == 1
 
     client.get("/wyloguj")

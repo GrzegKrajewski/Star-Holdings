@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Nowy projekt · Remonty{% endblock %}
+{% block content %}
+<h1>Nowy projekt</h1>
+<form class="card formularz" method="post" action="/projekty/nowy">
+  <label>Wspólnota
+    <select name="wspolnota_id" required hx-get="/projekty/nowy/budynki" hx-target="#budynki" hx-trigger="change">
+      <option value="">wybierz</option>
+      {% for w in wspolnoty %}<option value="{{ w.id }}">{{ w.nazwa }}</option>{% endfor %}
+    </select>
+  </label>
+  <div id="budynki"></div>
+  <div id="piony"></div>
+  <label>Właściciel
+    <select name="wlasciciel_id">
+      {% for u in uzytkownicy %}<option value="{{ u.id }}"{% if u.id == user.id %} selected{% endif %}>{{ u.imie_nazwisko }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Planowany start <input type="date" name="start_plan"></label>
+  <fieldset>
+    <legend>Start z</legend>
+    {% for p in presety %}
+    <label class="opcja"><input type="radio" name="szablon" value="{{ p.id }}"{% if p.id == 'remont_balkonow_z_inspektorem' %} checked{% endif %}> {{ p.nazwa }} <span class="szary">{{ p.kroki|length }} kroków</span></label>
+    {% endfor %}
+    <label class="opcja"><input type="radio" name="szablon" value="{{ wlasny }}"> Własny <span class="szary">sześć etapów bez kroków</span></label>
+  </fieldset>
+  <div><button type="submit">Utwórz projekt</button></div>
+</form>
+{% endblock %}

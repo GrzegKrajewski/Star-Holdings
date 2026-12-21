@@ -27,7 +27,7 @@ Keep this list current when commands change.
 - Secrets live only in environment variables. Never commit `.env`, keys or passwords other than the demo’s `123`.
 - Synthetic data only, with invented names. Never add real case data, the transcript or real people.
 - Database: never DELETE, soft-delete instead. Every write sets `app.actor` and `app.reason` and pairs with an `app.zdarzenie` row. Schema changes go in the files the demo reset runs. Don’t change `crm` tables without asking.
-- AI calls go only through `app/ai/client.py`. The model comes from `CLAUDE_MODEL`; prompts live in `prompts/`.
+- AI calls go only through `app/ai/client.py`. The model comes from `AI_DEFAULT_MODEL`, with `AI_FALLBACK_MODEL` tried once when a call fails; prompts live in `prompts/`.
 
 ## How to work
 

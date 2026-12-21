@@ -149,6 +149,7 @@ Other conventions:
 | 7 | Database | A new Supabase project; nothing from the old database |
 | 8 | Git history | Rewritten: both branches start from a clean root without the old project's files |
 | 9 | Packages not listed in APP_SPEC 2 | `python-multipart` (forms) and `httpx` (route tests) approved |
+| 10 | Model (APP_SPEC 8.2 names `CLAUDE_MODEL`, default Sonnet) | `AI_DEFAULT_MODEL=claude-haiku-5-5`; `AI_FALLBACK_MODEL=claude-sonnet-5-5` is tried once when a call fails |
 
 ## 6. Decisions to log
 

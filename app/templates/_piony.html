@@ -1,0 +1,8 @@
+<fieldset>
+  <legend>Piony</legend>
+  <div class="piony">
+    {% for p in piony %}
+    <label class="opcja"><input type="checkbox" name="piony" value="{{ p.pion }}"> Pion {{ p.pion }} <span class="szary">{{ p.z_balkonem }} z balkonem</span></label>
+    {% endfor %}
+  </div>
+</fieldset>

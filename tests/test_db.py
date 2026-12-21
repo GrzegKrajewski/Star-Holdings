@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -11,15 +9,6 @@ from fastapi.testclient import TestClient
 from app import auth, db
 
 pytestmark = pytest.mark.db
-
-
-@pytest.fixture(scope="module")
-def seeded() -> Iterator[dict[str, int]]:
-    from db.seed import reset_demo
-
-    counts = reset_demo()
-    yield counts
-    db.close()
 
 
 def test_reset_creates_users_and_administrators(seeded: dict[str, int]) -> None:

@@ -91,3 +91,69 @@ button.drugorzedny { background: #fff; color: #000; }
 /* AI draft: light green left border, labelled "Szkic AI". */
 .szkic-ai { border-left: 4px solid var(--szkic-ai); padding: 12px 16px; background: #fff; }
 .szkic-ai .etykieta { font-size: .8rem; font-weight: 600; color: var(--szary); margin-bottom: 6px; }
+
+/* Shared */
+.szary { color: var(--szary); font-size: .9rem; }
+.komunikat { border: 1px solid var(--ramka); border-left: 4px solid #000; border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; }
+a.przycisk, summary.przycisk {
+  display: inline-block; padding: 8px 16px; border: 1px solid #000; border-radius: 6px;
+  background: #000; color: #fff; text-decoration: none; cursor: pointer; list-style: none;
+}
+.przycisk.drugorzedny { background: #fff; color: #000; }
+summary.przycisk::-webkit-details-marker { display: none; }
+button.mini { padding: 2px 8px; font-size: .8rem; background: #fff; color: #000; }
+.naglowek { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.naglowek h1 { margin: 0; }
+
+/* Board */
+.tablica { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.kolumna h2 { font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+.licznik { color: var(--szary); font-weight: 400; }
+.karta { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; padding: 14px; text-decoration: none; }
+.karta:hover { border-color: #BDBDBD; }
+.karta .meta { display: flex; justify-content: space-between; color: var(--szary); font-size: .85rem; }
+.karta .uwaga { font-size: .85rem; font-weight: 600; }
+
+/* New project */
+.formularz { display: grid; gap: 16px; max-width: 600px; }
+fieldset { border: 1px solid var(--ramka); border-radius: 8px; padding: 12px 16px; display: grid; gap: 8px; margin: 0; }
+legend { color: var(--szary); font-size: .9rem; padding: 0 4px; }
+label.opcja { display: flex; gap: 8px; align-items: center; color: var(--tekst); font-size: 1rem; }
+.piony { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+
+/* Project */
+.projekt-naglowek { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 16px; }
+.projekt-naglowek h1 { margin-bottom: 4px; }
+.projekt-akcje { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+label.inline { display: flex; align-items: center; gap: 8px; }
+.blokada { font-weight: 600; margin: 0 0 16px; }
+.pytanie { display: grid; gap: 10px; margin-bottom: 16px; }
+.pytanie p { margin: 0; }
+.projekt { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 28px; align-items: start; }
+.etapy { border: 1px solid var(--ramka); border-radius: 8px; overflow: hidden; }
+.etap + .etap { border-top: 1px solid var(--ramka); }
+.etap-wiersz { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 14px; text-decoration: none; }
+.etap.otwarty .etap-wiersz { font-weight: 600; }
+.kroki { list-style: none; margin: 0; padding: 0 0 6px; }
+.kroki a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 6px 14px 6px 22px; text-decoration: none; font-size: .92rem; }
+.kroki li.wybrany > a { background: #F2F2F2; }
+.tor { font-size: .72rem; border: 1px solid var(--ramka); border-radius: 999px; padding: 0 8px; color: var(--szary); white-space: nowrap; }
+.inicjaly { font-size: .7rem; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--ramka); display: inline-flex; align-items: center; justify-content: center; }
+.skreslony { text-decoration: line-through; color: var(--szary); }
+.edycja { display: flex; gap: 6px; padding: 0 14px 6px 52px; }
+.edytuj { display: block; padding: 4px 14px 10px 22px; font-size: .85rem; color: var(--szary); }
+.dodaj-krok { margin: 0 14px 12px; display: grid; gap: 8px; padding: 14px; }
+.panel { display: grid; gap: 20px; }
+.panel-naglowek { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.panel-naglowek h2 { margin: 0; }
+.panel-pola { display: flex; gap: 20px; flex-wrap: wrap; align-items: end; }
+.etykieta { color: var(--szary); font-size: .85rem; margin-right: 6px; }
+.opis { margin: 0; }
+.wskazowki { margin: 0; padding-left: 20px; }
+.akcje { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.rozwin[open] > form { margin-top: 8px; display: grid; gap: 8px; min-width: 320px; }
+.panel h3 { font-size: 1rem; margin: 0 0 8px; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista li { display: grid; gap: 2px; }
+.wiersz { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+.wiersz textarea { flex: 1; }

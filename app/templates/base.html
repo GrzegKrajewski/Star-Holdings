@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
-<body>
+<body hx-boost="true">
 {% if user %}
   <header class="bar">
     <a class="brand" href="/">Remonty</a>
@@ -19,7 +19,10 @@
     <div class="who"><span>{{ user.name }}</span><a href="/wyloguj">Wyloguj</a></div>
   </header>
 {% endif %}
-  <main class="page">{% block content %}{% endblock %}</main>
+  <main class="page">
+    {% if komunikat %}<div class="komunikat" role="status">{{ komunikat }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
   <footer class="foot">Dane syntetyczne</footer>
 </body>
 </html>

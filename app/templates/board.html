@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Projekty · Remonty{% endblock %}
+{% block content %}
+<div class="naglowek">
+  <h1>Projekty</h1>
+  <a class="przycisk" href="/projekty/nowy">Nowy projekt</a>
+</div>
+<div class="tablica">
+  {% for nazwa, karty in kolumny.items() %}
+  <section class="kolumna">
+    <h2><span class="dot {{ COLUMN_STATUS[nazwa] }}"></span>{{ nazwa }} <span class="licznik">{{ karty|length }}</span></h2>
+    {% for k in karty %}
+    <a class="card karta" href="/projekty/{{ k.id }}">
+      <strong>{{ k.nazwa }}</strong>
+      <span>{{ k.wspolnota }} · {{ k.budynek }}</span>
+      <span class="meta"><span>{{ k.wlasciciel }}</span><span>{{ k.zrobione }}/{{ k.razem }}</span></span>
+      {% if k.uwaga %}<span class="uwaga">{{ k.uwaga }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
