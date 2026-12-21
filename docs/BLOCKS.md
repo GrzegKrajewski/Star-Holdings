@@ -14,7 +14,7 @@ A step switches blocks on in its template under `bloki`. Each block appears at m
 | --- | --- | --- |
 | `pola` | A few named fields saved on the step (resolution number, owners' share, chosen offer, amount, date) | list of `{klucz, etykieta, typ}`; `typ`: `tekst` (default), `liczba`, `procent`, `kwota`, `data`, `oferta` (pick one of the project's offers) |
 | `email` | Write an email to a role, optionally drafted by AI, optionally with a generated document attached, optionally waiting for replies that are attached to the step | `do`: `zarzad`, `wykonawcy` (several companies from the register), `wykonawca` (the chosen one on this track), `inspektor`, `mieszkancy` (BCC to owners). `szkic_ai`: one of the 8 AI actions, or omit for a plain template. `zalacznik`: `zalacznik_nr_1`, `ogloszenie_pdf`, or omit. `odpowiedzi`: `oferty` (replies are offers: AI reads price, m², term; code builds the comparison), `podpis` (replies carry the signed document; done when every recipient's copy is in), or omit |
-| `lista_lokali` | One table of the project's flats with configurable columns; code computes totals | `kolumny` from: `m2_rejestr`, `koszt` (from the chosen offer, discrepancies flagged), `gotowosc` (ready / obstacle / refusal, channel, date), `m2_przyjete`, `glos` (for / against / abstain; totals weighted by flat area) |
+| `lista_lokali` | One table of the project's flats with configurable columns; code computes totals | `kolumny` from: `m2_rejestr`, `m2_umowa` (m² agreed with the board, editable, with its source), `koszt` (from the chosen offer, discrepancies flagged), `gotowosc` (ready / obstacle / refusal, channel, date), `m2_przyjete`, `glos` (for / against / abstain; totals weighted by each flat's share in the common property, `udział`) |
 | `rozliczenie` | Invoice from KSeF matched to the contract (±1%), cost split per flat to the grosz, four-eyes approval, XLSX | `true` |
 
 A step with no blocks is a plain task.
@@ -23,8 +23,10 @@ A step with no blocks is a plain task.
 
 A signing step (contract, protocol) offers both ways and the person picks one on the step:
 
-- **By email (automated):** the `email` block with `odpowiedzi: podpis` sends the document; each signed copy that comes back to the inbox is attached to the step, and the step is done when every party's copy is in.
-- **In person:** no email. The person uploads the signed scan and fills the date (and place) of signing; the step is done when the scan is attached.
+- **By email (automated):** the `email` block with `odpowiedzi: podpis` sends the document; each signed copy that comes back to the inbox is attached to the step, and the step shows which party's copy is still missing.
+- **In person:** no email. The person uploads the signed scan and fills the date and place of signing.
+
+Either way the step shows "komplet" when the signed copies are in; the person still clicks Zakończ to close it.
 
 In the template this is the `email` block plus `podpis_osobiscie: true`, which shows the in-person option next to the email.
 
@@ -55,4 +57,4 @@ Steps with `tor: Wykonawca` form the contractor track. "Dodaj wykonawcę" on the
 
 - `remont`: Remont (one contractor).
 - `remont_z_inspektorem`: Remont z inspektorem (contractor and inspector tracks in parallel).
-- `uchwala`: Uchwała właścicieli (draft, board check, notice to owners, votes per flat weighted by area, result notice). It uses only the same blocks, to show reuse.
+- `uchwala`: Uchwała właścicieli (draft, board check, notice to owners, votes per flat weighted by share (`udział`), result notice). It uses only the same blocks, to show reuse.

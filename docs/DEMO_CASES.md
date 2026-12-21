@@ -163,7 +163,7 @@ z funduszu remontowego". 1.1 due 30.04 (overdue).
 
 | # | Beat | Case and step | Edit to the script |
 | --- | --- | --- | --- |
-| 1 | Start as Bolek | Moje zadania: L14 1.2 (overdue), S5 1.1 (overdue), J8 4.1 (due today), G27 6.1, J8 4.2; Do zatwierdzenia: J8 4.3 draft; Ostatnie zmiany: UCH votes (Lolek), G27 invoices | none |
+| 1 | Start as Bolek | Moje zadania: L14 1.2 (overdue), S5 1.1 (overdue), J8 4.1 (due today), G27 6.1, J8 4.2; Do zatwierdzenia: J8 4.3 draft; Ostatnie zmiany: G27 invoices, J8 readiness (UCH steps belong to Lolek) | none |
 | 2 | Projekty; Nowy projekt | L14 in Zablokowane "brak ruchu 6 dni", S5 with its reason. New project from **Remont z inspektorem** | template name; optional 5 s: "Dodaj wykonawcę" on the new project adds Wykonawca B |
 | 3 | AI inquiry | L14 **1.2 Zbierz oferty – wykonawca** | step name only |
 | 4 | Sprawdź skrzynkę, comparison, summary | offers land on L14 **1.2** (comparison shown there); **1.3** = AI summary e-mail to the board, Wyślij | offers now attach to 1.2, not 1.3 |
