@@ -49,6 +49,12 @@ A free instance sleeps when idle: open the link a few minutes before the demo.
 ## Built
 
 - Phase 1: FastAPI skeleton; the `crm`, `app` and `audit` schemas and the demo reset; audit trigger on every table, no hard deletes, append-only events and audit log; login for admin, Bolek and Lolek; the black top bar with five tabs; `/health`.
+- Phase 2: presets, Nowy projekt, the Kanban derived from the steps on the demo clock, the project view with stages, steps, files, comments, history, step editing, owners and blocking; the synthetic CRM.
+- Phase 3: Start, Dane (search, card, `dane_podglad`), Opcje (demo clock, AI mode, mail, reset), Instrukcja; the seven demo projects.
+- Phase 4: email through the demo Gmail (SMTP, IMAP, allowlist), synthetic offers and KSeF invoices, the offer injector.
+- Phase 5: one AI wrapper (structured output, cache with three modes, Haiku with a Sonnet retry, outcome log), eight Polish prompts, the AI draft box; the cache for the demo script in `demo/ai_cache.json`.
+- Phase 6: scope and cost from the register with the discrepancy flag, Załącznik nr 1 PDF, readiness per lokal, accepted m², KSeF import and matching, the rozdzielnik with four eyes and XLSX.
+- Phase 7: `python -m demo.rehearse` plays the demo script through the app (23 checks), live and in `cache_only` without an API key.
 
 ## Engineering next
 
@@ -56,3 +62,5 @@ A free instance sleeps when idle: open the link a few minutes before the demo.
 - CSRF tokens on forms; the demo relies on `SameSite=Lax` session cookies.
 - Rate limiting on the login form.
 - Starlette's test client now prefers `httpx2` over `httpx`; switch when convenient.
+- Mail threads per project, the Gmail API with OAuth, and background inbox polling.
+- Store each offer's lines against the project's bill of quantities (`app.pozycja`) instead of the offer JSON.

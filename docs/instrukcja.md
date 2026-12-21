@@ -82,7 +82,7 @@ Są trzej użytkownicy: admin, Bolek i Lolek, każdy z hasłem `123`. Mają te s
 1. Zaloguj się jako Bolek. Start: moje zadania, rzeczy do zatwierdzenia, ostatnie zmiany.
 2. Projekty: cztery kolumny, w Zablokowanych karta z „brak ruchu 6 dni”. Nowy projekt z presetu z inspektorem: Bolek właścicielem każdego kroku, tory wykonawcy i inspektora równolegle.
 3. W projekcie demo krok 1.2: AI przygotowuje zapytanie ofertowe z rejestru; Wyślij; wiadomość trafia do skrzynki demo.
-4. Sprawdź skrzynkę: trzy oferty rozpoznane i przypisane. Krok 1.3 pokazuje porównanie i podsumowanie AI; Prześlij zarządowi.
+4. Sprawdź skrzynkę: trzy oferty rozpoznane i przypisane. Krok 1.3 pokazuje porównanie i podsumowanie AI; Prześlij zarządowi. W kroku 1.4 zaznacz wybraną ofertę (Fasadex, najtańsza za m²) – krok 2.1 liczy koszt z wybranej oferty.
 5. Krok 2.1: lokale i m² z rejestru; jeden pion oznaczony jako rozbieżny; szkic e-maila o rozbieżności.
 6. Drugi projekt, etap 4: ogłoszenie (e-mail i PDF na klatkę), gotowość lokali, dwie przeszkody. Dane: telefon właściciela.
 7. Trzeci projekt, etap 6: Bolek liczy rozdzielnik; jego zatwierdzenie zostaje odrzucone; przełącz na Lolka; zatwierdzone; pobierz XLSX.
