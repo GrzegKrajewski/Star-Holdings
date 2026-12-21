@@ -139,6 +139,8 @@ def check_inbox(login: str) -> str:
         return str(e)
     except (imaplib.IMAP4.error, OSError) as e:
         return f"Nie udało się sprawdzić skrzynki: {e}"
+    own = (mail.status().get("address") or "").strip().lower()   # our own sent mail is not incoming
+    found = [m for m in found if not (own and m.sender_address == own)]
     with db.tx(login, "Sprawdź skrzynkę") as conn:
         stored = [i for i in (mail.store_incoming(conn, m, login) for m in found) if i is not None]
         events.log_event(conn, None, "skrzynka_sprawdzona", login,  # type: ignore[arg-type]
