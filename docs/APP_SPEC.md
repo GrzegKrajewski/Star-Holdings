@@ -299,16 +299,19 @@ Every write keeps the audit pattern (`app.actor`, `app.reason`) and pairs with a
 Seeded after every reset:
 
 - Users admin, Bolek and Lolek.
-- Seven projects spread over the four columns: at least one Zablokowany by inactivity on the demo clock, and one Zakończony.
-- **The demo project:** “Remont balkonów – [wspólnota], piony 3–5”, from the preset z inspektorem, at stage 1 with 1.1 done.
-- **A second project at stage 4:** readiness answers for 15 lokale (9 gotowy, 3 without an answer, 2 przeszkoda, 1 odmowa).
-- **A third project at stage 6:** accepted m² and a shared invoice, ready for the rozdzielnik beat.
+- The seven projects of `docs/DEMO_CASES.md` (built by `db/demo_projects.py`) on the demo clock 2027-05-17: L16 in Nie rozpoczęte; G27, J8 and UCH in W toku; L14 (no event for 6 days) and S5 (blocked by hand, with a reason) in Zablokowane; S3 in Zakończone.
+- **The demo project L14:** “Remont balkonów – WM Lipowa 14, piony 3–5”, from Remont z inspektorem, at stage 1 with 1.1 and the inspector track (1.5, 1.6) done.
+- **The stage-4 project J8:** readiness answers for 15 lokale (9 gotowy, 3 without an answer, 2 przeszkoda, 1 odmowa); contract signed by email.
+- **The stage-6 project G27:** accepted m² and a shared invoice, step 6.1 ready for the rozdzielnik beat; contracts signed in person.
+- **UCH:** an Uchwała właścicieli project on all 64 lokale of Jaśminowa 8, with 39 votes in (49,24 % za).
+- Every done or in-progress step has its fields, files, comments and dates; the history events carry the story’s dates.
 - Demo parties’ emails as plus-addresses (section 9).
 
-`demo/make_documents.py` makes the synthetic documents, all marked “Dane syntetyczne”:
+`demo/make_documents.py` makes the synthetic documents, all marked “Dane syntetyczne”, and lists each case’s files in `demo/dokumenty/manifest.json` (case, step, who added it and when):
 
-- 3 contractor offers and 2 inspector offers as PDF. In one contractor offer, one pion’s m² differ from the register.
-- 2 KSeF-shaped XML invoices.
+- Contractor and inspector offers as PDF. In the L14 contractor offers, one pion’s m² differ from the register.
+- KSeF-shaped XML invoices.
+- Board resolutions and emails, contract drafts and signed copies, protocols, notices, the resolution draft and the scanned paper vote cards.
 
 ## 13. Acceptance checks
 
@@ -337,16 +340,16 @@ Seeded after every reset:
 
 | # | Time | Beat |
 | --- | --- | --- |
-| 1 | 0:30 | Log in as Bolek. Start: my tasks, approvals, recent changes. |
-| 2 | 1:00 | Projekty: four columns, one card in Zablokowane showing “brak ruchu 6 dni”. Nowy projekt from the preset z inspektorem: owner Bolek on every step; contractor and inspector tracks in parallel. |
-| 3 | 1:30 | In the demo project, step 1.2: AI drafts the inquiry from the register; Wyślij; it lands in the demo inbox. |
-| 4 | 2:00 | Sprawdź skrzynkę: three offers recognised and assigned. Step 1.3 shows the comparison and the AI summary; Prześlij zarządowi. |
-| 5 | 1:00 | Step 2.1: lokale and m² from the register; one pion flagged; the discrepancy email drafted. |
-| 6 | 1:00 | Second project, stage 4: the notice drafted (email and stairwell PDF), readiness per lokal, two obstacles. Dane: an owner’s phone. |
-| 7 | 1:30 | Third project, stage 6: Bolek computes the rozdzielnik; his approval is refused; switch to Lolek; approved; XLSX downloaded. |
-| 8 | 0:30 | Back to Projekty: the demo project now sits in W toku. Close. |
+| 1 | 0:30 | Log in as Bolek. Start: Moje zadania (L14 1.2 and S5 1.1 overdue, J8 4.1, J8 4.2, G27 6.1), Do zatwierdzenia (the J8 4.3 reminder draft), Ostatnie zmiany (G27 invoices, J8 readiness). |
+| 2 | 1:00 | Projekty: four columns; L14 in Zablokowane showing “brak ruchu 6 dni”, S5 with its reason. Nowy projekt from Remont z inspektorem: owner Bolek on every step; contractor and inspector tracks in parallel. Optional 5 s: Dodaj wykonawcę adds Wykonawca B. |
+| 3 | 1:30 | L14 step 1.2 Zbierz oferty – wykonawca: AI drafts the inquiry from the register; Wyślij; it lands in the demo inbox. |
+| 4 | 2:00 | Sprawdź skrzynkę: three offers recognised and assigned to 1.2, which shows the comparison. Step 1.3: the AI summary email; Wyślij to the board. |
+| 5 | 1:00 | Step 1.4: pick Fasadex (one click). Step 2.1: lokale and m² from the register, pion 4 flagged; step 2.2: the discrepancy email drafted. |
+| 6 | 1:00 | J8 step 4.1: the notice drafted (email and stairwell PDF); 4.2: readiness per lokal (9 / 3 / 2 / 1). Dane: lok. 16 Michał Pawlak’s phone. Optional 10 s: J8 3.1 shows the contract signed by email. |
+| 7 | 1:30 | G27 step 6.1 Rozlicz faktury: Bolek computes the rozdzielnik; his approval is refused; switch to Lolek; approved; XLSX downloaded. Optional 10 s: G27 3.1 shows the in-person scan with date and place. |
+| 8 | 0:45 | Back to Projekty: L14 now sits in W toku. Open UCH step 3.1: the same step card, votes per lokal, 49,24 % za, uchwała niepodjęta. Close. |
 
-If time runs short, drop beats 5 and 6 first.
+Total 9:15. `python -m demo.rehearse` runs these beats through the app’s routes and checks each one. If time runs short, drop beats 5 and 6 first.
 
 ## 15. Out of v0
 

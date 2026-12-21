@@ -186,7 +186,8 @@ track (1.5, 1.6) done; the stage-4 project is J8; the stage-6 project is G27.
 3. **AI prompts outside renovation.** UCH 3.2 uses `szkic_ai: przypomnienie`, today written for balconies. Either the
    prompt takes the step's goal and due date, or UCH 3.2 drops `szkic_ai` (plain template).
 4. **AI cache.** Offers now land on step 1.2, so the stored inbox-triage answer (it names step 1.3) needs a fresh live
-   run and `python -m app.ai.client export`.
+   run and `python -m app.ai.client export`. *Done: triage, offer summary and notice re-recorded; the rehearsal passes
+   in cache_only.*
 5. **Agreed m² (2.2).** No block column edits contract m². Proposal: the 2.1 list lets you correct m² until 2.1 is done;
    2.2 only carries the e-mail and the board's answer.
 6. **Hand-gathered inspector quotes** are files, not offer rows, so 1.6 uses text and amount fields instead of
@@ -194,5 +195,6 @@ track (1.5, 1.6) done; the stage-4 project is J8; the stage-6 project is G27.
 7. **Admin e-mail addresses** in the e-mail printouts use the plus-address tags `bolek` and `lolek`; confirm the tag.
 8. **Inspector offers for Lipowa 14** are now dated 10 May (asked by phone, uploaded by hand), not 17 May. They are not
    part of the AI cache; the contractor offers are byte-identical to before.
-9. **S3's rozdzielnik XLSX** should be produced by the app's own export during the seed, not mocked.
+9. **S3's rozdzielnik XLSX** should be produced by the app's own export during the seed, not mocked. *Done.*
 10. `demo/rehearse.py` still expects the old preset names and 26 steps; update it when the engine switches over.
+    *Done: it checks these cases.*

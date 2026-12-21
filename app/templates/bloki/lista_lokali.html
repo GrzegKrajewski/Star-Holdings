@@ -40,12 +40,17 @@
       <tr{% if l.flaga or l.rozne %} class="flaga"{% endif %}>
         <td class="liczba">{% if 'gotowosc' in k %}<span class="dot {{ l.dot }}"></span> {% elif 'glos' in k %}<span class="dot {{ l.dot_glos }}"></span> {% endif %}{{ l.numer_lokalu }}</td>
         <td class="liczba">{{ l.pion }}</td><td class="liczba">{{ l.pietro }}</td>
-        <td>{{ l.wlasciciel }}<div class="szary">{{ l.telefon if l.gotowosc in ('przeszkoda', 'odmowa') else (l.email or l.telefon or '') }}</div></td>
+        {% set kontakt = l.telefon if l.gotowosc in ('przeszkoda', 'odmowa') else (l.email or l.telefon or '') %}
+        <td>{{ l.wlasciciel }}<div class="szary kontakt" title="{{ kontakt }}">{{ kontakt }}</div></td>
         {% if 'glos' in k %}
         <td class="liczba">{{ l.udzial_txt }}</td>
-        <td><select name="glos_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Głos, lokal {{ l.numer_lokalu }}">
-          <option value="">brak</option>{% for v, label in b.glosy %}<option value="{{ v }}"{% if l.glos == v %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select></td>
+        <td class="wiersz">
+          <select name="glos_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Głos, lokal {{ l.numer_lokalu }}">
+            <option value="">brak</option>{% for v, label in b.glosy %}<option value="{{ v }}"{% if l.glos == v %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <select name="glos_kanal_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Kanał"><option value="">kanał</option>{% for v, nazwa in b.glos_kanaly %}<option value="{{ v }}"{% if v == l.glos_kanal %} selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
+          <input type="date" name="glos_data_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.glos_data.isoformat() if l.glos_data else '' }}" aria-label="Data głosu">
+        </td>
         {% endif %}
         {% if 'm2_rejestr' in k %}<td class="liczba">{{ l.m2_ewidencja_txt }}</td>{% endif %}
         {% if 'koszt' in k %}<td class="liczba">{{ l.m2_umowa_txt }}</td><td class="liczba">{{ l.koszt_txt or '–' }}</td>{% endif %}
@@ -58,7 +63,7 @@
         <td class="wiersz">
           <select name="gotowosc_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Status">{% for s in b.statusy %}<option value="{{ s }}"{% if s == l.gotowosc %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
           <select name="kanal_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Kanał"><option value="">kanał</option>{% for v, nazwa in b.kanaly %}<option value="{{ v }}"{% if v == l.gotowosc_kanal %} selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
-          <input type="date" name="data_{{ l.lokal_id }}" form="{{ fid }}" value="{{ (l.gotowosc_data or b.dzis).isoformat() }}" aria-label="Data">
+          <input type="date" name="data_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.gotowosc_data.isoformat() if l.gotowosc_data else '' }}" aria-label="Data">
           <input name="opis_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.gotowosc_opis or '' }}" placeholder="uwagi" size="14" aria-label="Uwagi">
         </td>
         {% endif %}

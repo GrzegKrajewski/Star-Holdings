@@ -56,7 +56,7 @@ Today a renovation runs on email threads, spreadsheets and memory. The same flat
 | --- | --- |
 | Fields | A few named values on the step: resolution number, owners' share, chosen offer, amount, date |
 | Email | To the board, companies from the register, the chosen contractor, the inspector or the owners (BCC); AI or a plain template drafts it, a person sends it; optional Annex no. 1 or stairwell PDF. Replies can be **offers** (inbox, AI triage, comparison computed in code) or **signed copies** (done when every party's copy is in); a contract can also be **signed in person** (scan, date, place) |
-| Flats list | One table of the project's flats with chosen columns: register m², cost from the chosen offer (discrepancies flagged), agreed m², readiness, accepted m², vote (weighted by udział) |
+| Flats list | One table of the project's flats with chosen columns: register m², cost from the chosen offer (discrepancies flagged), agreed m², readiness, accepted m², vote (weighted by udział, with channel and date) |
 | Settlement | KSeF XML matched to the contract (±1%), cost split per flat to the grosz, four-eyes approval, XLSX for accounting |
 
 Three templates: **Remont**, **Remont z inspektorem** and **Uchwała właścicieli** (a different process built from the same blocks). "Dodaj wykonawcę" copies the contractor track as Wykonawca B, C, … Steps can be added (with blocks), edited, removed or skipped per project.
@@ -182,6 +182,18 @@ Locally, use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.
 
 ## Running the demo
 
+**Demo data.** The reset builds seven projects on the demo clock (17 May 2027), each with the fields, files, emails, comments and history a real case would have by then (`docs/DEMO_CASES.md`):
+
+| Project | Template | Column | Role in the demo |
+| --- | --- | --- | --- |
+| Lipowa 14, piony 3–5 | Remont z inspektorem | Zablokowane (no activity for 6 days) | The hero: board resolution in, inspector chosen by hand, contractor offers collected live |
+| Grabowa 27, piony 1–2 | Remont z inspektorem | W toku | Works accepted, invoices in; the cost split is computed live |
+| Jaśminowa 8, piony 1–5 | Remont | W toku | Contract signed by email; resident notice and readiness per flat |
+| Uchwała nr 3/2027, Jaśminowa 8 | Uchwała właścicieli | W toku | Owners' vote on all 64 flats from the same blocks, 39 votes in |
+| Sasanki 3, piony 1–3 | Remont | Zakończone | Every step done, from the resolution to the cost split paid |
+| Sasanki 5, piony 1–6 | Remont | Zablokowane (by hand) | Waiting for the owners' resolution on financing |
+| Lipowa 16, piony 1–4 | Remont + Wykonawca B | Nie rozpoczęte | Planned, with two contractor tracks |
+
 **Before the demo.**
 
 1. Open the link a few minutes early: a free Render instance sleeps when idle.
@@ -191,23 +203,23 @@ Locally, use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.
 
 **The 10-minute script**
 
-1. **Start** as Bolek: tasks, approvals, recent changes.
-2. **Projekty:** four columns; one card in Zablokowane shows "brak ruchu 6 dni" (no activity for 6 days). Create a project from the inspector template: Bolek owns every step, and the contractor and inspector tracks run in parallel.
-3. **Demo project, step 1.2:** AI drafts the inquiry from the register; send it; it lands in the demo inbox.
-4. **Check the inbox:** three offers recognised and assigned. Step 1.3 shows the comparison and the AI summary, which goes to the board.
-5. **Step 2.1:** flats and m² from the register, one pion flagged, the discrepancy email drafted.
-6. **Second project, stage 4:** the resident notice (email and stairwell PDF), readiness per flat with two obstacles. Then Dane: an owner's phone number.
-7. **Third project, stage 6:** Bolek computes the cost split; his own approval is refused; Lolek approves; the XLSX downloads.
-8. **Projekty:** the demo project has moved to "W toku" (in progress).
+1. **Start** as Bolek: my tasks (two overdue), the reminder draft waiting for approval, recent changes.
+2. **Projekty:** four columns; Lipowa 14 in Zablokowane shows "brak ruchu 6 dni" (no activity for 6 days), Sasanki 5 its reason. Create a project from Remont z inspektorem: Bolek owns every step, and the contractor and inspector tracks run in parallel.
+3. **Lipowa 14, step 1.2:** AI drafts the inquiry from the register; send it; it lands in the demo inbox.
+4. **Check the inbox:** three offers recognised and assigned to step 1.2, which shows the comparison. Step 1.3: the AI summary goes to the board.
+5. **Step 1.4:** the board picks Fasadex. **Step 2.1:** flats and m² from the register, pion 4 flagged; step 2.2 drafts the discrepancy email.
+6. **Jaśminowa 8, stage 4:** the resident notice (email and stairwell PDF), readiness per flat with two obstacles. Then Dane: an owner's phone number.
+7. **Grabowa 27, step 6.1:** Bolek computes the cost split; his own approval is refused; Lolek approves; the XLSX downloads.
+8. **Projekty:** Lipowa 14 has moved to "W toku" (in progress). Open the Uchwała: the same step card counts the owners' votes per flat.
 
 If time runs short, drop beats 5 and 6.
 
-**Rehearse it automatically.** `python -m demo.rehearse` plays all eight beats through the app and runs 23 checks.
+**Rehearse it automatically.** `python -m demo.rehearse` plays all eight beats through the app and runs 29 checks.
 
 Other helpers:
 
 ```bash
-python -m demo.make_documents      # rebuilds the synthetic offers (PDF) and KSeF invoices (XML)
+python -m demo.make_documents      # rebuilds the synthetic offers, invoices and case documents
 python -m demo.inject_offers       # puts the three offers into the demo inbox
 python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, which the reset restores
 ```
@@ -216,8 +228,8 @@ python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, w
 
 ## Quality
 
-- 304 automated tests: unit tests for the status rules, cost, cost split and four eyes; route tests; and database tests against Supabase for the acceptance checks.
-- The demo rehearsal passes 23 of 23 checks live (real AI, real email) and in cache-only mode with no API key.
+- 334 automated tests: unit tests for the status rules, cost, cost split and four eyes; route tests; and database tests against Supabase for the acceptance checks.
+- The demo rehearsal passes 29 of 29 checks live (real AI, real email) and in cache-only mode with no API key.
 - The specification's 20 acceptance checks are covered by the tests and the rehearsal.
 
 ```bash
@@ -253,6 +265,7 @@ python -m demo.rehearse        # the demo script end to end
 - Phase 6: scope and cost with the discrepancy flag, the Annex no. 1 PDF, readiness per flat, accepted m², KSeF import and matching, the cost split with four eyes and XLSX.
 - Phase 7: the demo rehearsal (23 checks), live and cache-only.
 - Feedback rounds: the Star Holdings look, an executive Start page, portfolio numbers and instant lookup in Dane, steps as building blocks (four blocks, three templates, Dodaj wykonawcę), the demo menu, the MCP server.
+- Demo cases: seven fully populated projects built from the case plan (fields, files, emails, signatures, votes and history dated to the story), with the S3 cost split produced by the app's own export.
 
 ## Engineering next
 

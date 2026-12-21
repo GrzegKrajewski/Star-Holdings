@@ -1,6 +1,6 @@
 [
   {
-    "klucz": "analiza_skrzynki:7eb96fa16e89c70b8dfd1734c7bda5ff16a82168b288cd626f8d6c8bba63e5f6",
+    "klucz": "analiza_skrzynki:b30fa0d2a38d56cccab067781207cae91eeb233e25ce32a9d96e55c47c21ef19",
     "akcja": "analiza_skrzynki",
     "wynik": {
       "emaile": [
@@ -100,7 +100,7 @@
                 "cena_jedn_netto": "95.00"
               }
             ],
-            "waznosc": "30 dni",
+            "waznosc": "30 dni od daty sporządzenia",
             "razem_netto": "76222.50",
             "razem_brutto": "82320.30",
             "cena_m2_plyty": "690.00",
@@ -108,10 +108,10 @@
             "termin_realizacji": "8 tygodni od przekazania placu budowy"
           },
           "rodzaj": "oferta",
-          "krok_nr": "1.3",
-          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "krok_nr": "1.2",
+          "krok_nazwa": "Zbierz oferty – wykonawca",
           "projekt_kod": "PRJ-LIP-2027-01",
-          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+          "uzasadnienie": "Oferta na remont płyt balkonowych przy Lipowej 14 od firmy z listy zapytanych wykonawców."
         },
         {
           "firma": "Fasadex s.c.",
@@ -217,7 +217,7 @@
                 "cena_jedn_netto": "2400.00"
               }
             ],
-            "waznosc": "45 dni",
+            "waznosc": "45 dni od daty sporządzenia",
             "razem_netto": "72539.25",
             "razem_brutto": "78342.39",
             "cena_m2_plyty": "615.00",
@@ -225,10 +225,10 @@
             "termin_realizacji": "10 tygodni od przekazania placu budowy"
           },
           "rodzaj": "oferta",
-          "krok_nr": "1.3",
-          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "krok_nr": "1.2",
+          "krok_nazwa": "Zbierz oferty – wykonawca",
           "projekt_kod": "PRJ-LIP-2027-01",
-          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+          "uzasadnienie": "Oferta na remont płyt balkonowych przy Lipowej 14 od firmy z listy zapytanych wykonawców."
         },
         {
           "firma": "Płyta-Serwis Sp. z o.o.",
@@ -326,7 +326,7 @@
                 "cena_jedn_netto": "110.00"
               }
             ],
-            "waznosc": "30 dni",
+            "waznosc": "30 dni od daty sporządzenia",
             "razem_netto": "81948.75",
             "razem_brutto": "88504.65",
             "cena_m2_plyty": "745.00",
@@ -334,45 +334,44 @@
             "termin_realizacji": "7 tygodni od przekazania placu budowy"
           },
           "rodzaj": "oferta",
-          "krok_nr": "1.3",
-          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "krok_nr": "1.2",
+          "krok_nazwa": "Zbierz oferty – wykonawca",
           "projekt_kod": "PRJ-LIP-2027-01",
-          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+          "uzasadnienie": "Oferta na remont płyt balkonowych przy Lipowej 14 od firmy z listy zapytanych wykonawców."
         }
       ]
     },
     "model": "claude-haiku-5-5",
-    "utworzono": "2026-12-21T16:19:23.358336"
+    "utworzono": "2026-12-21T23:17:51.448987"
   },
   {
-    "klucz": "ogloszenie:57f714b7d38b051ba31010db26753562e44170d3e98b1bc91b25aec33e063a9d",
+    "klucz": "ogloszenie:459719792be1c99ca114bd1d6a6fdf43fc3c2951b69e514fa9044049d1ae169e",
     "akcja": "ogloszenie",
     "wynik": {
-      "temat_email": "Remont balkonów – Jaśminowa 8, piony 1–5",
-      "tresc_email": "Szanowni Państwo,\n\ninformujemy, że w budynku Wspólnoty Mieszkaniowej Jaśminowa 8, 02-777 Warszawa, w pionach 1–5 rozpoczynają się prace remontowe balkonów.\n\nTermin prac: od 07.06.2027 do [do uzupełnienia: data zakończenia prac].\n\nProsimy o opróżnienie balkonu do 06.06.2027 i usunięcie z niego:\n- zabudowy,\n- szklenia,\n- anten,\n- kwiatów,\n- mebli.\n\nAby potwierdzić gotowość balkonu, proszę odpowiedzieć na tę wiadomość albo zadzwonić do administratora Bolka Mazura, tel. +48 501 100 201.\n\nZ poważaniem\n{podpis}",
-      "tekst_klatka": "OGŁOSZENIE\nRemont balkonów – piony 1–5\nBudynek: Jaśminowa 8, 02-777 Warszawa\nTermin prac: od 07.06.2027 do [do uzupełnienia: data zakończenia prac]\nProsimy opróżnić balkony do 06.06.2027.\nUsunąć z balkonów:\n- zabudowy,\n- szklenia,\n- anteny,\n- kwiaty,\n- meble.\nPotwierdzenie gotowości: odpowiedź na e-mail albo telefon do administratora +48 501 100 201.\nAdministrator: {podpis}",
-      "tekst_aplikacja": "Ogłoszenie o remoncie balkonów w pionach 1–5 na Jaśminowej 8 gotowe. Brakuje daty zakończenia prac; sprawdź przed wysyłką."
+      "temat_email": "Remont balkonów – WM Jaśminowa 8, piony 1–5",
+      "tresc_email": "Szanowni Państwo,\n\ninformujemy o remoncie balkonów w budynku Jaśminowa 8, 02-777 Warszawa, w pionach 1–5.\n\nTermin prac: od 07.06.2027 do 16.07.2027.\n\nProsimy o opróżnienie balkonu do 06.06.2027 i usunięcie z niego:\n- zabudowy\n- szklenia\n- anten\n- kwiatów\n- mebli\n\nGotowość balkonu prosimy potwierdzić: odpowiedzią na tę wiadomość albo telefonem do administratora, Bolka Mazura, +48 501 100 201.\n\nZ poważaniem\n{podpis}",
+      "tekst_klatka": "OGŁOSZENIE\nDotyczy: remontu balkonów\nPiony: 1–5\nTermin prac: 07.06.2027 – 16.07.2027\nDo 06.06.2027 opróżnij balkon i usuń:\n- zabudowy\n- szklenia\n- anteny\n- kwiaty\n- meble\nGotowość balkonu potwierdź: odpowiedzią na wiadomość e-mail albo telefonem do administratora, Bolka Mazura, +48 501 100 201.\nAdministrator: {podpis}",
+      "tekst_aplikacja": "Ogłoszenie o remoncie balkonów w WM Jaśminowa 8, piony 1–5. Prace 07.06.2027–16.07.2027, balkony opróżnić do 06.06.2027."
     },
     "model": "claude-haiku-5-5",
-    "utworzono": "2026-12-21T16:20:07.934096"
+    "utworzono": "2026-12-21T23:18:36.627518"
   },
   {
-    "klucz": "podsumowanie_ofert:fa1d5ad62a573720ee4aaea8037b748d0defaf56132e53b37ca514d7866997c1",
+    "klucz": "podsumowanie_ofert:15884ecd0d578b5e28ae0b88bcb0c804b9f0f7bfdb6d71251391d0334cddfc79",
     "akcja": "podsumowanie_ofert",
     "wynik": {
       "braki": [],
       "ryzyka": [
-        "Oferta Fasadex s.c. nie zawiera rusztowań w cenie za m², więc porównanie cen wymaga dodania pozycji ryczałtowej.",
-        "Powierzchnia płyt w pionie 4 w ofercie Fasadex s.c. (32.45 m²) różni się od ewidencji (31.25 m²).",
+        "Fasadex s.c.: ilość na pionie 4 wynosi 32.45 m², a w ewidencji 31.25 m² (różnica 1.20 m²), co podnosi łączną powierzchnię ponad ewidencję 72.75 m².",
+        "Fasadex s.c.: rusztowania rozliczane osobno i ryczałtowo, więc ostateczny koszt może być wyższy niż wynika z ceny za m² płyty.",
         "Fasadex s.c. oferuje najkrótszą gwarancję (3 lata) i najdłuższy termin realizacji (10 tygodni).",
-        "Płyta-Serwis Sp. z o.o. zastrzega możliwość rozpoczęcia robót dopiero od 1 lipca 2027 r.",
-        "Termin ważności ofert Fasadex s.c. i Płyta-Serwis wynosi odpowiednio 45 i 30 dni, a Murex Remonty 30 dni; zarząd powinien uwzględnić ten czas przy podejmowaniu decyzji."
+        "Murex Remonty Sp. z o.o.: termin ważności oferty 30 dni od daty sporządzenia, czyli krótszy niż w ofercie Fasadex s.c. (45 dni)."
       ],
-      "podsumowanie": "Wpłynęły trzy oferty: Murex Remonty, Fasadex s.c. i Płyta-Serwis. Najbardziej różnią się ceną za m² płyty (od 615.00 do 745.00 zł netto), terminem realizacji (od 7 do 10 tygodni), gwarancją (od 3 do 7 lat) oraz sposobem rozliczenia rusztowań. Fasadex wycenia rusztowania osobno, ryczałtem, a pozostałe oferty mają je w cenach jednostkowych. Warto zwrócić uwagę na rozbieżność powierzchni w pionie 4 w ofercie Fasadex.",
+      "podsumowanie": "Wpłynęły 3 oferty: Murex Remonty Sp. z o.o., Fasadex s.c. i Płyta-Serwis Sp. z o.o. Najniższa cena za m² płyty jest w ofercie Fasadex s.c., ale rusztowania są w niej wyceniane osobno, a obmiar płyt różni się od ewidencji. Najdłuższa gwarancja (7 lat) i najkrótszy termin (7 tygodni) są w ofercie Płyta-Serwis.",
       "roznice_zakresu": [
-        "Fasadex s.c. wycenia rusztowania i zabezpieczenie terenu osobno, jako pozycję ryczałtową 2400.00 netto, a Murex Remonty i Płyta-Serwis mają je wliczone w ceny jednostkowe.",
-        "Płyta-Serwis Sp. z o.o. w cenie obejmuje wywóz gruzu i sprzątanie po robotach; takiej informacji nie ma w ofercie Murex Remonty ani Fasadex s.c.",
-        "Oferty różnią się ilościami płyt w pionie 4: Murex Remonty i Płyta-Serwis przyjęły 31.25 m², a Fasadex s.c. 32.45 m²."
+        "Fasadex s.c. wycenia rusztowania i zabezpieczenie terenu osobno, ryczałtowo (2400.00, 1 kpl), a Murex Remonty i Płyta-Serwis mają je wliczone w ceny jednostkowe.",
+        "Płyta-Serwis Sp. z o.o. wlicza w cenę wywóz gruzu i sprzątanie po robotach; w ofercie Murex Remonty nie ma o tym informacji.",
+        "Ilości płyt w ofercie Murex Remonty i Płyta-Serwis przyjęto według zapytania ofertowego, a Fasadex s.c. według własnego obmiaru z natury."
       ],
       "najtansza_cena_m2": {
         "firma": "Fasadex s.c.",
@@ -380,7 +379,7 @@
       }
     },
     "model": "claude-haiku-5-5",
-    "utworzono": "2026-12-21T16:19:43.634167"
+    "utworzono": "2026-12-21T23:18:15.377146"
   },
   {
     "klucz": "rozbieznosci:b1968bedee52bb39344dfeef14bda9c3cac5749f317d693207ead6c9897d0fb0",

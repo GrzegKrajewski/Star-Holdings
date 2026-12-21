@@ -1,11 +1,14 @@
-"""Rehearse the demo script (APP_SPEC 14) through the app's own routes, then report.
+"""Rehearse the demo script (APP_SPEC 14) on the cases of docs/DEMO_CASES.md through the app's own
+routes, then report.
 
     python -m demo.rehearse              # reset the demo, then beats 1-8
     python -m demo.rehearse --no-reset   # run on the current data
 
-Uses the real database, the demo Gmail inbox and, in live or Najpierw pamięć mode, real AI
-calls: a first run fills the AI cache (export it with `python -m app.ai.client export`). Every
-form is submitted with the defaults a presenter sees, so the cache keys match the live demo.
+Cases (building id): L14 = 1 (the hero), J8 and UCH = 7, G27 = 5, S5 = 4, S3 = 3, L16 = 2.
+Uses the real database, the demo Gmail inbox (every recipient is an allowlisted plus-address of it)
+and, in live or Najpierw pamięć mode, real AI calls: a first run fills the AI cache (export it with
+`python -m app.ai.client export`). Every form is submitted with the defaults a presenter sees, so the
+cache keys match the live demo.
 """
 
 from __future__ import annotations
@@ -102,10 +105,11 @@ def flash(html: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-def step(budynek: int, nr: str) -> tuple[int, int]:
+def step(budynek: int, nr: str, szablon: str | None = None) -> tuple[int, int]:
+    """(project id, step id) of the first project in the building (of the template) with step nr."""
     r = db.row("SELECT p.id AS pid, k.id AS kid FROM app.projekt p JOIN app.krok_projektu k ON k.projekt_id = p.id "
                "WHERE p.budynek_id = %s AND k.nr = %s AND k.usunieto IS NULL AND p.usunieto IS NULL "
-               "ORDER BY p.id LIMIT 1", (budynek, nr))
+               "AND (%s::text IS NULL OR p.szablon = %s) ORDER BY p.id LIMIT 1", (budynek, nr, szablon, szablon))
     assert r, f"no step {nr} in building {budynek}"
     return r["pid"], r["kid"]
 
@@ -146,11 +150,17 @@ def main(argv: list[str] | None = None) -> int:
     login(c, "Bolek")
     home = c.get("/").text
     check("Start: trzy sekcje", all(h in home for h in ("Moje zadania", "Do zatwierdzenia", "Ostatnie zmiany")))
+    mine = home.split("Moje zadania", 1)[-1]
+    check("Moje zadania: L14 1.2, S5 1.1, J8 4.1, G27 6.1",
+          all(t in mine for t in ("Zbierz oferty – wykonawca", "Zatwierdź remont z zarządem", "Zawiadom mieszkańców",
+                                  "Rozlicz faktury")))
+    check("Do zatwierdzenia: przypomnienie J8", "Przypomnienie – gotowość balkonu" in home)
 
     print("Beat 2: Projekty i nowy projekt")
     board = c.get("/projekty").text
     check("Tablica: cztery kolumny", all(h in board for h in ("Nie rozpoczęte", "W toku", "Zablokowane", "Zakończone")))
-    check("Karta 'brak ruchu 6 dni'", "brak ruchu 6 dni" in board)
+    check("Karta L14 'brak ruchu 6 dni', S5 z powodem",
+          "brak ruchu 6 dni" in board and "Czekamy na uchwałę o finansowaniu" in board)
     new = c.get("/projekty/nowy").text
     r = c.post("/projekty/nowy", data={"wspolnota_id": 3, "budynek_id": 6, "piony": [1, 2], "szablon": "remont_z_inspektorem",
                                         "wlasciciel_id": db.row("SELECT id FROM app.uzytkownik WHERE login = 'bolek'")["id"]},
@@ -207,19 +217,29 @@ def main(argv: list[str] | None = None) -> int:
     check("Szkic e-maila o rozbieżnościach", "Szkic AI" in page or "Szablon" in page, flash(page))
 
     print("Beat 6: ogłoszenie (AI), gotowość, Dane")
-    p2, k41 = step(7, "4.1")
+    p2, k41 = step(7, "4.1", "remont")
     page = c.get(f"/projekty/{p2}?krok={k41}").text
     page = post_form(c, page, "/przygotuj")
     check("Szkic ogłoszenia", "Szkic AI" in page or "Szablon" in page, flash(page))
     pdf = re.search(r'href="(/bloki/\d+/email/pdf/\d+)"', page)
     check("PDF na klatkę", bool(pdf) and c.get(pdf.group(1)).content[:4] == b"%PDF")
-    _, k42 = step(7, "4.2")
+    _, k42 = step(7, "4.2", "remont")
+    counts = db.row("SELECT count(*) FILTER (WHERE gotowosc = 'gotowy') AS g, "
+                    "count(*) FILTER (WHERE gotowosc = 'nie sprawdzono') AS b, "
+                    "count(*) FILTER (WHERE gotowosc = 'przeszkoda') AS p, count(*) FILTER (WHERE gotowosc = 'odmowa') AS o "
+                    "FROM app.projekt_lokal WHERE projekt_id = %s AND dotyczy", (p2,))
     ready = c.get(f"/projekty/{p2}?krok={k42}").text
-    check("Gotowość: 2 przeszkody", "przeszkoda" in ready)
-    surname = db.row("SELECT nazwisko FROM crm.v_lokal WHERE email IS NOT NULL ORDER BY lokal_id LIMIT 1")["nazwisko"]
-    check("Dane: wyszukiwanie", "Telefon" in c.get(f"/dane?q={surname}").text, surname)
+    check("Gotowość J8: 9 / 3 / 2 / 1", (counts["g"], counts["b"], counts["p"], counts["o"]) == (9, 3, 2, 1)
+          and "przeszkoda" in ready, f"{counts['g']} / {counts['b']} / {counts['p']} / {counts['o']}")
+    dane = c.get("/dane?q=Pawlak").text
+    check("Dane: telefon Michała Pawlaka (lok. 16)", "Michał Pawlak" in dane and "Telefon" in dane)
+    _, k31 = step(7, "3.1", "remont")
+    signed = c.get(f"/projekty/{p2}?krok={k31}").text
+    check("J8 3.1: umowa podpisana e-mailem (komplet)", "komplet" in signed and "podpisany egzemplarz w projekcie" in signed)
 
     print("Beat 7: rozdzielnik i cztery oczy")
+    p3, k31g = step(5, "3.1")
+    check("G27 3.1: skan podpisany osobiście", "Podpisano osobiście: 15.02.2027" in c.get(f"/projekty/{p3}?krok={k31g}").text)
     p3, k61 = step(5, "6.1")
     page = c.get(f"/projekty/{p3}?krok={k61}").text
     page = post_form(c, page, "/rozliczenie/oblicz")
@@ -232,11 +252,15 @@ def main(argv: list[str] | None = None) -> int:
     x = c.get(f"/bloki/{k61}/rozliczenie/xlsx")
     check("Lolek zatwierdza, XLSX", x.status_code == 200 and x.content[:2] == b"PK", flash(page))
 
-    print("Beat 8: projekt demo w toku")
+    print("Beat 8: projekt demo w toku; uchwała na tych samych blokach")
     login(c, "Bolek")
     board = c.get("/projekty").text
     w_toku = board.split("Zablokowane")[0]
     check("Projekt demo w kolumnie W toku", "Lipowa 14, piony 3–5" in w_toku)
+    pu, ku = step(7, "3.1", "uchwala")
+    votes = c.get(f"/projekty/{pu}?krok={ku}").text
+    check("UCH 3.1: głosy per lokal, 49,24% za, niepodjęta",
+          "49,24%" in votes and "za (32)" in votes and "niepodjęta" in votes and len(re.findall(r'name="glos_\d+"', votes)) == 64)
 
     calls = db.rows("SELECT dane->>'akcja' AS a, dane->>'model' AS m, dane->>'z_pamieci' AS cache, dane->>'ok' AS ok "
                     "FROM app.zdarzenie WHERE typ = 'ai_wywolanie' ORDER BY id")

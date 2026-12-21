@@ -3,7 +3,7 @@
 Columns: m2_rejestr (register m², with the piony picker), koszt (from the chosen offer; offer m² that
 differ from the register are flagged; Potwierdź zakres i koszt), m2_umowa (m² agreed with the board,
 with their source), gotowosc (ready / obstacle / refusal, channel, date), m2_przyjete (accepted at
-odbiór), glos (for / against / abstain; totals weighted by the lokal's udział). Code computes every
+odbiór), glos (for / against / abstain, with channel and date; totals weighted by the lokal's udział). Code computes every
 total (Decimal). One Zapisz saves the editable columns of every row in one transaction; each change
 is logged.
 """
@@ -37,10 +37,12 @@ DOT = {"gotowy": "zakonczony", "przeszkoda": "zablokowany", "odmowa": "zablokowa
 PODSUMOWANIE = (("gotowy", "gotowy"), (NIE_SPRAWDZONO, "bez odpowiedzi"), ("przeszkoda", "przeszkoda"),
                 ("odmowa", "odmowa"))
 GLOSY = (("za", "za"), ("przeciw", "przeciw"), ("wstrzymuje", "wstrzymuje się"))
+GLOS_KANALY = (("email", "e-mail"), ("karta", "karta"), ("osobiscie", "osobiście"), ("inny", "inny"))
 
 LOKALE_SQL = """
     SELECT lokal_id, numer_lokalu, klatka, pion, pietro, wlasciciel, email, telefon, m2_ewidencja, m2_umowa,
-           m2_umowa_zrodlo, m2_obmiar, gotowosc, gotowosc_opis, gotowosc_kanal, gotowosc_data, glos, udzial
+           m2_umowa_zrodlo, m2_obmiar, gotowosc, gotowosc_opis, gotowosc_kanal, gotowosc_data, glos, udzial,
+           glos_kanal, glos_data
     FROM app.v_lokal_projektu
     WHERE projekt_id = %s AND dotyczy
     ORDER BY pion, pietro, numer_lokalu, lokal_id
@@ -83,7 +85,7 @@ def context(projekt: dict[str, Any], krok: dict[str, Any], cfg: dict[str, Any], 
         rows = conn.execute(LOKALE_SQL, (pid,)).fetchall()
         today = events.demo_today(conn)
         ctx: dict[str, Any] = {"kolumny": kol, "edycja": any(c in EDITABLE for c in kol), "dzis": today,
-                               "statusy": STATUSY, "kanaly": KANALY, "glosy": GLOSY}
+                               "statusy": STATUSY, "kanaly": KANALY, "glosy": GLOSY, "glos_kanaly": GLOS_KANALY}
         need_scope = any(c in kol for c in ("koszt", "m2_umowa"))
         oferta, scope = _scope(conn, pid, rows) if need_scope else (None, None)
         if "m2_rejestr" in kol and (projekt.get("zakres") or {}).get("poziom") == "pion":
@@ -176,12 +178,17 @@ def save(aktor: str, kid: int, form: FormData) -> str:
                                            "kanal": new[1], "data": new[2].isoformat() if new[2] else None})
             if "glos" in kol and f"glos_{lid}" in form:
                 glos = str(form[f"glos_{lid}"]) or None
-                if glos not in (None, "za", "przeciw", "wstrzymuje"):
-                    raise projects.ActionError(f"Lokal {nr}: nieznany głos.")
-                if glos != r["glos"]:
-                    sets["glos"] = glos
+                kanal = str(form.get(f"glos_kanal_{lid}", r["glos_kanal"] or "") or "")
+                if glos not in (None, "za", "przeciw", "wstrzymuje") or (kanal and kanal not in dict(GLOS_KANALY)):
+                    raise projects.ActionError(f"Lokal {nr}: nieznany głos albo kanał.")
+                kiedy = _date(str(form.get(f"glos_data_{lid}") or "")) or \
+                    (r["glos_data"] if glos == r["glos"] else None) or today
+                new = (glos, (kanal or None) if glos else None, kiedy if glos else None)
+                if new != (r["glos"], r["glos_kanal"], r["glos_data"]):
+                    sets.update(glos=new[0], glos_kanal=new[1], glos_data=new[2])
                     events.log_event(conn, pid, "glos_zapisany", aktor, krok=kid,
-                                     dane={"lokal": r["numer_lokalu"], "lokal_id": lid, "z": r["glos"], "na": glos})
+                                     dane={"lokal": r["numer_lokalu"], "lokal_id": lid, "z": r["glos"], "na": glos,
+                                           "kanal": new[1], "data": new[2].isoformat() if new[2] else None})
             if sets:  # column names come from the code above, never from the form
                 conn.execute("UPDATE app.projekt_lokal SET " + ", ".join(f"{k} = %s" for k in sets)
                              + " WHERE projekt_id = %s AND lokal_id = %s", (*sets.values(), pid, lid))

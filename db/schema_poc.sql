@@ -44,7 +44,9 @@ ALTER TABLE projekt_lokal
     ADD COLUMN m2_umowa_zrodlo  text,
     ADD COLUMN gotowosc_kanal   text CHECK (gotowosc_kanal IN ('email', 'telefon', 'whatsapp', 'osobiscie', 'inny')),
     ADD COLUMN gotowosc_data    date,
-    ADD COLUMN glos             text CHECK (glos IN ('za', 'przeciw', 'wstrzymuje'));  -- uchwała: vote per lokal
+    ADD COLUMN glos             text CHECK (glos IN ('za', 'przeciw', 'wstrzymuje')),  -- uchwała: vote per lokal
+    ADD COLUMN glos_kanal       text CHECK (glos_kanal IN ('email', 'karta', 'osobiscie', 'inny')),
+    ADD COLUMN glos_data        date;
 
 -- Invoices the owners share (F-31)
 ALTER TABLE faktura ADD COLUMN dzielona_z_wlascicielami boolean NOT NULL DEFAULT false;
@@ -87,7 +89,7 @@ SELECT p.kod AS projekt_kod,
        v.imie || ' ' || v.nazwisko AS wlasciciel, v.email, v.telefon,
        pl.lokal_id, v.wlasciciel_id,
        pl.m2_umowa, pl.m2_umowa_zrodlo, pl.gotowosc_kanal, pl.gotowosc_data, pl.projekt_id,
-       pl.glos, v.udzial, v.powierzchnia_m2
+       pl.glos, v.udzial, v.powierzchnia_m2, pl.glos_kanal, pl.glos_data
 FROM projekt_lokal pl
 JOIN projekt p     ON p.id = pl.projekt_id
 JOIN crm.v_lokal v ON v.lokal_id = pl.lokal_id;

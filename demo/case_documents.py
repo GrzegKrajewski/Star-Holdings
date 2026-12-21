@@ -131,6 +131,7 @@ UCHWALA = {"nr": "3/2027", "tytul": "zmiany wysokości zaliczki na fundusz remon
 VOTE_SEED = 2032   # 39 of 64 lokale voted by 16 May; "za" holds 49.24 % of udziały: one vote short
 VOTE_FIXED = {3: "za", 40: "za", 42: "za", 21: "za", 50: "przeciw", 54: "za", 60: None}
 PAPER_CARDS = (21, 50, 54)   # owners without email who voted on paper; their cards are scanned
+VOTE_DAY_FIXED = {50: date(2027, 5, 13)}   # lok. 50's card was handed in before the scan of 14 May
 
 
 # ---------------------------------------------------------------- drawing helpers
@@ -374,7 +375,7 @@ def _votes(c: _Crm) -> list[dict[str, Any]]:
         day = None
         kanal = None
         if g:
-            day = UCHWALA["zawiadomienie"] + timedelta(days=1 + (n * 7) % 11)
+            day = VOTE_DAY_FIXED.get(n) or UCHWALA["zawiadomienie"] + timedelta(days=1 + (n * 7) % 11)
             kanal = "karta" if (not lok["email"] or n % 4 == 0) else "email"
         out.append({"numer_lokalu": n, "wlasciciel": lok["wlasciciel"], "udzial": lok["udzial"],
                     "m2_lokalu": lok["m2_lokalu"], "glos": g, "kanal": kanal, "data": day})

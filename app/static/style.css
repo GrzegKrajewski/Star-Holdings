@@ -157,6 +157,10 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .lista li { display: grid; gap: 2px; }
 .wiersz { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
 .wiersz textarea { flex: 1; }
+/* Pliki: the file input takes the whole row (it never shrinks below its own text), the button goes under it */
+.wiersz.plik { flex-wrap: wrap; margin-top: 10px; }
+.wiersz.plik input[type=file] { flex: 1 1 100%; min-width: 0; max-width: 100%; padding: 6px 8px; font-size: .85rem; }
+.panel-dolny .lista a { overflow-wrap: anywhere; }  /* long file names wrap inside their column */
 
 /* Tables and step-type panels */
 .tabela { width: 100%; border-collapse: collapse; font-size: .92rem; }
@@ -166,6 +170,7 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .tabela tr.flaga td { font-weight: 600; }
 .tabela tfoot td { font-weight: 600; border-bottom: none; }
 .panel-typu { display: grid; gap: 16px; }
+.blok > section + section { margin-top: 18px; }  /* e.g. Faktury, then Rozdzielnik */
 .szkic-ai { display: grid; gap: 10px; }
 .szkic-ai textarea[readonly], .szkic-ai input[readonly] { background: #FAFAFA; }
 .podsumowanie { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -264,6 +269,8 @@ h1 { font-size: 1.35rem; margin-bottom: 14px; }
 .demo-lista .potwierdz button.tak { display: inline-block; width: auto; padding: 3px 12px; background: #000; color: #fff; border-radius: 6px; }
 .naglowek .filtry { margin-bottom: 0; }
 .tabela .chip, .tabela .pill { white-space: nowrap; }
+/* Owner's email or phone under the name: one line, the full value on hover */
+.tabela .kontakt { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Fit a 16:9 laptop screen */
 html { font-size: 14px; }

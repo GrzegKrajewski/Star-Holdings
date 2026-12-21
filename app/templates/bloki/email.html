@@ -126,10 +126,10 @@
   {% if cfg.odpowiedzi == 'podpis' %}
   <ul class="lista">
     {% for x in b.strony %}
-    <li><span><span class="dot {{ 'zakonczony' if x.otrzymano else '' }}"></span> {{ x.nazwa }}</span><span class="szary">{% if x.otrzymano %}podpisany egzemplarz w projekcie · {{ x.otrzymano.czas|czas }}{% else %}czekamy na podpisany egzemplarz{% endif %}</span></li>
+    <li><span><span class="dot {{ 'zakonczony' if x.otrzymano or b.osobiscie else '' }}"></span> {{ x.nazwa }}</span><span class="szary">{% if x.otrzymano %}podpisany egzemplarz w projekcie · {{ x.otrzymano.czas|czas }}{% elif b.osobiscie %}podpisano osobiście{% else %}czekamy na podpisany egzemplarz{% endif %}</span></li>
     {% else %}<li class="szary">Strony pojawią się po wyborze wykonawcy.</li>{% endfor %}
   </ul>
-  {% for e in b.podpis_emaile %}
+  {% for e in (b.podpis_emaile if not b.komplet else []) %}
   <form method="post" action="{{ b.url }}/podpis" class="card wiersz">
     <input type="hidden" name="email_id" value="{{ e.id }}">
     <span><strong>{{ e.temat or '(bez tematu)' }}</strong> <span class="szary">{{ e.od }} · {{ e.otrzymano|czas }}</span></span>
@@ -138,7 +138,7 @@
   </form>
   {% endfor %}
   {% endif %}
-  {% if cfg.podpis_osobiscie %}
+  {% if cfg.podpis_osobiscie and not b.komplet %}
   <details class="rozwin"{% if not cfg.odpowiedzi %} open{% endif %}>
     <summary class="przycisk drugorzedny">Podpisano osobiście – dołącz skan</summary>
     <form method="post" action="{{ b.url }}/osobiscie" enctype="multipart/form-data" class="card formularz">

@@ -443,12 +443,20 @@ class Contract:
 
 
 def contract(conn: Conn, projekt: Row, krok: Row) -> Contract:
+    """The contract of the step's track. A contract already recorded with the chosen company keeps its
+    own number and date (e.g. UM/GRA/2027/02); otherwise the number is made from the project code."""
     inspektor = is_inspector(krok.get("tor"))
     tor = krok.get("tor") or ("Inspektor" if inspektor else "Wykonawca")
     numer = umowa_numer(projekt["kod"], tor)
     oferta = chosen_offer(conn, projekt["id"], inspector=inspektor, tor=krok.get("tor"))
-    umowa = conn.execute("SELECT * FROM app.umowa WHERE projekt_id = %s AND numer = %s ORDER BY id LIMIT 1",
-                         (projekt["id"], numer)).fetchone()
+    umowa = None
+    if oferta is not None:
+        umowa = conn.execute("SELECT * FROM app.umowa WHERE projekt_id = %s AND kontrahent_id = %s ORDER BY id LIMIT 1",
+                             (projekt["id"], oferta["kontrahent_id"])).fetchone()
+    if umowa is None:
+        umowa = conn.execute("SELECT * FROM app.umowa WHERE projekt_id = %s AND numer = %s ORDER BY id LIMIT 1",
+                             (projekt["id"], numer)).fetchone()
+    numer = umowa["numer"] if umowa else numer
     if oferta is None:
         return Contract(inspektor, numer, None, None,
                         f"Brak wybranej oferty {'inspektora' if inspektor else 'wykonawcy'}.", umowa)
@@ -487,8 +495,9 @@ def ensure_umowa(conn: Conn, aktor: str, s: Row, c: Contract) -> dict[str, Any]:
 
 def annex(conn: Conn, projekt: Row, c: Contract) -> bytes:
     assert c.koszt is not None and c.oferta is not None
+    when = (c.umowa or {}).get("data") or events.demo_today(conn)
     return docs_out.zalacznik_nr1_pdf(c.koszt, projekt=projekt["nazwa"], wspolnota=projekt["wspolnota"],
-                                      wykonawca=c.oferta["firma"], data=events.demo_today(conn), umowa_nr=c.numer)
+                                      wykonawca=c.oferta["firma"], data=when, umowa_nr=c.numer)
 
 
 def offer_dates(c: Contract, projekt: Row) -> dict[str, str]:

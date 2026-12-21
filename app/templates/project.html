@@ -196,7 +196,7 @@
         <li><a href="/pliki/{{ f.id }}" hx-boost="false">{{ f.nazwa }}</a><span class="szary">{{ f.rozmiar|kb }} · {{ autorzy.get(f.dodal, f.dodal) }} · {{ f.dodano|czas }}</span></li>
         {% else %}<li class="szary">Brak plików.</li>{% endfor %}
       </ul>
-      <form method="post" action="/kroki/{{ krok.id }}/plik" enctype="multipart/form-data" class="wiersz">
+      <form method="post" action="/kroki/{{ krok.id }}/plik" enctype="multipart/form-data" class="wiersz plik">
         <input type="file" name="plik" required><button class="drugorzedny">Dodaj plik</button>
       </form>
     </section>
