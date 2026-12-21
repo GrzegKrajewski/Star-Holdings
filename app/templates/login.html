@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Logowanie · Remonty{% endblock %}
+{% block title %}Logowanie · Star Holdings{% endblock %}
 {% block content %}
 <form class="card login" method="post" action="/login">
-  <h1>Remonty</h1>
+  <h1><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 2.6l2.85 6.05 6.65.85-4.9 4.6 1.25 6.6L12 17.4l-5.85 3.3 1.25-6.6-4.9-4.6 6.65-.85z"/></svg>Star Holdings</h1>
   {% if blad %}<p class="blad" role="alert">{{ blad }}</p>{% endif %}
   <label>Login <input name="login" value="{{ login or '' }}" autocomplete="username" autofocus required></label>
   <label>Hasło <input name="haslo" type="password" autocomplete="current-password" required></label>

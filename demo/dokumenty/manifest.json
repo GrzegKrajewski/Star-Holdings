@@ -1,0 +1,779 @@
+{
+  "note": "Dane syntetyczne. Wygenerowane przez python -m demo.make_documents.",
+  "files": [
+    {
+      "kind": "oferta_wykonawca",
+      "file": "oferta_wykonawca1_lipowa14.pdf",
+      "kontrahent_id": 1,
+      "company": "Murex Remonty Sp. z o.o.",
+      "nip": "7321812277",
+      "sender_email": "vava.demo.case+wykonawca1@gmail.com",
+      "subject": "Oferta – remont balkonów, Lipowa 14, piony 3–5",
+      "number": "OF/2027/05/031",
+      "date": "2027-05-17",
+      "budynek_id": 1,
+      "m2_by_pion": {
+        "3": "25.50",
+        "4": "31.25",
+        "5": "16.00"
+      },
+      "register_m2_by_pion": {
+        "3": "25.50",
+        "4": "31.25",
+        "5": "16.00"
+      },
+      "m2_differs_from_register": {},
+      "price_per_m2": "690.00",
+      "positions": [
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "25.50",
+          "cena_jedn_netto": "690.00",
+          "wartosc_netto": "17595.00",
+          "pion": 3
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1450.00",
+          "wartosc_netto": "7250.00",
+          "pion": 3
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "95.00",
+          "wartosc_netto": "1425.00",
+          "pion": 3
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "31.25",
+          "cena_jedn_netto": "690.00",
+          "wartosc_netto": "21562.50",
+          "pion": 4
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1450.00",
+          "wartosc_netto": "7250.00",
+          "pion": 4
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "95.00",
+          "wartosc_netto": "1425.00",
+          "pion": 4
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "16.00",
+          "cena_jedn_netto": "690.00",
+          "wartosc_netto": "11040.00",
+          "pion": 5
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1450.00",
+          "wartosc_netto": "7250.00",
+          "pion": 5
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "95.00",
+          "wartosc_netto": "1425.00",
+          "pion": 5
+        }
+      ],
+      "net": "76222.50",
+      "vat_rate": "8",
+      "vat": "6097.80",
+      "gross": "82320.30",
+      "validity_days": 30,
+      "completion_weeks": 8,
+      "warranty_years": 5,
+      "notes": [
+        "Rusztowania i zabezpieczenie terenu wliczone w ceny jednostkowe.",
+        "Ilości przyjęto według zapytania ofertowego."
+      ],
+      "mime": "application/pdf",
+      "size": 34885,
+      "sha256": "1f191ed3499af9054f226af0030bb9624989a976b80aaa11f6185fd409e8b75a"
+    },
+    {
+      "kind": "oferta_wykonawca",
+      "file": "oferta_wykonawca2_lipowa14.pdf",
+      "kontrahent_id": 2,
+      "company": "Fasadex s.c.",
+      "nip": "5498830595",
+      "sender_email": "vava.demo.case+wykonawca2@gmail.com",
+      "subject": "Re: Zapytanie ofertowe – remont balkonów, Lipowa 14, piony 3–5",
+      "number": "12/05/2027",
+      "date": "2027-05-17",
+      "budynek_id": 1,
+      "m2_by_pion": {
+        "3": "25.50",
+        "4": "32.45",
+        "5": "16.00"
+      },
+      "register_m2_by_pion": {
+        "3": "25.50",
+        "4": "31.25",
+        "5": "16.00"
+      },
+      "m2_differs_from_register": {
+        "4": "1.20"
+      },
+      "price_per_m2": "615.00",
+      "positions": [
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "25.50",
+          "cena_jedn_netto": "615.00",
+          "wartosc_netto": "15682.50",
+          "pion": 3
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1380.00",
+          "wartosc_netto": "6900.00",
+          "pion": 3
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "88.00",
+          "wartosc_netto": "1320.00",
+          "pion": 3
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "32.45",
+          "cena_jedn_netto": "615.00",
+          "wartosc_netto": "19956.75",
+          "pion": 4
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1380.00",
+          "wartosc_netto": "6900.00",
+          "pion": 4
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "88.00",
+          "wartosc_netto": "1320.00",
+          "pion": 4
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "16.00",
+          "cena_jedn_netto": "615.00",
+          "wartosc_netto": "9840.00",
+          "pion": 5
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1380.00",
+          "wartosc_netto": "6900.00",
+          "pion": 5
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "88.00",
+          "wartosc_netto": "1320.00",
+          "pion": 5
+        },
+        {
+          "opis": "Rusztowania i zabezpieczenie terenu",
+          "jm": "kpl",
+          "ilosc": "1",
+          "cena_jedn_netto": "2400.00",
+          "wartosc_netto": "2400.00",
+          "pion": null
+        }
+      ],
+      "net": "72539.25",
+      "vat_rate": "8",
+      "vat": "5803.14",
+      "gross": "78342.39",
+      "validity_days": 45,
+      "completion_weeks": 10,
+      "warranty_years": 3,
+      "notes": [
+        "Ilości płyt przyjęto według własnego obmiaru z natury.",
+        "Rusztowania rozliczane osobno, ryczałtowo."
+      ],
+      "mime": "application/pdf",
+      "size": 34951,
+      "sha256": "c49f386e1145fe13542383b9230a934728cb8147ccc86ee6bfffe881bcfd30cf"
+    },
+    {
+      "kind": "oferta_wykonawca",
+      "file": "oferta_wykonawca3_lipowa14.pdf",
+      "kontrahent_id": 3,
+      "company": "Płyta-Serwis Sp. z o.o.",
+      "nip": "5979695863",
+      "sender_email": "vava.demo.case+wykonawca3@gmail.com",
+      "subject": "Oferta PS/OF/118/2027 – balkony Lipowa 14 (piony 3–5)",
+      "number": "PS/OF/118/2027",
+      "date": "2027-05-17",
+      "budynek_id": 1,
+      "m2_by_pion": {
+        "3": "25.50",
+        "4": "31.25",
+        "5": "16.00"
+      },
+      "register_m2_by_pion": {
+        "3": "25.50",
+        "4": "31.25",
+        "5": "16.00"
+      },
+      "m2_differs_from_register": {},
+      "price_per_m2": "745.00",
+      "positions": [
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "25.50",
+          "cena_jedn_netto": "745.00",
+          "wartosc_netto": "18997.50",
+          "pion": 3
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1520.00",
+          "wartosc_netto": "7600.00",
+          "pion": 3
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "110.00",
+          "wartosc_netto": "1650.00",
+          "pion": 3
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "31.25",
+          "cena_jedn_netto": "745.00",
+          "wartosc_netto": "23281.25",
+          "pion": 4
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1520.00",
+          "wartosc_netto": "7600.00",
+          "pion": 4
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "110.00",
+          "wartosc_netto": "1650.00",
+          "pion": 4
+        },
+        {
+          "opis": "Remont płyty balkonowej",
+          "jm": "m²",
+          "ilosc": "16.00",
+          "cena_jedn_netto": "745.00",
+          "wartosc_netto": "11920.00",
+          "pion": 5
+        },
+        {
+          "opis": "Wymiana balustrady stalowej ocynkowanej",
+          "jm": "szt",
+          "ilosc": "5",
+          "cena_jedn_netto": "1520.00",
+          "wartosc_netto": "7600.00",
+          "pion": 5
+        },
+        {
+          "opis": "Obróbki blacharskie krawędzi płyty",
+          "jm": "mb",
+          "ilosc": "15.00",
+          "cena_jedn_netto": "110.00",
+          "wartosc_netto": "1650.00",
+          "pion": 5
+        }
+      ],
+      "net": "81948.75",
+      "vat_rate": "8",
+      "vat": "6555.90",
+      "gross": "88504.65",
+      "validity_days": 30,
+      "completion_weeks": 7,
+      "warranty_years": 7,
+      "notes": [
+        "Cena obejmuje rusztowania, wywóz gruzu i sprzątanie po robotach.",
+        "Możliwe rozpoczęcie robót od 1 lipca 2027 r."
+      ],
+      "mime": "application/pdf",
+      "size": 34262,
+      "sha256": "b89efa36b04f678c2e32d4d516efd9dd136e59fb7fedb8617c025851cec33514"
+    },
+    {
+      "kind": "oferta_inspektor",
+      "file": "oferta_inspektor1_lipowa14.pdf",
+      "kontrahent_id": 6,
+      "company": "Inspekt-Bud Jan Wrona",
+      "nip": "9832753275",
+      "sender_email": "vava.demo.case+inspektor1@gmail.com",
+      "number": "IN/27/014",
+      "date": "2027-05-17",
+      "budynek_id": 1,
+      "scope": "Pełnienie funkcji inspektora nadzoru inwestorskiego w specjalności konstrukcyjno-budowlanej przy remoncie płyt balkonowych w budynku przy ul. Lipowej 14 w Warszawie (piony 3–5, 15 balkonów): sprawdzenie oferty i harmonogramu wykonawcy, udział w przekazaniu placu budowy, kontrola jakości robót co najmniej raz w tygodniu oraz przy robotach zanikających (zbrojenie, hydroizolacja), potwierdzanie obmiarów, udział w odbiorach częściowych i końcowym oraz sprawdzenie faktur wykonawcy pod kątem zgodności z umową.",
+      "visits": "co najmniej 1 wizyta w tygodniu i na każde wezwanie wykonawcy",
+      "licence": "MAZ/0412/PWBKb/09",
+      "net": "6500.00",
+      "vat_rate": "23",
+      "vat": "1495.00",
+      "gross": "7995.00",
+      "validity_days": 30,
+      "mime": "application/pdf",
+      "size": 32170,
+      "sha256": "9aa314de97db747f9deef3a1741b6bb0d41488a2dcae028a43d420f9a2378c9c"
+    },
+    {
+      "kind": "oferta_inspektor",
+      "file": "oferta_inspektor2_lipowa14.pdf",
+      "kontrahent_id": 7,
+      "company": "Nadzór Techniczny Elżbieta Sowa",
+      "nip": "9198077049",
+      "sender_email": "vava.demo.case+inspektor2@gmail.com",
+      "number": "NT/2027/09",
+      "date": "2027-05-17",
+      "budynek_id": 1,
+      "scope": "Pełnienie funkcji inspektora nadzoru inwestorskiego w specjalności konstrukcyjno-budowlanej przy remoncie płyt balkonowych w budynku przy ul. Lipowej 14 w Warszawie (piony 3–5, 15 balkonów): sprawdzenie oferty i harmonogramu wykonawcy, udział w przekazaniu placu budowy, kontrola jakości robót co najmniej raz w tygodniu oraz przy robotach zanikających (zbrojenie, hydroizolacja), potwierdzanie obmiarów, udział w odbiorach częściowych i końcowym oraz sprawdzenie faktur wykonawcy pod kątem zgodności z umową.",
+      "visits": "wizyty w uzgodnionym harmonogramie, nie rzadziej niż co 10 dni",
+      "licence": "MAZ/1187/POOK/12",
+      "net": "5800.00",
+      "vat_rate": "23",
+      "vat": "1334.00",
+      "gross": "7134.00",
+      "validity_days": 60,
+      "mime": "application/pdf",
+      "size": 32259,
+      "sha256": "f361609584a369d0b48abb42ebd16873c9c92a32efadf62d53230d268f2d8779"
+    },
+    {
+      "kind": "faktura",
+      "file": "faktura_wykonawca4_grabowa27.xml",
+      "kontrahent_id": 4,
+      "company": "BetonTech Sp. z o.o.",
+      "nip": "3992959663",
+      "sender_email": "vava.demo.case+wykonawca4@gmail.com",
+      "number": "FV/2027/04/0187",
+      "date": "2027-04-30",
+      "completion_date": "2027-04-28",
+      "payment_due": "2027-05-14",
+      "budynek_id": 5,
+      "buyer": "Wspólnota Mieszkaniowa Grabowa 27",
+      "buyer_nip": "9386379401",
+      "seller_account": "87368269116331942268653694",
+      "positions": [
+        {
+          "opis": "Remont płyty balkonowej – pion 1, ul. Grabowa 27",
+          "jm": "m²",
+          "ilosc": "26.95",
+          "cena_jedn_netto": "650.00",
+          "wartosc_netto": "17517.50",
+          "pion": 1
+        },
+        {
+          "opis": "Remont płyty balkonowej – pion 2, ul. Grabowa 27",
+          "jm": "m²",
+          "ilosc": "35.70",
+          "cena_jedn_netto": "650.00",
+          "wartosc_netto": "23205.00",
+          "pion": 2
+        }
+      ],
+      "net": "40722.50",
+      "vat_rate": "8",
+      "vat": "3257.80",
+      "gross": "43980.30",
+      "split_payment": true,
+      "price_per_m2": "650.00",
+      "shared_with_owners": true,
+      "mime": "application/xml",
+      "size": 2570,
+      "sha256": "65a67db35869c7824ed94aad79d2112029c941a0c58bf3cdad10a14c082aad16"
+    },
+    {
+      "kind": "faktura",
+      "file": "faktura_inspektor3_grabowa27.xml",
+      "kontrahent_id": 8,
+      "company": "Kontrola Budowlana Piotr Gil",
+      "nip": "8574949021",
+      "sender_email": "vava.demo.case+inspektor3@gmail.com",
+      "number": "7/05/2027",
+      "date": "2027-05-04",
+      "completion_date": "2027-04-30",
+      "payment_due": "2027-05-18",
+      "budynek_id": 5,
+      "buyer": "Wspólnota Mieszkaniowa Grabowa 27",
+      "buyer_nip": "9386379401",
+      "seller_account": "35954429477422294643039429",
+      "positions": [
+        {
+          "opis": "Pełnienie funkcji inspektora nadzoru inwestorskiego – remont balkonów, ul. Grabowa 27, piony 1–2",
+          "jm": "usł.",
+          "ilosc": "1",
+          "cena_jedn_netto": "4200.00",
+          "wartosc_netto": "4200.00",
+          "pion": null
+        }
+      ],
+      "net": "4200.00",
+      "vat_rate": "23",
+      "vat": "966.00",
+      "gross": "5166.00",
+      "split_payment": false,
+      "price_per_m2": null,
+      "shared_with_owners": false,
+      "mime": "application/xml",
+      "size": 2360,
+      "sha256": "4c2cf9673bba634802cd56a03cc23d2aa49c2eb24753b0caefbf294c73fdc705"
+    }
+  ],
+  "demo_project": {
+    "budynek_id": 1,
+    "piony": [
+      3,
+      4,
+      5
+    ],
+    "pietra": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "lokale": [
+      {
+        "lokal_id": 15,
+        "numer_lokalu": 15,
+        "pion": 3,
+        "pietro": 1,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 17,
+        "numer_lokalu": 17,
+        "pion": 3,
+        "pietro": 2,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 19,
+        "numer_lokalu": 19,
+        "pion": 3,
+        "pietro": 3,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 21,
+        "numer_lokalu": 21,
+        "pion": 3,
+        "pietro": 4,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 23,
+        "numer_lokalu": 23,
+        "pion": 3,
+        "pietro": 5,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 16,
+        "numer_lokalu": 16,
+        "pion": 4,
+        "pietro": 1,
+        "m2": "6.25"
+      },
+      {
+        "lokal_id": 18,
+        "numer_lokalu": 18,
+        "pion": 4,
+        "pietro": 2,
+        "m2": "6.25"
+      },
+      {
+        "lokal_id": 20,
+        "numer_lokalu": 20,
+        "pion": 4,
+        "pietro": 3,
+        "m2": "6.25"
+      },
+      {
+        "lokal_id": 22,
+        "numer_lokalu": 22,
+        "pion": 4,
+        "pietro": 4,
+        "m2": "6.25"
+      },
+      {
+        "lokal_id": 24,
+        "numer_lokalu": 24,
+        "pion": 4,
+        "pietro": 5,
+        "m2": "6.25"
+      },
+      {
+        "lokal_id": 27,
+        "numer_lokalu": 27,
+        "pion": 5,
+        "pietro": 1,
+        "m2": "3.20"
+      },
+      {
+        "lokal_id": 29,
+        "numer_lokalu": 29,
+        "pion": 5,
+        "pietro": 2,
+        "m2": "3.20"
+      },
+      {
+        "lokal_id": 31,
+        "numer_lokalu": 31,
+        "pion": 5,
+        "pietro": 3,
+        "m2": "3.20"
+      },
+      {
+        "lokal_id": 33,
+        "numer_lokalu": 33,
+        "pion": 5,
+        "pietro": 4,
+        "m2": "3.20"
+      },
+      {
+        "lokal_id": 35,
+        "numer_lokalu": 35,
+        "pion": 5,
+        "pietro": 5,
+        "m2": "3.20"
+      }
+    ],
+    "m2_by_pion": {
+      "3": "25.50",
+      "4": "31.25",
+      "5": "16.00"
+    },
+    "balconies_by_pion": {
+      "3": 5,
+      "4": 5,
+      "5": 5
+    },
+    "m2_total": "72.75",
+    "addressee": {
+      "wspolnota_id": 1,
+      "kod": "WM-LIP",
+      "nazwa": "Wspólnota Mieszkaniowa Lipowa 14",
+      "nip": "2043321812",
+      "budynek_id": 1,
+      "ulica": "Lipowa",
+      "numer": "14",
+      "adres": "ul. Lipowa 14, 01-857 Warszawa"
+    }
+  },
+  "settlement_project": {
+    "budynek_id": 5,
+    "piony": [
+      1,
+      2
+    ],
+    "pietra": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "lokale": [
+      {
+        "lokal_id": 217,
+        "numer_lokalu": 3,
+        "pion": 1,
+        "pietro": 1,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 219,
+        "numer_lokalu": 5,
+        "pion": 1,
+        "pietro": 2,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 221,
+        "numer_lokalu": 7,
+        "pion": 1,
+        "pietro": 3,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 223,
+        "numer_lokalu": 9,
+        "pion": 1,
+        "pietro": 4,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 225,
+        "numer_lokalu": 11,
+        "pion": 1,
+        "pietro": 5,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 227,
+        "numer_lokalu": 13,
+        "pion": 1,
+        "pietro": 6,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 229,
+        "numer_lokalu": 15,
+        "pion": 1,
+        "pietro": 7,
+        "m2": "3.85"
+      },
+      {
+        "lokal_id": 218,
+        "numer_lokalu": 4,
+        "pion": 2,
+        "pietro": 1,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 220,
+        "numer_lokalu": 6,
+        "pion": 2,
+        "pietro": 2,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 222,
+        "numer_lokalu": 8,
+        "pion": 2,
+        "pietro": 3,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 224,
+        "numer_lokalu": 10,
+        "pion": 2,
+        "pietro": 4,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 226,
+        "numer_lokalu": 12,
+        "pion": 2,
+        "pietro": 5,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 228,
+        "numer_lokalu": 14,
+        "pion": 2,
+        "pietro": 6,
+        "m2": "5.10"
+      },
+      {
+        "lokal_id": 230,
+        "numer_lokalu": 16,
+        "pion": 2,
+        "pietro": 7,
+        "m2": "5.10"
+      }
+    ],
+    "m2_by_pion": {
+      "1": "26.95",
+      "2": "35.70"
+    },
+    "balconies_by_pion": {
+      "1": 7,
+      "2": 7
+    },
+    "m2_total": "62.65",
+    "addressee": {
+      "wspolnota_id": 3,
+      "kod": "WM-GRA",
+      "nazwa": "Wspólnota Mieszkaniowa Grabowa 27",
+      "nip": "9386379401",
+      "budynek_id": 5,
+      "ulica": "Grabowa",
+      "numer": "27",
+      "adres": "ul. Grabowa 27, 04-178 Warszawa"
+    }
+  },
+  "contracts": [
+    {
+      "kontrahent_id": 4,
+      "nip": "3992959663",
+      "numer": "UM/GRA/2027/02",
+      "data": "2027-02-15",
+      "wartosc_netto": "40722.50",
+      "stawka_vat": "8",
+      "brutto": "43980.30",
+      "nip_nabywcy": "9386379401",
+      "budynek_id": 5,
+      "for_invoice": "faktura_wykonawca4_grabowa27.xml"
+    },
+    {
+      "kontrahent_id": 8,
+      "nip": "8574949021",
+      "numer": "UM/GRA/2027/03",
+      "data": "2027-02-15",
+      "wartosc_netto": "4200.00",
+      "stawka_vat": "23",
+      "brutto": "5166.00",
+      "nip_nabywcy": "9386379401",
+      "budynek_id": 5,
+      "for_invoice": "faktura_inspektor3_grabowa27.xml"
+    }
+  ]
+}

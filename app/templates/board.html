@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Projekty · Star Holdings{% endblock %}
+{% block content %}
+<div class="naglowek">
+  <h1>Projekty</h1>
+  <a class="przycisk" href="/projekty/nowy">Nowy projekt</a>
+</div>
+<div class="tablica">
+  {% for nazwa, karty in kolumny.items() %}
+  {% set st = COLUMN_STATUS[nazwa] %}
+  <section class="kolumna">
+    <h2><span class="pill {{ st }}">{{ nazwa }}</span><span class="licznik">{{ karty|length }}</span></h2>
+    {% for k in karty %}
+    <a class="card karta {{ st }}" href="/projekty/{{ k.id }}">
+      <div class="gora"><strong>{{ k.nazwa }}</strong></div>
+      <span class="szary">{{ k.wspolnota }} · {{ k.budynek }}</span>
+      <span class="meta"><span>{{ k.wlasciciel }}</span><span>{{ k.zrobione }}/{{ k.razem }} kroków</span></span>
+      <div class="postep"><span style="width: {{ (100 * k.zrobione / k.razem)|round|int if k.razem else 0 }}%"></span></div>
+      {% if k.uwaga %}<span><span class="pill zablokowany">{{ k.uwaga }}</span></span>{% endif %}
+    </a>
+    {% else %}
+    <p class="szary">Brak projektów.</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

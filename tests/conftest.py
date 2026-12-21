@@ -4,6 +4,7 @@ which reset the demo data in DATABASE_URL."""
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 
 import pytest
 
@@ -20,3 +21,24 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "db" in item.keywords:
             item.add_marker(skip)
+
+
+@pytest.fixture(scope="session")
+def seeded() -> Iterator[dict[str, int]]:
+    """One reset of the demo database per test session (database tests only)."""
+    from app import db
+    from db.seed import reset_demo
+
+    counts = reset_demo()
+    yield counts
+    db.close()
+
+
+@pytest.fixture(scope="session")
+def db_ready() -> Iterator[None]:
+    """The database as it is, without a reset (for tests that create their own projects)."""
+    from app import db
+
+    db.row("SELECT 1 AS ok")
+    yield
+    db.close()

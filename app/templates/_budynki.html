@@ -1,0 +1,5 @@
+<label>Budynek
+  <select name="budynek_id" required hx-get="/projekty/nowy/piony" hx-target="#piony" hx-trigger="change, load">
+    {% for b in budynki %}<option value="{{ b.id }}">{{ b.adres }}</option>{% endfor %}
+  </select>
+</label>

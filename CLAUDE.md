@@ -14,6 +14,7 @@ A web app for running wspólnota renovation projects. It is a proof of concept f
 - Reset and seed the demo database: `python -m db.seed --reset` (also Opcje → Resetuj demo)
 - Make the synthetic documents: `python -m demo.make_documents`
 - Put the demo offers into the inbox: `python -m demo.inject_offers`
+- Save the AI cache for the demo (after a live run): `python -m app.ai.client export`
 
 Keep this list current when commands change.
 
@@ -27,7 +28,7 @@ Keep this list current when commands change.
 - Secrets live only in environment variables. Never commit `.env`, keys or passwords other than the demo’s `123`.
 - Synthetic data only, with invented names. Never add real case data, the transcript or real people.
 - Database: never DELETE, soft-delete instead. Every write sets `app.actor` and `app.reason` and pairs with an `app.zdarzenie` row. Schema changes go in the files the demo reset runs. Don’t change `crm` tables without asking.
-- AI calls go only through `app/ai/client.py`. The model comes from `CLAUDE_MODEL`; prompts live in `prompts/`.
+- AI calls go only through `app/ai/client.py`. The model comes from `AI_DEFAULT_MODEL`, with `AI_FALLBACK_MODEL` tried once when a call fails; prompts live in `prompts/`.
 
 ## How to work
 

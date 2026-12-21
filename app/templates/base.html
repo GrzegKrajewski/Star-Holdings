@@ -3,23 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Remonty{% endblock %}</title>
+  <title>{% block title %}Star Holdings{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
-<body>
+<body hx-boost="true">
 {% if user %}
   <header class="bar">
-    <a class="brand" href="/">Remonty</a>
+    <a class="brand" href="/"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.6l2.85 6.05 6.65.85-4.9 4.6 1.25 6.6L12 17.4l-5.85 3.3 1.25-6.6-4.9-4.6 6.65-.85z"/></svg>Star Holdings</a>
     <nav class="tabs">
       {% for key, label, href in tabs %}
       <a href="{{ href }}"{% if key == active %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <div class="who"><span>{{ user.name }}</span><a href="/wyloguj">Wyloguj</a></div>
+    <div class="who">
+      <span>{{ user.name }}</span><a href="/wyloguj">Wyloguj</a>
+    </div>
   </header>
 {% endif %}
-  <main class="page">{% block content %}{% endblock %}</main>
-  <footer class="foot">Dane syntetyczne</footer>
+  <main class="page{% if not user %} logowanie{% endif %}">
+    {% if komunikat %}<div class="komunikat" role="status">{{ komunikat }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user %}{% include "_demo_menu.html" %}{% endif %}
 </body>
 </html>

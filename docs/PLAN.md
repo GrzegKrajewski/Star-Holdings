@@ -149,6 +149,7 @@ Other conventions:
 | 7 | Database | A new Supabase project; nothing from the old database |
 | 8 | Git history | Rewritten: both branches start from a clean root without the old project's files |
 | 9 | Packages not listed in APP_SPEC 2 | `python-multipart` (forms) and `httpx` (route tests) approved |
+| 10 | Model (APP_SPEC 8.2 names `CLAUDE_MODEL`, default Sonnet) | `AI_DEFAULT_MODEL=claude-haiku-5-5`; `AI_FALLBACK_MODEL=claude-sonnet-5-5` is tried once when a call fails |
 
 ## 6. Decisions to log
 
@@ -174,3 +175,25 @@ These are recorded here; `case_memory.md` sits outside the repository.
 - Render web service: in Phase 1, when I say.
 - `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` and `ALLOWED_EMAIL_PATTERN` by Phase 3, because the synthetic CRM's emails are plus-addresses of the demo inbox.
 - `ANTHROPIC_API_KEY` by Phase 5.
+
+## 9. Feedback round 1 (21 Dec 2026)
+
+Changes the user asked for after the first full build; each deviates from APP_SPEC where noted.
+
+- Brand "Star Holdings" with a white star; the UI frame is a dark red gradient (#491111) around a white canvas, compact for a 16:9 laptop screen (APP_SPEC 4 asked for a black bar).
+- The "Dane syntetyczne" label is removed from the UI (APP_SPEC 0, 4); generated documents still carry it.
+- Status shown as text in rounded boxes, not only as a coloured dot.
+- "Dodaj krok" offers a step kind (type plus its AI action), a description and hints, so an added step gets that type's panel.
+- A "Demo" menu runs the demo helpers in the app: inject offers, check the inbox, test email, test the AI API, open the demo project, reset.
+- Start: metric tiles, filters by person and by "requiring action", and a "Najbardziej zaległe" box; Dane: overview metrics and live search.
+- An MCP server at `/mcp` (bearer token `MCP_TOKEN`) exposes read tools and one comment tool to AI assistants; no owners' personal data.
+- Users carry surnames (Bolek Mazur, Lolek Kowal, Administrator Systemu); the seed sets due dates so some steps are overdue.
+
+## 10. Feedback round 2 (21 Dec 2026)
+
+- The dark red frame from round 1 is dropped: back to the black top bar of APP_SPEC 4, with no rounded canvas.
+- Content takes about 76% of the screen width (about 12% margin per side); every screen fits a 16:9 laptop screen.
+- The Demo menu moves to a small button in the bottom-right corner.
+- Projekty: each column sits on its own panel; cards carry a status pill, a coloured edge and a progress bar.
+- Project view: steps show track, owner and due date; the selected step shows its goal and how to do it.
+- Two more demo projects and more assigned, dated steps, so Start has content for each user.

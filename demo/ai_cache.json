@@ -1,0 +1,405 @@
+[
+  {
+    "klucz": "analiza_skrzynki:7eb96fa16e89c70b8dfd1734c7bda5ff16a82168b288cd626f8d6c8bba63e5f6",
+    "akcja": "analiza_skrzynki",
+    "wynik": {
+      "emaile": [
+        {
+          "firma": "Murex Remonty Sp. z o.o.",
+          "indeks": 1,
+          "oferta": {
+            "nip": "7321812277",
+            "vat": "6097.80",
+            "data": "2027-05-17",
+            "firma": "Murex Remonty Sp. z o.o.",
+            "uwagi": "Rusztowania i zabezpieczenie terenu wliczone w ceny jednostkowe; ilości przyjęto według zapytania ofertowego.",
+            "strony": {
+              "nip": 1,
+              "vat": 1,
+              "data": 1,
+              "firma": 1,
+              "uwagi": 1,
+              "waznosc": 1,
+              "razem_netto": 1,
+              "razem_brutto": 1,
+              "cena_m2_plyty": 1,
+              "gwarancja_lat": 1,
+              "termin_realizacji": 1
+            },
+            "pozycje": [
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "3",
+                "ilosc": "25.50",
+                "strona": 1,
+                "cena_jedn_netto": "690.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "3",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1450.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "3",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "95.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "4",
+                "ilosc": "31.25",
+                "strona": 1,
+                "cena_jedn_netto": "690.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "4",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1450.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "4",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "95.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "5",
+                "ilosc": "16.00",
+                "strona": 1,
+                "cena_jedn_netto": "690.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "5",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1450.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "5",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "95.00"
+              }
+            ],
+            "waznosc": "30 dni",
+            "razem_netto": "76222.50",
+            "razem_brutto": "82320.30",
+            "cena_m2_plyty": "690.00",
+            "gwarancja_lat": 5,
+            "termin_realizacji": "8 tygodni od przekazania placu budowy"
+          },
+          "rodzaj": "oferta",
+          "krok_nr": "1.3",
+          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "projekt_kod": "PRJ-LIP-2027-01",
+          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+        },
+        {
+          "firma": "Fasadex s.c.",
+          "indeks": 2,
+          "oferta": {
+            "nip": "5498830595",
+            "vat": "5803.14",
+            "data": "2027-05-17",
+            "firma": "Fasadex s.c.",
+            "uwagi": "Ilości płyt przyjęto według własnego obmiaru z natury; rusztowania rozliczane osobno, ryczałtowo.",
+            "strony": {
+              "nip": 1,
+              "vat": 1,
+              "data": 1,
+              "firma": 1,
+              "uwagi": 1,
+              "waznosc": 1,
+              "razem_netto": 1,
+              "razem_brutto": 1,
+              "cena_m2_plyty": 1,
+              "gwarancja_lat": 1,
+              "termin_realizacji": 1
+            },
+            "pozycje": [
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "3",
+                "ilosc": "25.50",
+                "strona": 1,
+                "cena_jedn_netto": "615.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "3",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1380.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "3",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "88.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "4",
+                "ilosc": "32.45",
+                "strona": 1,
+                "cena_jedn_netto": "615.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "4",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1380.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "4",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "88.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "5",
+                "ilosc": "16.00",
+                "strona": 1,
+                "cena_jedn_netto": "615.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "5",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1380.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "5",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "88.00"
+              },
+              {
+                "jm": "kpl",
+                "opis": "Rusztowania i zabezpieczenie terenu",
+                "pion": null,
+                "ilosc": "1",
+                "strona": 1,
+                "cena_jedn_netto": "2400.00"
+              }
+            ],
+            "waznosc": "45 dni",
+            "razem_netto": "72539.25",
+            "razem_brutto": "78342.39",
+            "cena_m2_plyty": "615.00",
+            "gwarancja_lat": 3,
+            "termin_realizacji": "10 tygodni od przekazania placu budowy"
+          },
+          "rodzaj": "oferta",
+          "krok_nr": "1.3",
+          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "projekt_kod": "PRJ-LIP-2027-01",
+          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+        },
+        {
+          "firma": "Płyta-Serwis Sp. z o.o.",
+          "indeks": 3,
+          "oferta": {
+            "nip": "5979695863",
+            "vat": "6555.90",
+            "data": "2027-05-17",
+            "firma": "Płyta-Serwis Sp. z o.o.",
+            "uwagi": "Cena obejmuje rusztowania, wywóz gruzu i sprzątanie po robotach; możliwe rozpoczęcie robót od 1 lipca 2027 r.",
+            "strony": {
+              "nip": 1,
+              "vat": 1,
+              "data": 1,
+              "firma": 1,
+              "uwagi": 1,
+              "waznosc": 1,
+              "razem_netto": 1,
+              "razem_brutto": 1,
+              "cena_m2_plyty": 1,
+              "gwarancja_lat": 1,
+              "termin_realizacji": 1
+            },
+            "pozycje": [
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "3",
+                "ilosc": "25.50",
+                "strona": 1,
+                "cena_jedn_netto": "745.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "3",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1520.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "3",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "110.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "4",
+                "ilosc": "31.25",
+                "strona": 1,
+                "cena_jedn_netto": "745.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "4",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1520.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "4",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "110.00"
+              },
+              {
+                "jm": "m²",
+                "opis": "Remont płyty balkonowej",
+                "pion": "5",
+                "ilosc": "16.00",
+                "strona": 1,
+                "cena_jedn_netto": "745.00"
+              },
+              {
+                "jm": "szt",
+                "opis": "Wymiana balustrady stalowej ocynkowanej",
+                "pion": "5",
+                "ilosc": "5",
+                "strona": 1,
+                "cena_jedn_netto": "1520.00"
+              },
+              {
+                "jm": "mb",
+                "opis": "Obróbki blacharskie krawędzi płyty",
+                "pion": "5",
+                "ilosc": "15.00",
+                "strona": 1,
+                "cena_jedn_netto": "110.00"
+              }
+            ],
+            "waznosc": "30 dni",
+            "razem_netto": "81948.75",
+            "razem_brutto": "88504.65",
+            "cena_m2_plyty": "745.00",
+            "gwarancja_lat": 7,
+            "termin_realizacji": "7 tygodni od przekazania placu budowy"
+          },
+          "rodzaj": "oferta",
+          "krok_nr": "1.3",
+          "krok_nazwa": "Odbierz i podsumuj oferty – wykonawca",
+          "projekt_kod": "PRJ-LIP-2027-01",
+          "uzasadnienie": "Oferta na remont balkonów Lipowa 14 (piony 3–5) od firmy z listy zapytanych wykonawców, z załącznikiem PDF."
+        }
+      ]
+    },
+    "model": "claude-haiku-5-5",
+    "utworzono": "2026-12-21T16:19:23.358336"
+  },
+  {
+    "klucz": "ogloszenie:57f714b7d38b051ba31010db26753562e44170d3e98b1bc91b25aec33e063a9d",
+    "akcja": "ogloszenie",
+    "wynik": {
+      "temat_email": "Remont balkonów – Jaśminowa 8, piony 1–5",
+      "tresc_email": "Szanowni Państwo,\n\ninformujemy, że w budynku Wspólnoty Mieszkaniowej Jaśminowa 8, 02-777 Warszawa, w pionach 1–5 rozpoczynają się prace remontowe balkonów.\n\nTermin prac: od 07.06.2027 do [do uzupełnienia: data zakończenia prac].\n\nProsimy o opróżnienie balkonu do 06.06.2027 i usunięcie z niego:\n- zabudowy,\n- szklenia,\n- anten,\n- kwiatów,\n- mebli.\n\nAby potwierdzić gotowość balkonu, proszę odpowiedzieć na tę wiadomość albo zadzwonić do administratora Bolka Mazura, tel. +48 501 100 201.\n\nZ poważaniem\n{podpis}",
+      "tekst_klatka": "OGŁOSZENIE\nRemont balkonów – piony 1–5\nBudynek: Jaśminowa 8, 02-777 Warszawa\nTermin prac: od 07.06.2027 do [do uzupełnienia: data zakończenia prac]\nProsimy opróżnić balkony do 06.06.2027.\nUsunąć z balkonów:\n- zabudowy,\n- szklenia,\n- anteny,\n- kwiaty,\n- meble.\nPotwierdzenie gotowości: odpowiedź na e-mail albo telefon do administratora +48 501 100 201.\nAdministrator: {podpis}",
+      "tekst_aplikacja": "Ogłoszenie o remoncie balkonów w pionach 1–5 na Jaśminowej 8 gotowe. Brakuje daty zakończenia prac; sprawdź przed wysyłką."
+    },
+    "model": "claude-haiku-5-5",
+    "utworzono": "2026-12-21T16:20:07.934096"
+  },
+  {
+    "klucz": "podsumowanie_ofert:fa1d5ad62a573720ee4aaea8037b748d0defaf56132e53b37ca514d7866997c1",
+    "akcja": "podsumowanie_ofert",
+    "wynik": {
+      "braki": [],
+      "ryzyka": [
+        "Oferta Fasadex s.c. nie zawiera rusztowań w cenie za m², więc porównanie cen wymaga dodania pozycji ryczałtowej.",
+        "Powierzchnia płyt w pionie 4 w ofercie Fasadex s.c. (32.45 m²) różni się od ewidencji (31.25 m²).",
+        "Fasadex s.c. oferuje najkrótszą gwarancję (3 lata) i najdłuższy termin realizacji (10 tygodni).",
+        "Płyta-Serwis Sp. z o.o. zastrzega możliwość rozpoczęcia robót dopiero od 1 lipca 2027 r.",
+        "Termin ważności ofert Fasadex s.c. i Płyta-Serwis wynosi odpowiednio 45 i 30 dni, a Murex Remonty 30 dni; zarząd powinien uwzględnić ten czas przy podejmowaniu decyzji."
+      ],
+      "podsumowanie": "Wpłynęły trzy oferty: Murex Remonty, Fasadex s.c. i Płyta-Serwis. Najbardziej różnią się ceną za m² płyty (od 615.00 do 745.00 zł netto), terminem realizacji (od 7 do 10 tygodni), gwarancją (od 3 do 7 lat) oraz sposobem rozliczenia rusztowań. Fasadex wycenia rusztowania osobno, ryczałtem, a pozostałe oferty mają je w cenach jednostkowych. Warto zwrócić uwagę na rozbieżność powierzchni w pionie 4 w ofercie Fasadex.",
+      "roznice_zakresu": [
+        "Fasadex s.c. wycenia rusztowania i zabezpieczenie terenu osobno, jako pozycję ryczałtową 2400.00 netto, a Murex Remonty i Płyta-Serwis mają je wliczone w ceny jednostkowe.",
+        "Płyta-Serwis Sp. z o.o. w cenie obejmuje wywóz gruzu i sprzątanie po robotach; takiej informacji nie ma w ofercie Murex Remonty ani Fasadex s.c.",
+        "Oferty różnią się ilościami płyt w pionie 4: Murex Remonty i Płyta-Serwis przyjęły 31.25 m², a Fasadex s.c. 32.45 m²."
+      ],
+      "najtansza_cena_m2": {
+        "firma": "Fasadex s.c.",
+        "cena_m2": "615.00"
+      }
+    },
+    "model": "claude-haiku-5-5",
+    "utworzono": "2026-12-21T16:19:43.634167"
+  },
+  {
+    "klucz": "rozbieznosci:b1968bedee52bb39344dfeef14bda9c3cac5749f317d693207ead6c9897d0fb0",
+    "akcja": "rozbieznosci",
+    "wynik": {
+      "temat": "Rozbieżność powierzchni balkonów – pion 4",
+      "tresc": "Szanowni Państwo,\n\npiszę w sprawie projektu Remont balkonów – WM Lipowa 14, piony 3–5 (kod PRJ-LIP-2027-01) dla Wspólnoty Mieszkaniowej Lipowa 14, dotyczącego oferty firmy Fasadex s.c.\n\nW ofercie wykryto rozbieżność powierzchni balkonów względem ewidencji:\n\n- pion 4: ewidencja 31,25 m², oferta 32,45 m², różnica +1,20 m²\n\nProszę o decyzję, którą powierzchnię przyjąć: z ewidencji (31,25 m²) czy z oferty (32,45 m²). Można też zlecić obmiar przed przyjęciem wartości.\n\nTermin odpowiedzi: [do uzupełnienia: termin odpowiedzi]\n\nZ poważaniem\n{podpis}"
+    },
+    "model": "claude-haiku-5-5",
+    "utworzono": "2026-12-21T16:19:59.867986"
+  },
+  {
+    "klucz": "zapytanie_ofertowe:cb51a7b9aaff27ad49195ced78200cbe3f18a940587230ad7f8b15682913c1ef",
+    "akcja": "zapytanie_ofertowe",
+    "wynik": {
+      "temat": "Zapytanie ofertowe – remont balkonów, Wspólnota Mieszkaniowa Lipowa 14, piony 3–5",
+      "tresc": "Szanowni Państwo,\n\nprzesyłam zapytanie ofertowe dotyczące remontu płyt balkonowych we Wspólnocie Mieszkaniowej Lipowa 14, ul. Lipowa 14, 01-857 Warszawa, w pionach 3–5.\n\nZakres prac:\n- liczba lokali: 15 (piony 3, 4, 5, po 5 lokali w każdym pionie),\n- łączna powierzchnia płyt balkonowych: 72,75 m².\n\nLokale w zakresie:\n- pion 3: lokale nr 15, 17, 19, 21, 23 (25,50 m²),\n- pion 4: lokale nr 16, 18, 20, 22, 24 (31,25 m²),\n- pion 5: lokale nr 27, 29, 31, 33, 35 (16,00 m²).\n\nProszę o wycenę poniższych pozycji. Kolumny cen proszę wypełnić:\n\nLp. | Pozycja | j.m. | Ilość | Cena jedn. netto (zł) | Wartość netto (zł)\n1 | Remont płyty balkonowej – pion 3 | m² | 25,50 | | \n2 | Remont płyty balkonowej – pion 4 | m² | 31,25 | | \n3 | Remont płyty balkonowej – pion 5 | m² | 16,00 | | \n\nRazem netto:\nVAT:\nRazem brutto:\n\nProszę o podanie w ofercie:\n- NIP firmy,\n- termin realizacji,\n- okres gwarancji w latach,\n- termin ważności oferty.\n\nTermin przesłania oferty: 24.05.2027.\n\nProszę o potwierdzenie otrzymania tej wiadomości i odpowiedź na nią.\n\nZ poważaniem\n{podpis}"
+    },
+    "model": "claude-haiku-5-5",
+    "utworzono": "2026-12-21T16:18:31.290734"
+  }
+]

@@ -5,8 +5,9 @@
 Drops and rebuilds the schemas crm, app and audit in one transaction, so a failure leaves the
 previous data in place. Opcje → Resetuj demo will call reset_demo() (Phase 3).
 
-Phase 1 seeds the administrators, the settings and the three users. Later phases add the
-synthetic CRM and the seven demo projects.
+It loads the synthetic CRM (db/crm_data.py) before the audit triggers exist, so the bulk load
+is not logged row by row; then the settings and the three users. The AI cache survives the
+rebuild, and demo/ai_cache.json (if present) refills it on a fresh database.
 """
 
 from __future__ import annotations
@@ -18,15 +19,22 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import json
+
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app import auth, config, db
+from db import crm_data, demo_projects
 
 SQL_DIR = Path(__file__).resolve().parent
 ACTOR = "seed"
 REASON = "Resetuj demo"
-# Order matters: audit.sql attaches its triggers to every table that exists when it runs.
-SCHEMA_FILES = ("schema_crm.sql", "schema_app.sql", "audit.sql", "roles.sql")
+AI_CACHE_FILE = config.ROOT / "demo" / "ai_cache.json"
+# Order matters: the CRM loads before audit.sql, which attaches triggers to every existing table.
+CRM_SCHEMA = "schema_crm.sql"
+APP_SCHEMAS = ("schema_app.sql", "schema_poc.sql")
+LAST_SCHEMAS = ("audit.sql", "roles.sql")
 
 DEMO_CLOCK = date(2027, 5, 17)   # "today" in the demo; Opcje can move it
 INACTIVITY_DAYS = 5              # APP_SPEC 5.6 default
@@ -41,9 +49,9 @@ ADMINISTRATORS = (
 
 # app.uzytkownik (APP_SPEC 3): equal rights; Bolek and Lolek link to their crm.administrator rows.
 USERS = (
-    ("admin", "Admin", None),
-    ("bolek", "Bolek", 1),
-    ("lolek", "Lolek", 2),
+    ("admin", "Administrator Systemu", None),
+    ("bolek", "Bolek Mazur", 1),
+    ("lolek", "Lolek Kowal", 2),
 )
 
 Log = Callable[[str], None]
@@ -51,6 +59,37 @@ Log = Callable[[str], None]
 
 class SeedError(RuntimeError):
     """The seed cannot run; the message says how to fix it."""
+
+
+def _sql(conn: psycopg.Connection[Any], name: str) -> None:
+    conn.execute((SQL_DIR / name).read_text(encoding="utf-8"))  # no parameters: % stays literal
+
+
+def _save_ai_cache(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
+    if conn.execute("SELECT to_regclass('app.ai_cache') AS t").fetchone()["t"] is None:
+        return []
+    return conn.execute("SELECT klucz, akcja, wynik, model, utworzono FROM app.ai_cache").fetchall()
+
+
+def _restore_ai_cache(conn: psycopg.Connection[Any], saved: list[dict[str, Any]]) -> None:
+    rows = list(saved)
+    if AI_CACHE_FILE.is_file():
+        rows += json.loads(AI_CACHE_FILE.read_text(encoding="utf-8"))
+    for r in rows:
+        conn.execute(
+            "INSERT INTO app.ai_cache (klucz, akcja, wynik, model, utworzono) VALUES (%s, %s, %s, %s, %s) "
+            "ON CONFLICT (klucz) DO NOTHING",
+            (r["klucz"], r["akcja"], Jsonb(r["wynik"]), r["model"], r["utworzono"]),
+        )
+
+
+def _crm(conn: psycopg.Connection[Any]) -> None:
+    rows = crm_data.build_crm(config.plus_address)
+    with conn.cursor() as cur:
+        for table in crm_data.INSERT_ORDER:
+            with cur.copy(f"COPY crm.{table} ({crm_data.COLUMNS[table]}) FROM STDIN") as copy:
+                for r in rows[table]:
+                    copy.write_row(r)
 
 
 def _build_schemas(conn: psycopg.Connection[Any]) -> None:
@@ -63,8 +102,11 @@ def _build_schemas(conn: psycopg.Connection[Any]) -> None:
         "CREATE SCHEMA audit",
     ):
         conn.execute(stmt)
-    for name in SCHEMA_FILES:
-        conn.execute((SQL_DIR / name).read_text(encoding="utf-8"))  # no parameters: % stays literal
+    _sql(conn, CRM_SCHEMA)
+    _administrators(conn)
+    _crm(conn)
+    for name in APP_SCHEMAS + LAST_SCHEMAS:
+        _sql(conn, name)
 
 
 def _settings(conn: psycopg.Connection[Any]) -> None:
@@ -98,20 +140,28 @@ def reset_demo(log: Log = lambda _msg: None) -> dict[str, int]:
     if not config.database_url():
         raise SeedError("Brak DATABASE_URL: uzupełnij plik .env albo zmienne w Render.")
     with db.tx(ACTOR, REASON) as conn:
-        log("Schematy crm, app, audit: buduję od nowa…")
+        cache = _save_ai_cache(conn)
+        log("Schematy crm, app, audit i dane CRM: buduję od nowa…")
         _build_schemas(conn)
-        log("Administratorzy, ustawienia, użytkownicy…")
-        _administrators(conn)
+        log("Ustawienia, użytkownicy, pamięć AI…")
         _settings(conn)
         _users(conn)
+        _restore_ai_cache(conn, cache)
         counts: dict[str, int] = {}
         for label, table in (
             ("administratorzy", "crm.administrator"),
+            ("wspolnoty", "crm.wspolnota"),
+            ("lokale", "crm.lokal"),
+            ("wlasciciele", "crm.wlasciciel"),
+            ("kontrahenci", "crm.kontrahent"),
             ("uzytkownicy", "app.uzytkownik"),
             ("ustawienia", "app.ustawienia"),
+            ("pamiec_ai", "app.ai_cache"),
             ("audyt", "audit.zmiana"),
         ):
             counts[label] = conn.execute(f"SELECT count(*) AS n FROM {table}").fetchone()["n"]
+    # The demo projects use the app's own services, which open their own transactions.
+    counts.update(demo_projects.seed(log))
     return counts
 
 

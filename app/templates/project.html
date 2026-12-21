@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}{{ projekt.nazwa }} · Star Holdings{% endblock %}
+{% block content %}
+<header class="projekt-naglowek">
+  <div>
+    <h1>{{ projekt.nazwa }}</h1>
+    <div class="szary">{{ projekt.wspolnota }} · {{ projekt.kod }}</div>
+  </div>
+  <div class="projekt-akcje">
+    <span class="chip {{ COLUMN_STATUS[kolumna.name] }}">{{ kolumna.name }}</span>
+    <span title="kroki zakończone lub pominięte">{{ zrobione }}/{{ razem }}</span>
+    <form method="post" action="/projekty/{{ projekt.id }}/wlasciciel">
+      <label class="inline">Właściciel
+        <select name="wlasciciel_id" onchange="this.form.requestSubmit()">
+          {% for u in uzytkownicy %}<option value="{{ u.id }}"{% if u.id == projekt.wlasciciel_id %} selected{% endif %}>{{ u.imie_nazwisko }}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+    {% if projekt.zablokowany %}
+    <form method="post" action="/projekty/{{ projekt.id }}/odblokuj"><button class="drugorzedny">Odblokuj</button></form>
+    {% else %}
+    <details class="rozwin">
+      <summary class="przycisk drugorzedny">Zablokuj</summary>
+      <form method="post" action="/projekty/{{ projekt.id }}/zablokuj" class="card">
+        <label>Powód <input name="powod" required></label>
+        <button>Zablokuj projekt</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</header>
+
+{% if kolumna.note and kolumna.name == 'Zablokowane' %}<p class="blokada">{{ kolumna.note }}</p>{% endif %}
+
+{% if pytanie %}
+<form class="card pytanie" method="post" action="/projekty/{{ projekt.id }}/wlasciciel">
+  <input type="hidden" name="wlasciciel_id" value="{{ pytanie.id }}">
+  <p>Nowy właściciel: {{ pytanie.imie }}. {{ pytanie.tekst }}</p>
+  <div><button name="decyzja" value="tak">Tak</button> <button name="decyzja" value="nie" class="drugorzedny">Nie</button></div>
+</form>
+{% endif %}
+
+<div class="projekt">
+  <nav class="etapy">
+    {% for e in etapy %}
+    <div class="etap{% if e.nr == etap.nr %} otwarty{% endif %}">
+      <a class="etap-wiersz" href="/projekty/{{ projekt.id }}?etap={{ e.nr }}{% if edycja %}&edycja=1{% endif %}">
+        <span class="nr">{{ e.nr }}</span>
+        <span class="nazwa">{{ e.nazwa }}</span>
+        <span class="pill {{ 'zablokowany' if e.po_terminie else e.status }}">{{ 'Po terminie' if e.po_terminie else STATUS_LABEL[e.status] }}</span>
+        <span class="licznik">{{ e.zrobione }}/{{ e.razem }}</span>
+      </a>
+      {% if e.nr == etap.nr %}
+      <ul class="kroki">
+        {% for s in e.kroki %}
+        <li{% if krok and s.id == krok.id %} class="wybrany"{% endif %}>
+          <a href="/projekty/{{ projekt.id }}?krok={{ s.id }}{% if edycja %}&edycja=1{% endif %}">
+            <span class="nr">{{ s.numer }}</span>
+            <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}
+              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}</span>
+            </span>
+            <span class="pill {{ 'zablokowany' if s.po_terminie else s.status }}">{{ 'Po terminie' if s.po_terminie else STATUS_LABEL[s.status] }}</span>
+          </a>
+          {% if edycja %}
+          <div class="edycja">
+            {% if s.mozna_usunac %}
+            <form method="post" action="/kroki/{{ s.id }}/usun"><input type="hidden" name="edycja" value="1"><button class="mini">Usuń</button></form>
+            {% endif %}
+            <form method="post" action="/kroki/{{ s.id }}/opcjonalny"><input type="hidden" name="edycja" value="1"><button class="mini">{{ 'Oznacz jako wymagany' if s.opcjonalny else 'Oznacz jako opcjonalny' }}</button></form>
+          </div>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="edytuj" href="/projekty/{{ projekt.id }}?etap={{ e.nr }}{% if krok %}&krok={{ krok.id }}{% endif %}{% if not edycja %}&edycja=1{% endif %}">{{ 'Zakończ edycję' if edycja else 'Edytuj kroki' }}</a>
+      {% if edycja %}
+      <form method="post" action="/projekty/{{ projekt.id }}/kroki" class="card dodaj-krok">
+        <input type="hidden" name="etap_nr" value="{{ e.nr }}">
+        <label>Po kroku
+          <select name="po_kroku">
+            <option value="">na końcu etapu</option>
+            {% for s in e.kroki %}<option value="{{ s.id }}">{{ s.numer }} {{ s.nazwa }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>Nazwa <input name="nazwa" required></label>
+        <label>Rodzaj kroku
+          <select name="rodzaj">{% for value, label in rodzaje %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label>Opis <input name="opis"></label>
+        <label>Wskazówki <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
+        <label>Tor <input name="tor" list="tory"></label>
+        <datalist id="tory">{% for t in tory %}<option value="{{ t }}">{% endfor %}</datalist>
+        <label class="opcja"><input type="checkbox" name="opcjonalny" value="1"> Opcjonalny</label>
+        <div><button>Dodaj krok</button></div>
+      </form>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </nav>
+
+  <section class="panel">
+    {% if krok %}
+    <div class="panel-naglowek">
+      <h2>{{ krok.numer }} {{ krok.nazwa }}</h2>
+      <span class="chip {{ krok.status }}">{{ STATUS_LABEL[krok.status] }}</span>
+    </div>
+    <div class="panel-pola">
+      <form method="post" action="/kroki/{{ krok.id }}/wlasciciel">
+        <label>Właściciel
+          <select name="wlasciciel_id" onchange="this.form.requestSubmit()">
+            {% for u in uzytkownicy %}<option value="{{ u.id }}"{% if u.id == krok.wlasciciel_id %} selected{% endif %}>{{ u.imie_nazwisko }}</option>{% endfor %}
+          </select>
+        </label>
+      </form>
+      <form method="post" action="/kroki/{{ krok.id }}/termin">
+        <label>Termin <input type="date" name="termin" value="{{ krok.termin.isoformat() if krok.termin else '' }}" onchange="this.form.requestSubmit()"></label>
+      </form>
+      {% if krok.tor %}<div><span class="etykieta">Tor</span>{{ krok.tor }}</div>{% endif %}
+      {% if krok.kto %}<div><span class="etykieta">Wykonuje</span>{{ krok.kto }}</div>{% endif %}
+      {% if krok.opcjonalny %}<div class="szary">Opcjonalny</div>{% endif %}
+    </div>
+    {% if krok.opis or krok.wskazowki %}
+    <div class="opis-kroku">
+      {% if krok.opis %}<div><span class="etykieta">Cel kroku</span><p class="opis">{{ krok.opis }}</p></div>{% endif %}
+      {% if krok.wskazowki %}<div><span class="etykieta">Jak to zrobić</span><ul class="wskazowki">{% for w in krok.wskazowki %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if panel %}<div class="panel-typu" id="panel-typu">{% include panel.template %}</div>{% endif %}
+
+    <div class="akcje">
+      {% if krok.status == 'nie_rozpoczety' %}
+      <form method="post" action="/kroki/{{ krok.id }}/rozpocznij"><button class="drugorzedny">Rozpocznij</button></form>
+      {% endif %}
+      {% if szczegoly.mozna_zakonczyc %}
+      <details class="rozwin">
+        <summary class="przycisk">Zakończ</summary>
+        <form method="post" action="/kroki/{{ krok.id }}/zakoncz" class="card">
+          <label>Komentarz <textarea name="komentarz" rows="2"></textarea></label>
+          <button>Zakończ krok</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if szczegoly.mozna_pominac %}
+      <details class="rozwin">
+        <summary class="przycisk drugorzedny">Pomiń</summary>
+        <form method="post" action="/kroki/{{ krok.id }}/pomin" class="card">
+          <label>Powód <textarea name="powod" rows="2" required></textarea></label>
+          <button>Pomiń krok</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if szczegoly.mozna_cofnac %}
+      <form method="post" action="/kroki/{{ krok.id }}/cofnij"><button class="drugorzedny">Cofnij</button></form>
+      {% endif %}
+    </div>
+
+    <div class="panel-dolny">
+    <section>
+      <h3>Pliki</h3>
+      <ul class="lista">
+        {% for f in szczegoly.pliki %}
+        <li><a href="/pliki/{{ f.id }}" hx-boost="false">{{ f.nazwa }}</a><span class="szary">{{ f.rozmiar|kb }} · {{ autorzy.get(f.dodal, f.dodal) }} · {{ f.dodano|czas }}</span></li>
+        {% else %}<li class="szary">Brak plików.</li>{% endfor %}
+      </ul>
+      <form method="post" action="/kroki/{{ krok.id }}/plik" enctype="multipart/form-data" class="wiersz">
+        <input type="file" name="plik" required><button class="drugorzedny">Dodaj plik</button>
+      </form>
+    </section>
+
+    <section>
+      <h3>Komentarze</h3>
+      <form method="post" action="/kroki/{{ krok.id }}/komentarz" class="wiersz">
+        <textarea name="tresc" rows="2" required></textarea><button class="drugorzedny">Dodaj</button>
+      </form>
+      <ul class="lista">
+        {% for c in szczegoly.komentarze %}
+        <li><div>{{ c.tresc }}</div><span class="szary">{{ autorzy.get(c.autor, c.autor) }} · {{ c.utworzono|czas }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section>
+      <h3>Historia</h3>
+      <ul class="lista">
+        {% for e in historia %}
+        <li><span>{{ e.opis }}</span><span class="szary">{{ e.kto }} · {{ e.czas|czas }} · {{ 'AI' if (e.dane or {}).get('zrodlo') == 'ai' else 'człowiek' }}</span></li>
+        {% else %}<li class="szary">Brak zdarzeń.</li>{% endfor %}
+      </ul>
+    </section>
+    </div>
+    {% else %}
+    <p class="szary">Ten etap nie ma kroków.{% if not edycja %} Dodaj je przez „Edytuj kroki”.{% endif %}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{% if karta %}{{ karta.tytul }} · {% endif %}Dane · Star Holdings{% endblock %}
+{% block content %}
+<h1>Dane</h1>
+{% if przeglad %}
+<div class="kpi-wiersz" id="przeglad">
+  <div class="kpi glowny"><strong>{{ przeglad.lokale }}</strong><span>Lokale w zarządzie</span></div>
+  <div class="kpi"><strong>{{ przeglad.wspolnoty }}</strong><span>Wspólnoty</span></div>
+  <div class="kpi"><strong>{{ przeglad.budynki }}</strong><span>Budynki</span></div>
+  <div class="kpi"><strong>{{ przeglad.powierzchnia_lokali }} m²</strong><span>Powierzchnia lokali</span></div>
+  <div class="kpi"><strong>{{ przeglad.powierzchnia_balkonow }} m²</strong><span>Powierzchnia balkonów</span></div>
+  <div class="kpi"><strong>{{ przeglad.bez_emaila }}</strong><span>Właściciele bez e-maila</span></div>
+</div>
+{% endif %}
+<form method="get" action="/dane" class="wiersz" role="search">
+  <input type="search" name="q" value="{{ q }}" aria-label="Szukaj" size="40" minlength="2" autocomplete="off"
+         hx-get="/dane/wyniki" hx-trigger="input changed delay:250ms, search" hx-target="#wyniki"{% if not karta %} autofocus{% endif %}>
+  <button>Szukaj</button>
+</form>
+
+<div id="wyniki">
+{% if karta %}
+<div class="formularz">
+  {% if q %}<a class="szary" href="/dane?q={{ q|urlencode }}">Wróć do wyników</a>{% endif %}
+  <section class="card" id="karta">
+    <h2>{{ karta.tytul }}</h2>
+    <table class="tabela">
+      <tbody>
+        {% for label, value in karta.pola %}
+        <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="akcje">
+    {% if tel %}<a class="przycisk" href="tel:{{ tel }}" hx-boost="false">Zadzwoń</a>{% endif %}
+    {% if karta.email %}
+    <details class="rozwin">
+      <summary class="przycisk drugorzedny">Napisz e-mail</summary>
+      <form method="post" action="{{ karta.url }}/email" class="card">
+        <input type="hidden" name="q" value="{{ q }}">
+        <div><span class="etykieta">Do</span>{{ karta.email }}</div>
+        <label>Temat <input name="temat" required></label>
+        <label>Treść <textarea name="tresc" rows="6" required></textarea></label>
+        <div><button>Wyślij</button></div>
+      </form>
+    </details>
+    {% endif %}
+    <button type="button" class="drugorzedny" data-tekst="{{ kopiuj }}" onclick="kopiujDane(this)">Kopiuj</button>
+  </div>
+</div>
+<script>
+function kopiujDane(b) {
+  var t = b.dataset.tekst, done = function () { b.textContent = "Skopiowano"; };
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).then(done); return; }
+  var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select();
+  document.execCommand("copy"); a.remove(); done();
+}
+</script>
+{% else %}
+{% include "_dane_wyniki.html" %}
+{% endif %}
+</div>
+{% endblock %}

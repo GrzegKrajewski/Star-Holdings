@@ -1,31 +1,23 @@
-"""Remonty: routes (APP_SPEC 5). Phase 1: login, the top bar and five empty tabs."""
+"""Remonty: the app, login and the tabs (APP_SPEC 5). Project routes live in app/routes_projects.py."""
 
 from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Form, Request
+from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, db
+from app import auth, config, db, mcp_server, panels, routes_pages, routes_projects
+from app.web import TABS, LoginRequired, page
 
 log = logging.getLogger("remonty")
 APP_DIR = config.ROOT / "app"
-templates = Jinja2Templates(directory=APP_DIR / "templates")
-
-TABS = (
-    ("start", "Start", "/"),
-    ("projekty", "Projekty", "/projekty"),
-    ("dane", "Dane", "/dane"),
-    ("instrukcja", "Instrukcja", "/instrukcja"),
-    ("opcje", "Opcje", "/opcje"),
-)
+__all__ = ["TABS", "app"]
 
 
 @asynccontextmanager
@@ -35,7 +27,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             db.pool()
         except Exception:  # the app still serves /health and the login page
             log.exception("The database pool could not be opened")
-    yield
+    async with mcp_server.running():  # the MCP session manager at /mcp
+        yield
     db.close()
 
 
@@ -49,20 +42,11 @@ app.add_middleware(
     https_only=config.on_render(),
 )
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
-
-
-class LoginRequired(Exception):
-    """Raised by require_user when nobody is logged in."""
-
-
-def require_user(request: Request) -> auth.User:
-    user = auth.current_user(request)
-    if user is None:
-        raise LoginRequired
-    return user
-
-
-CurrentUser = Annotated[auth.User, Depends(require_user)]
+app.add_route(mcp_server.PATH, mcp_server.endpoint, include_in_schema=False)  # MCP, every method, bearer token
+app.include_router(routes_projects.router)
+app.include_router(routes_pages.router)
+for _router in panels.load():
+    app.include_router(_router)
 
 
 @app.exception_handler(LoginRequired)
@@ -70,10 +54,6 @@ async def to_login(request: Request, _exc: LoginRequired) -> Response:
     if request.headers.get("HX-Request"):
         return Response(status_code=204, headers={"HX-Redirect": "/login"})
     return RedirectResponse("/login", status_code=303)
-
-
-def page(request: Request, template: str, user: auth.User | None, active: str = "", **ctx: Any) -> HTMLResponse:
-    return templates.TemplateResponse(request, template, {"user": user, "tabs": TABS, "active": active, **ctx})
 
 
 @app.get("/health")
@@ -113,28 +93,3 @@ def login(
 def logout(request: Request) -> RedirectResponse:
     auth.log_out(request)
     return RedirectResponse("/login", status_code=303)
-
-
-@app.get("/", response_class=HTMLResponse)
-def start(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "start", tytul="Start")
-
-
-@app.get("/projekty", response_class=HTMLResponse)
-def projekty(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "projekty", tytul="Projekty")
-
-
-@app.get("/dane", response_class=HTMLResponse)
-def dane(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "dane", tytul="Dane")
-
-
-@app.get("/instrukcja", response_class=HTMLResponse)
-def instrukcja(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "instrukcja", tytul="Instrukcja")
-
-
-@app.get("/opcje", response_class=HTMLResponse)
-def opcje(request: Request, user: CurrentUser) -> HTMLResponse:
-    return page(request, "tab.html", user, "opcje", tytul="Opcje")

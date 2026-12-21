@@ -26,8 +26,9 @@ def test_health_answers_without_a_database(client: TestClient, monkeypatch: pyte
 def test_login_page_is_in_polish(client: TestClient) -> None:
     r = client.get("/login")
     assert r.status_code == 200
-    for text in ("Login", "Hasło", "Zaloguj", "Dane syntetyczne", 'lang="pl"'):
+    for text in ("Login", "Hasło", "Zaloguj", "Star Holdings", 'lang="pl"'):
         assert text in r.text
+    assert "Dane syntetyczne" not in r.text   # removed from the UI at the user's request
     assert 'class="bar"' not in r.text  # no top bar before login
 
 
@@ -64,10 +65,10 @@ def test_top_bar_after_login(client: TestClient, monkeypatch: pytest.MonkeyPatch
     r = client.post("/login", data={"login": "bolek", "haslo": "123"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
 
-    page = client.get("/projekty").text
-    for label in ("Start", "Projekty", "Dane", "Instrukcja", "Opcje", "Bolek", "Wyloguj", "Remonty"):
+    page = client.get("/dane").text
+    for label in ("Start", "Projekty", "Dane", "Instrukcja", "Opcje", "Bolek", "Wyloguj", "Star Holdings", "Demo"):
         assert label in page
-    assert '<a href="/projekty" class="active" aria-current="page">Projekty</a>' in page
+    assert '<a href="/dane" class="active" aria-current="page">Dane</a>' in page
     assert page.count('aria-current="page"') == 1
 
     client.get("/wyloguj")

@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+    <WariantFormularza>3</WariantFormularza>
+    <DataWytworzeniaFa>2027-04-30T10:00:00Z</DataWytworzeniaFa>
+    <SystemInfo>Remonty POC – dane syntetyczne</SystemInfo>
+  </Naglowek>
+  <Podmiot1>
+    <DaneIdentyfikacyjne>
+      <NIP>3992959663</NIP>
+      <Nazwa>BetonTech Sp. z o.o.</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Kolejowa 40</AdresL1>
+      <AdresL2>01-217 Warszawa</AdresL2>
+    </Adres>
+  </Podmiot1>
+  <Podmiot2>
+    <DaneIdentyfikacyjne>
+      <NIP>9386379401</NIP>
+      <Nazwa>Wspólnota Mieszkaniowa Grabowa 27</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Grabowa 27</AdresL1>
+      <AdresL2>04-178 Warszawa</AdresL2>
+    </Adres>
+    <JST>2</JST>
+    <GV>2</GV>
+  </Podmiot2>
+  <Fa>
+    <KodWaluty>PLN</KodWaluty>
+    <P_1>2027-04-30</P_1>
+    <P_1M>Warszawa</P_1M>
+    <P_2>FV/2027/04/0187</P_2>
+    <P_6>2027-04-28</P_6>
+    <P_13_2>40722.50</P_13_2>
+    <P_14_2>3257.80</P_14_2>
+    <P_15>43980.30</P_15>
+    <Adnotacje>
+      <P_16>2</P_16>
+      <P_17>2</P_17>
+      <P_18>2</P_18>
+      <P_18A>1</P_18A>
+      <Zwolnienie>
+        <P_19N>1</P_19N>
+      </Zwolnienie>
+      <NoweSrodkiTransportu>
+        <P_22N>1</P_22N>
+      </NoweSrodkiTransportu>
+      <P_23>2</P_23>
+      <PMarzy>
+        <P_PMarzyN>1</P_PMarzyN>
+      </PMarzy>
+    </Adnotacje>
+    <RodzajFaktury>VAT</RodzajFaktury>
+    <FaWiersz>
+      <NrWierszaFa>1</NrWierszaFa>
+      <P_7>Remont płyty balkonowej – pion 1, ul. Grabowa 27</P_7>
+      <P_8A>m²</P_8A>
+      <P_8B>26.95</P_8B>
+      <P_9A>650.00</P_9A>
+      <P_11>17517.50</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>2</NrWierszaFa>
+      <P_7>Remont płyty balkonowej – pion 2, ul. Grabowa 27</P_7>
+      <P_8A>m²</P_8A>
+      <P_8B>35.70</P_8B>
+      <P_9A>650.00</P_9A>
+      <P_11>23205.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <Platnosc>
+      <TerminPlatnosci>
+        <Termin>2027-05-14</Termin>
+      </TerminPlatnosci>
+      <FormaPlatnosci>6</FormaPlatnosci>
+      <RachunekBankowy>
+        <NrRB>87368269116331942268653694</NrRB>
+      </RachunekBankowy>
+    </Platnosc>
+  </Fa>
+  <Stopka>
+    <Informacje>
+      <StopkaFaktury>Dane syntetyczne – faktura wygenerowana na potrzeby demonstracji.</StopkaFaktury>
+    </Informacje>
+  </Stopka>
+</Faktura>
