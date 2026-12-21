@@ -1,0 +1,4 @@
+# Tests only. Not installed on Render.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0

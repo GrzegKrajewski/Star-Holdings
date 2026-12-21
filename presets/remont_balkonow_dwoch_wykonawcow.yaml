@@ -1,0 +1,271 @@
+# Preset: Remont balkonów – dwóch wykonawców
+# L1 = etapy (the six stages of the to-be map), L2 = kroki.
+# tor: steps on different tracks run in parallel. opcjonalny: can be skipped with a reason.
+# mapa: the step of the to-be process map this step belongs to. Dane syntetyczne.
+id: remont_balkonow_dwoch_wykonawcow
+nazwa: Remont balkonów – dwóch wykonawców
+opis: Dwóch wykonawców równolegle (np. płyty i balustrady), bez inspektora.
+parametry:
+  udzial_wlascicieli_proc: 50
+  powiadomienie_tygodnie_przed: 2-4
+  przypomnienie_dni_przed: 7
+etapy:
+- nr: 1
+  nazwa: Zatwierdzenie i wybór stron
+  kroki:
+  - nr: '1.1'
+    nazwa: Zatwierdź remont i otwórz projekt
+    typ: decyzja
+    kto: zarząd
+    opis: Zarząd zgodził się na remont z planu gospodarczego.
+    wskazowki:
+    - Dołącz e-mail lub uchwałę z decyzją zarządu.
+    - Uzupełnij numer uchwały i udział właścicieli w kosztach.
+    - Gotowe, gdy decyzja jest dołączona.
+    mapa: '1.1'
+  - nr: '1.2'
+    nazwa: Wyślij zapytania ofertowe – wykonawca A
+    typ: zapytanie
+    tor: Wykonawca A
+    akcja_ai: zapytanie_ofertowe
+    opis: Zapytanie do kilku firm z zakresem robót i tabelą cen do wypełnienia.
+    wskazowki:
+    - Wybierz firmy z rejestru.
+    - AI przygotuje treść z zakresu projektu – sprawdź i wyślij.
+    - Gotowe, gdy zapytania wyszły.
+    mapa: '1.2'
+  - nr: '1.3'
+    nazwa: Odbierz i podsumuj oferty – wykonawca A
+    typ: oferty
+    tor: Wykonawca A
+    akcja_ai: podsumowanie_ofert
+    opis: Oferty przychodzą e-mailem; AI je czyta i porównuje.
+    wskazowki:
+    - Kliknij „Sprawdź skrzynkę” i przypisz oferty do projektu.
+    - Sprawdź podsumowanie i prześlij je zarządowi.
+    - 'Pułapka: oferta bez ceny za m² – dopytaj firmę.'
+    mapa: '1.2'
+  - nr: '1.4'
+    nazwa: Zarząd wybiera – wykonawca A
+    typ: decyzja
+    tor: Wykonawca A
+    kto: zarząd
+    opis: Decyzja zarządu na podstawie podsumowania ofert.
+    wskazowki:
+    - Zaznacz wybraną ofertę.
+    - Dołącz e-mail z decyzją zarządu.
+    mapa: '1.3'
+  - nr: '1.5'
+    nazwa: Wyślij zapytania ofertowe – wykonawca B
+    typ: zapytanie
+    tor: Wykonawca B
+    akcja_ai: zapytanie_ofertowe
+    opis: Zapytanie do kilku firm z zakresem robót i tabelą cen do wypełnienia.
+    wskazowki:
+    - Wybierz firmy z rejestru.
+    - AI przygotuje treść z zakresu projektu – sprawdź i wyślij.
+    - Gotowe, gdy zapytania wyszły.
+    mapa: '1.2'
+  - nr: '1.6'
+    nazwa: Odbierz i podsumuj oferty – wykonawca B
+    typ: oferty
+    tor: Wykonawca B
+    akcja_ai: podsumowanie_ofert
+    opis: Oferty przychodzą e-mailem; AI je czyta i porównuje.
+    wskazowki:
+    - Kliknij „Sprawdź skrzynkę” i przypisz oferty do projektu.
+    - Sprawdź podsumowanie i prześlij je zarządowi.
+    - 'Pułapka: oferta bez ceny za m² – dopytaj firmę.'
+    mapa: '1.2'
+  - nr: '1.7'
+    nazwa: Zarząd wybiera – wykonawca B
+    typ: decyzja
+    tor: Wykonawca B
+    kto: zarząd
+    opis: Decyzja zarządu na podstawie podsumowania ofert.
+    wskazowki:
+    - Zaznacz wybraną ofertę.
+    - Dołącz e-mail z decyzją zarządu.
+    mapa: '1.3'
+- nr: 2
+  nazwa: Przygotowanie umów
+  kroki:
+  - nr: '2.1'
+    nazwa: Zakres i koszt z rejestru
+    typ: zakres
+    opis: Lokale i metraże balkonów z rejestru, ceny z wybranej oferty; koszt liczy system.
+    wskazowki:
+    - Wybierz piony objęte remontem.
+    - Sprawdź rozbieżności między ofertą a rejestrem.
+    - Gotowe, gdy potwierdzisz zakres i koszt.
+    mapa: '2.1'
+  - nr: '2.2'
+    nazwa: Uzgodnij rozbieżności z zarządem
+    typ: zakres
+    akcja_ai: rozbieznosci
+    opcjonalny: true
+    opis: Tylko gdy metraże z oferty różnią się od rejestru.
+    wskazowki:
+    - AI przygotuje e-mail z tabelą różnic.
+    - Wpisz ustalone metraże – zostaną zablokowane.
+    mapa: '2.2'
+  - nr: '2.3'
+    nazwa: Przygotuj umowę – wykonawca A
+    typ: umowa
+    tor: Wykonawca A
+    akcja_ai: pismo_umowa
+    opis: Załącznik nr 1 (lokale, m², ceny) generuje system; treść umowy pochodzi ze wzoru.
+    wskazowki:
+    - Pobierz załącznik lub warunki w PDF.
+    - AI przygotuje pismo przewodnie do zarządu.
+    mapa: '2.3'
+  - nr: '2.4'
+    nazwa: Przygotuj umowę – wykonawca B
+    typ: umowa
+    tor: Wykonawca B
+    akcja_ai: pismo_umowa
+    opis: Załącznik nr 1 (lokale, m², ceny) generuje system; treść umowy pochodzi ze wzoru.
+    wskazowki:
+    - Pobierz załącznik lub warunki w PDF.
+    - AI przygotuje pismo przewodnie do zarządu.
+    mapa: '2.3'
+  - nr: '2.5'
+    nazwa: Uzgodnij projekty umów z zarządem
+    typ: zadanie
+    opis: Uwagi zarządu i kolejne wersje umów.
+    wskazowki:
+    - Dołączaj każdą wersję.
+    - Gotowe, gdy zarząd akceptuje treść.
+    mapa: '2.4'
+- nr: 3
+  nazwa: Podpisanie umów
+  kroki:
+  - nr: '3.1'
+    nazwa: Podpisy i skan umowy – wykonawca A
+    typ: zadanie
+    tor: Wykonawca A
+    opis: Dwóch członków zarządu i druga strona podpisują na papierze.
+    wskazowki:
+    - Wydrukuj trzy egzemplarze.
+    - Dołącz skan podpisanej umowy – to zamyka krok.
+    mapa: '3.1'
+  - nr: '3.2'
+    nazwa: Podpisy i skan umowy – wykonawca B
+    typ: zadanie
+    tor: Wykonawca B
+    opis: Dwóch członków zarządu i druga strona podpisują na papierze.
+    wskazowki:
+    - Wydrukuj trzy egzemplarze.
+    - Dołącz skan podpisanej umowy – to zamyka krok.
+    mapa: '3.1'
+- nr: 4
+  nazwa: Przygotowanie i otwarcie robót
+  kroki:
+  - nr: '4.1'
+    nazwa: Zawiadom mieszkańców
+    typ: komunikat
+    akcja_ai: ogloszenie
+    opis: '2–4 tygodnie przed startem: e-mail, wydruk na klatkę, tekst do aplikacji.'
+    wskazowki:
+    - Data startu musi być ustalona.
+    - AI przygotuje treść – sprawdź daty i piony.
+    - 'Pułapka: zabudowy, szklenia, anteny – wymień je w ogłoszeniu.'
+    mapa: '4.1'
+  - nr: '4.2'
+    nazwa: Gotowość balkonów
+    typ: gotowosc
+    kto: mieszkańcy
+    opis: Mieszkańcy mogą potwierdzić gotowość; brak odpowiedzi nie oznacza blokady.
+    wskazowki:
+    - Zapisuj odpowiedzi z każdego kanału przy lokalu.
+    - 'Statusy: gotowy, przeszkoda, odmowa.'
+    mapa: '4.2'
+  - nr: '4.3'
+    nazwa: Przypomnienie (T-7)
+    typ: komunikat
+    akcja_ai: przypomnienie
+    opcjonalny: true
+    opis: Tydzień przed startem, do lokali bez odpowiedzi.
+    wskazowki:
+    - AI przygotuje przypomnienie – sprawdź i wyślij.
+    mapa: '4.1'
+  - nr: '4.4'
+    nazwa: Usuń przeszkody
+    typ: gotowosc
+    opcjonalny: true
+    opis: Kontakt z właścicielami lokali z przeszkodą lub odmową.
+    wskazowki:
+    - Telefon znajdziesz w zakładce Dane.
+    - 'Odmowa: wezwanie i kancelaria – prowadź jako komentarze z plikami.'
+    mapa: '4.3'
+  - nr: '4.5'
+    nazwa: Protokół otwarcia robót
+    typ: zadanie
+    opis: Administrator i wykonawcy podpisują protokół na miejscu.
+    wskazowki:
+    - Dołącz skan protokołu – to zamyka krok.
+    mapa: '4.4'
+- nr: 5
+  nazwa: Realizacja i odbiór
+  kroki:
+  - nr: '5.1'
+    nazwa: Roboty
+    typ: zadanie
+    kto: wykonawca
+    opis: Wykonawca prowadzi roboty pion po pionie.
+    wskazowki:
+    - Przeszkodę zgłoszoną przez wykonawcę zapisz przy lokalu.
+    mapa: '5.1'
+  - nr: '5.2'
+    nazwa: Odbiór robót – m² przyjęte
+    typ: odbior
+    opis: Protokół odbioru per pion; wpisz przyjęte m² per lokal.
+    wskazowki:
+    - Pola mają metraż z umowy – zmień tylko różnice.
+    - Dołącz skany protokołów.
+    mapa: '5.2'
+- nr: 6
+  nazwa: Rozliczenie
+  kroki:
+  - nr: '6.1'
+    nazwa: Wczytaj fakturę
+    typ: faktura
+    akcja_ai: notatka_faktura
+    opis: Plik XML z KSeF; system porówna fakturę z umową.
+    wskazowki:
+    - Oznacz, czy fakturę dzielą właściciele.
+    - AI przygotuje informację dla zarządu.
+    mapa: '6.1'
+  - nr: '6.2'
+    nazwa: Oblicz rozdzielnik
+    typ: rozdzielnik
+    opcjonalny: true
+    opis: Udział właścicieli w wartości płyt per lokal, wg m² przyjętych; liczy system w groszach.
+    wskazowki:
+    - Tylko gdy uchwała przewiduje udział właścicieli.
+    - Sprawdź wyjątki przed przekazaniem.
+    mapa: '6.2'
+  - nr: '6.3'
+    nazwa: Zatwierdź rozdzielnik (cztery oczy)
+    typ: rozdzielnik
+    opcjonalny: true
+    opis: Zatwierdza inny administrator niż ten, kto liczył.
+    wskazowki:
+    - 'Sprawdź tylko wyjątki: faktura ≠ umowa, m² przyjęte ≠ m² z umowy.'
+    mapa: '6.3'
+  - nr: '6.4'
+    nazwa: Przekaż do księgowości
+    typ: rozdzielnik
+    opcjonalny: true
+    opis: Plik XLSX po zatwierdzeniu.
+    wskazowki:
+    - Pobierz plik i przekaż księgowości.
+    mapa: '6.4'
+  - nr: '6.5'
+    nazwa: Zapłata faktur
+    typ: zadanie
+    kto: księgowość
+    opis: Księgowość płaci faktury.
+    wskazowki:
+    - Odhacz po zapłacie.
+    mapa: '6.5'
