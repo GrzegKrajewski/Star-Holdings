@@ -39,7 +39,12 @@ def kb(size: int) -> str:
     return f"{size / 1024:.0f} KB" if size < 1024 * 1024 else f"{size / 1024 / 1024:.1f} MB"
 
 
-templates.env.filters.update(data=fmt_date, czas=fmt_datetime, inicjaly=initials, kb=kb)
+def short_project(name: str | None) -> str:
+    """'Remont balkonów – WM Lipowa 14, piony 3–5' -> 'WM Lipowa 14, piony 3–5' for compact tables."""
+    return (name or "").replace("Remont balkonów – ", "")
+
+
+templates.env.filters.update(data=fmt_date, czas=fmt_datetime, inicjaly=initials, kb=kb, krotko=short_project)
 templates.env.globals.update(STATUS_LABEL=rules.STATUS_LABEL, COLUMN_STATUS=rules.COLUMN_STATUS)
 
 

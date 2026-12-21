@@ -21,7 +21,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth, db, events, mail, money, projects, routes_pages
+from app import auth, db, events, mail, money, projects, routes_pages, web
 from app.main import app
 from app.routes_pages import render_markdown
 
@@ -294,7 +294,7 @@ def test_overdue_steps_show_in_the_box_tile_and_my_tasks(client: TestClient, pro
     r = client.get("/")
     box = section(r.text, "najbardziej-zalegle")
     assert "400 dni po terminie" in box and "399 dni po terminie" in box and html.escape(first["nazwa"]) in box
-    assert html.escape(project["nazwa"]) in box
+    assert html.escape(web.short_project(project["nazwa"])) in box  # Start shortens "Remont balkonów – "
     assert int(kpi_tiles(r.text)["Kroki po terminie"]) >= 2
     tasks = section(r.text, "zadania")
     assert f'?krok={first["id"]}"' in tasks and '<span class="chip zablokowany">Po terminie</span>' in tasks

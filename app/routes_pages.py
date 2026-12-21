@@ -144,7 +144,7 @@ def recent_changes(uid: int) -> list[dict[str, Any]]:
         "WHERE p.usunieto IS NULL AND (p.wlasciciel_id = %(uid)s OR EXISTS ("
         "  SELECT 1 FROM app.krok_projektu k WHERE k.projekt_id = p.id AND k.wlasciciel_id = %(uid)s "
         "  AND k.usunieto IS NULL)) "
-        "ORDER BY z.czas DESC, z.id DESC LIMIT 8", {"uid": uid})
+        "ORDER BY z.czas DESC, z.id DESC LIMIT 5", {"uid": uid})
     return [{**e, "kto": names.get(e["aktor"], e["aktor"]), "opis": projects.describe(e, names, user_names),
              "link": f"/projekty/{e['projekt_id']}" + (f"?krok={e['krok']}" if (e["krok"] or "").isdigit() else "")}
             for e in found]

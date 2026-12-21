@@ -17,7 +17,6 @@
       {% endfor %}
     </nav>
     <div class="who">
-      {% include "_demo_menu.html" %}
       <span>{{ user.name }}</span><a href="/wyloguj">Wyloguj</a>
     </div>
   </header>
@@ -26,5 +25,6 @@
     {% if komunikat %}<div class="komunikat" role="status">{{ komunikat }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% if user %}{% include "_demo_menu.html" %}{% endif %}
 </body>
 </html>

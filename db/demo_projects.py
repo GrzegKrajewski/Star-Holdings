@@ -1,4 +1,4 @@
-"""The seven demo projects (APP_SPEC 12, 14), seeded after the reset on the demo clock.
+"""The nine demo projects (APP_SPEC 12, 14), seeded after the reset on the demo clock.
 
 Spread over the four Kanban columns:
 - P1 demo project, Lipowa 14 piony 3-5, preset with inspector: 1.1 done six days ago, so the
@@ -9,6 +9,9 @@ Spread over the four Kanban columns:
   invoices loaded, the contractor's shared with owners: ready for the rozdzielnik (beat 7).
 - P4 Sasanki 3, finished; P5 Lipowa 16, not started; P6 Grabowa 29, stage 2 in progress;
   P7 Sasanki 5, blocked by hand with a reason.
+- P8 Sasanki 3 piony 7-9, offers coming in on both tracks (Lolek runs the inspector track);
+  P9 Lipowa 16 piony 5-8, contract signatures under way (Lolek, who runs P5 there, has stages 3-4).
+Bolek also owns P6's step 2.3 and has one plain draft waiting (P2 reminder), so his Start is full.
 History events are backdated; the latest ones stay within the inactivity window, except P1's.
 """
 
@@ -22,11 +25,17 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from app import config, db, events, ksef, projects
+from app import config, db, drafts, events, ksef, projects
 
 Log = Callable[[str], None]
 DOCS = config.ROOT / "demo" / "dokumenty"
 REASON = "Dane demo"
+REMINDER = ("{imie_nazwisko},\n\n"
+            "przypominamy, że od 7 czerwca 2027 r. w budynku przy ul. Jaśminowej 8 (piony 1–5) rozpocznie się "
+            "remont balkonów. Nie otrzymaliśmy jeszcze potwierdzenia gotowości Państwa balkonu.\n\n"
+            "Prosimy o usunięcie z balkonu donic, mebli i anten oraz o potwierdzenie gotowości do 6 czerwca 2027 r., "
+            "odpowiadając na tę wiadomość albo telefonicznie.\n\n"
+            "Z poważaniem\n{podpis}")
 
 
 def at(day: date, hour: int = 10, minute: int = 0) -> datetime:
@@ -207,14 +216,52 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
                      (reason, since, p7))
         events.log_event(conn, p7, "projekt_zablokowany", "bolek", dane={"powod": reason}, czas=since)
 
+    # P8: offers coming in on both tracks; Lolek runs the inspector track. No inquiry messages are
+    # stored, so the inbox triage of beat 4 still lists only P1 (same AI input, same cache key).
+    p8 = _create("bolek", ids, wspolnota=2, budynek=3, piony=[7, 8, 9], szablon="remont_balkonow_z_inspektorem",
+                 start=date(2027, 8, 16), created=at(date(2027, 4, 26), 11))
+    with db.tx("bolek", REASON) as conn:
+        conn.execute("UPDATE app.krok_projektu SET wlasciciel_id = %s WHERE projekt_id = %s AND tor = 'Inspektor'",
+                     (ids["lolek"], p8))
+        st = {s["nr"]: s for s in _steps(p8)}
+        _uchwala(conn, p8, "5/2027", date(2027, 4, 22))
+        _finish(conn, p8, st["1.1"]["id"], "bolek", at(date(2027, 4, 28), 10), "Uchwała nr 5/2027 z 22.04.2027.")
+        _finish(conn, p8, st["1.2"]["id"], "bolek", at(date(2027, 5, 6), 11))
+        _finish(conn, p8, st["1.5"]["id"], "lolek", at(date(2027, 5, 6), 14))
+        _start(conn, p8, st["1.3"]["id"], "bolek", at(date(2027, 5, 13), 9, 15))
+        _start(conn, p8, st["1.6"]["id"], "lolek", at(date(2027, 5, 13), 12, 40))
+
+    # P9: stages 1-2 done, contract signatures under way; Lolek (P5 is in the same building) has stages 3-4.
+    p9 = _create("bolek", ids, wspolnota=1, budynek=2, piony=[5, 6, 7, 8], szablon="remont_balkonow_bez_inspektora",
+                 start=date(2027, 6, 21), created=at(date(2027, 3, 1), 9))
+    with db.tx("bolek", REASON) as conn:
+        _uchwala(conn, p9, "1/2027", date(2027, 2, 22))
+        _complete_stages(conn, p9, "bolek", {1, 2}, date(2027, 3, 2), date(2027, 5, 7),
+                         skip_reason="Metraże z oferty zgodne z rejestrem")
+        conn.execute("UPDATE app.krok_projektu SET wlasciciel_id = %s WHERE projekt_id = %s AND etap_nr IN (3, 4)",
+                     (ids["lolek"], p9))
+        st = {s["nr"]: s for s in _steps(p9)}
+        _start(conn, p9, st["3.1"]["id"], "lolek", at(date(2027, 5, 14), 10))
+
     # Due dates for open steps, some already past on the demo clock (Start: "Najbardziej zaległe").
-    # Set without events, so P1 keeps its six idle days.
+    # Set without events, so P1 keeps its six idle days. Bolek's dated steps stay at seven, so his
+    # Moje zadania (eight rows, dated first) still ends with an undated step.
     dues = [(p7, "1.1", date(2027, 4, 30)), (p6, "2.1", date(2027, 5, 7)), (p2, "4.1", date(2027, 5, 12)),
             (p1, "1.2", date(2027, 5, 14)), (p3, "6.2", date(2027, 5, 14)), (p1, "1.5", date(2027, 5, 21)),
-            (p1, "1.3", date(2027, 5, 28)), (p2, "4.2", date(2027, 6, 4))]
+            (p1, "1.3", date(2027, 5, 28)), (p2, "4.2", date(2027, 6, 4)),
+            (p8, "1.6", date(2027, 5, 15)), (p9, "3.1", date(2027, 5, 16)), (p8, "1.3", date(2027, 5, 20)),
+            (p9, "4.1", date(2027, 5, 31))]
     with db.tx("seed", REASON) as conn:
         for pid, nr, due in dues:
             conn.execute("UPDATE app.krok_projektu SET termin = %s WHERE projekt_id = %s AND nr = %s", (due, pid, nr))
+        # Bolek helps on P6 (admin's project): the contract for wykonawca A.
+        conn.execute("UPDATE app.krok_projektu SET wlasciciel_id = %s WHERE projekt_id = %s AND nr = '2.3'",
+                     (ids["bolek"], p6))
+
+    # Do zatwierdzenia: a plain reminder draft (no AI) for P2's T-7 step; creating it starts the step.
+    reminder = next(s for s in _steps(p2) if s["nr"] == "4.3")
+    drafts.create("bolek", projekt_id=p2, krok_id=reminder["id"], akcja="przypomnienie",
+                  temat="Przypomnienie – gotowość balkonu do remontu", tresc=REMINDER, result=None)
 
     return {"projekty": db.row("SELECT count(*) AS n FROM app.projekt")["n"],
             "kroki": db.row("SELECT count(*) AS n FROM app.krok_projektu")["n"],

@@ -1,6 +1,6 @@
 {% set wroc = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 <details class="demo-menu">
-  <summary>Demo <span class="strzalka">▾</span></summary>
+  <summary>Demo <span class="strzalka">▴</span></summary>
   <div class="demo-lista">
     <form method="post" action="/demo/oferty"><input type="hidden" name="wroc" value="{{ wroc }}"><button><span class="nr">1</span>Wstrzyknij 3 oferty do skrzynki</button></form>
     <form method="post" action="/demo/skrzynka"><input type="hidden" name="wroc" value="{{ wroc }}"><button><span class="nr">2</span>Sprawdź skrzynkę</button></form>

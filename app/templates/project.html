@@ -56,9 +56,9 @@
         <li{% if krok and s.id == krok.id %} class="wybrany"{% endif %}>
           <a href="/projekty/{{ projekt.id }}?krok={{ s.id }}{% if edycja %}&edycja=1{% endif %}">
             <span class="nr">{{ s.numer }}</span>
-            <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}</span>
-            {% if s.tor %}<span class="tor">{{ s.tor }}</span>{% else %}<span></span>{% endif %}
-            <span class="inicjaly" title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>
+            <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}
+              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}</span>
+            </span>
             <span class="pill {{ 'zablokowany' if s.po_terminie else s.status }}">{{ 'Po terminie' if s.po_terminie else STATUS_LABEL[s.status] }}</span>
           </a>
           {% if edycja %}
@@ -120,8 +120,12 @@
       {% if krok.kto %}<div><span class="etykieta">Wykonuje</span>{{ krok.kto }}</div>{% endif %}
       {% if krok.opcjonalny %}<div class="szary">Opcjonalny</div>{% endif %}
     </div>
-    {% if krok.opis %}<p class="opis">{{ krok.opis }}</p>{% endif %}
-    {% if krok.wskazowki %}<ul class="wskazowki">{% for w in krok.wskazowki %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+    {% if krok.opis or krok.wskazowki %}
+    <div class="opis-kroku">
+      {% if krok.opis %}<div><span class="etykieta">Cel kroku</span><p class="opis">{{ krok.opis }}</p></div>{% endif %}
+      {% if krok.wskazowki %}<div><span class="etykieta">Jak to zrobić</span><ul class="wskazowki">{% for w in krok.wskazowki %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+    {% endif %}
 
     {% if panel %}<div class="panel-typu" id="panel-typu">{% include panel.template %}</div>{% endif %}
 

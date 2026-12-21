@@ -7,15 +7,19 @@
 </div>
 <div class="tablica">
   {% for nazwa, karty in kolumny.items() %}
+  {% set st = COLUMN_STATUS[nazwa] %}
   <section class="kolumna">
-    <h2><span class="dot {{ COLUMN_STATUS[nazwa] }}"></span>{{ nazwa }} <span class="licznik">{{ karty|length }}</span></h2>
+    <h2><span class="pill {{ st }}">{{ nazwa }}</span><span class="licznik">{{ karty|length }}</span></h2>
     {% for k in karty %}
-    <a class="card karta" href="/projekty/{{ k.id }}">
-      <strong>{{ k.nazwa }}</strong>
-      <span>{{ k.wspolnota }} · {{ k.budynek }}</span>
-      <span class="meta"><span>{{ k.wlasciciel }}</span><span>{{ k.zrobione }}/{{ k.razem }}</span></span>
-      {% if k.uwaga %}<span class="uwaga">{{ k.uwaga }}</span>{% endif %}
+    <a class="card karta {{ st }}" href="/projekty/{{ k.id }}">
+      <div class="gora"><strong>{{ k.nazwa }}</strong></div>
+      <span class="szary">{{ k.wspolnota }} · {{ k.budynek }}</span>
+      <span class="meta"><span>{{ k.wlasciciel }}</span><span>{{ k.zrobione }}/{{ k.razem }} kroków</span></span>
+      <div class="postep"><span style="width: {{ (100 * k.zrobione / k.razem)|round|int if k.razem else 0 }}%"></span></div>
+      {% if k.uwaga %}<span><span class="pill zablokowany">{{ k.uwaga }}</span></span>{% endif %}
     </a>
+    {% else %}
+    <p class="szary">Brak projektów.</p>
     {% endfor %}
   </section>
   {% endfor %}

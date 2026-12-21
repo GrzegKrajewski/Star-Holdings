@@ -1,87 +1,272 @@
-# Remonty
+# Star Holdings · Remonty
 
-A proof of concept for running the renovation projects of wspólnoty: projects built from presets on a Kanban board, AI drafts that wait for a person's click, and code that computes the money. It serves a 10-minute demo. The specification is [docs/APP_SPEC.md](docs/APP_SPEC.md); the build plan and its decisions are in [docs/PLAN.md](docs/PLAN.md). All data is synthetic.
+**One place to run every renovation project of a housing community (wspólnota), from the board's approval to the owners' charges.** Code computes every number, AI drafts the letters and reads the offers, and a named person confirms each step.
 
-## Run locally
+This is a proof of concept built for a 10-minute live demo. All data is synthetic.
 
-Needs Python 3.12 (`uv` installs it) and a `.env` filled in from `.env.example`.
+| | |
+| --- | --- |
+| **What** | A web app for property administrators: projects on a Kanban board, steps from templates, documents, email, AI drafts, cost and cost allocation |
+| **For whom** | Administrators who run balcony, façade or stairwell renovations across many buildings |
+| **Status** | Working proof of concept: hosted, tested end to end, ready to demo |
+| **Live demo** | https://star-holdings.onrender.com. Log in as `Bolek`, `Lolek` or `admin`; the password is `123` |
+| **Language** | The interface is in Polish; this README and the code are in English |
+
+---
+
+## Why it matters
+
+Today a renovation runs on email threads, spreadsheets and memory. The same flat numbers and balcony areas are retyped for the contract, the acceptance protocol and the final cost split. Mistakes surface at the end, when the owners are charged.
+
+| Before | With Remonty |
+| --- | --- |
+| Scope and m² rebuilt by hand for each document | Flats and m² come once from the register and flow into the cost, the contract annex and the cost split |
+| Offers compared by reading PDFs side by side | AI reads the offers; code builds the comparison; areas that disagree with the register are flagged |
+| Residents chased one by one during the works | One notice 2–4 weeks ahead, readiness recorded per flat, obstacles chased before the start |
+| Cost split built in a spreadsheet and checked by a colleague | Computed to the grosz in code; a second administrator must approve it (four eyes, enforced by the app) |
+| Status lives in people's heads | A board shows every project; a project idle for 5 days is flagged automatically |
+| A new administrator learns by shadowing | Every step carries its goal and how to do it |
+
+**Estimated effect.** These estimates come from the process analysis and should be measured in a pilot. Company work per project drops from about 20–70 hours to 15–44 hours. The time from acceptance to owners charged, open-ended today, targets under a week.
+
+**Design principles**
+
+- **Code for numbers, AI for language.** Money and areas are exact decimals, rounded half-up to the grosz at the end. AI never computes money.
+- **Every AI output is a draft.** Nothing is sent, charged or signed without a person's click.
+- **Change the centre, keep the edges.** Boards, contractors and residents keep email and paper. Invoices come from KSeF, and accounting gets a spreadsheet.
+- **Everything leaves a trace.** Every change records who, what, when and why. Nothing is ever deleted.
+
+---
+
+## What it does
+
+| Screen | What you see and do |
+| --- | --- |
+| **Start** | Headline numbers; my tasks, filtered by person or by "requires action"; items waiting for approval; recent changes; the five most overdue steps |
+| **Projekty** | A Kanban board with four columns: not started, in progress, blocked, finished. Columns follow from the steps; cards are never dragged |
+| **Project** | Six stages and their steps. Each step has a goal, how to do it, files, comments, history and its own working panel (see below) |
+| **Dane** | Portfolio numbers (flats, buildings, m²) and an instant lookup of any owner or company: phone, email, address, bank account |
+| **Opcje** | Demo clock, AI mode, email status, AI assistant access (MCP), users, reset |
+| **Instrukcja** | A how-to guide in Polish, including the demo script |
+| **Demo menu** (bottom right) | One click each to put offers in the inbox, check the inbox, send a test email, test the AI connection, open the demo project, or reset the demo |
+
+**Step panels.** Each step type brings its own working panel:
+
+| Step type | Panel |
+| --- | --- |
+| Inquiry | AI drafts the request for quotation from the register; it is sent to each company |
+| Offers | Fetch the inbox; AI recognises the offers and proposes where they belong; code computes the comparison table; the AI summary is emailed to the board |
+| Decision | Record the board's resolution and the chosen offer |
+| Scope and cost | Flats and m² from the register, cost from the chosen offer, discrepancies flagged; AI drafts the discrepancy email |
+| Contract | Annex no. 1 generated as a PDF; AI drafts the cover letter |
+| Resident notice | AI drafts the notice as an email, a stairwell PDF and app text; it is sent in BCC to the owners |
+| Readiness | Answer per flat (ready, obstacle, refusal) with its channel and date; the list of flats to chase |
+| Acceptance | Accepted m² per flat, with differences highlighted |
+| Invoice | KSeF XML imported and matched to the contract (±1%); AI drafts the note to the board |
+| Cost split | Computed per flat, with the rounding difference shown; four-eyes approval; an XLSX file for accounting |
+
+Steps come from three templates: with an inspector, without one, and with two contractors. Steps can be added, removed or skipped per project. A step added by hand can take any of the types above, or be a plain task.
+
+---
+
+## How AI is used
+
+- **Eight actions**, each with a fixed output schema: inquiry, inbox triage, offer summary, discrepancy email, contract cover letter, resident notice, reminder, invoice note.
+- **Drafts, not decisions.** Every result opens in a "Szkic AI" box with Wyślij (send), Edytuj (edit) and Odrzuć (reject). The app logs whether the person accepted, edited or rejected it.
+- **No personal data in prompts.** Drafts use placeholders such as `{imie_nazwisko}` (full name), which the app fills in after the AI call.
+- **Models.** Claude Haiku 5.5 answers first. If it fails, Claude Sonnet 5.5 is tried once. If both fail, an editable template appears ("AI niedostępne – użyj szablonu").
+- **A cache with three modes:** live, cache first (the default) and cache only. The demo's AI answers are stored in the repository, so the whole demo runs with no API key and no cost.
+- **Access for AI assistants (MCP).** AI assistants such as Claude can connect to the app, read projects, steps and overdue items, and add a comment. No owner's personal data is exposed.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Administrator<br/>(browser)"] -->|"HTML + HTMX"| W
+
+    subgraph Render["Render · one web service"]
+        W["FastAPI app<br/>Jinja2 templates"]
+        AI["app/ai/client.py<br/>one AI wrapper"]
+        M["app/money.py<br/>cost and cost split"]
+        D["app/docs_out.py<br/>PDF and XLSX"]
+        MCP["/mcp<br/>MCP server"]
+    end
+
+    W --> M
+    W --> D
+    W --> AI
+    W --> DB[("Supabase Postgres<br/>crm · app · audit")]
+    AI -->|"structured output"| C["Claude API<br/>Haiku 5.5, Sonnet 5.5"]
+    AI --> DB
+    W -->|"SMTP send · IMAP read"| G["Demo Gmail inbox"]
+    A["AI assistant<br/>e.g. Claude"] -->|"bearer token"| MCP
+    MCP --> DB
+```
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Web | FastAPI, server-rendered Jinja2, HTMX, one stylesheet | No frontend build step; fast to change; works the same locally and hosted |
+| Data | PostgreSQL on Supabase, in three schemas | `crm`: the register (communities, buildings, flats, owners, contractors). `app`: projects, steps, offers, contracts, invoices, cost splits, messages, events. `audit`: every change |
+| AI | Anthropic SDK behind one wrapper | One place for model choice, schemas, cache, logging and fallbacks |
+| Documents | fpdf2 (PDF), openpyxl (XLSX) | The contract annex, the stairwell notice and the cost split for accounting |
+| Email | Python `smtplib` and `imaplib` with a Gmail app password | Real sending and reading in the demo; every recipient must match an allowlist |
+| Hosting | Render, one web service built from GitHub | Every push to the branch redeploys |
+
+**Integrity rules enforced by the database.** Every write records the acting user and the reason. An audit trigger stores the old and the new row. Deletes are refused, so records are only marked as removed. Events and the audit log can only be added to.
+
+**Repository layout**
+
+```
+app/            web app: routes, templates, static files, AI wrapper, money, documents, email, KSeF, MCP
+app/panels/     one module per group of step panels, plus the demo menu
+db/             schema files, the synthetic register, the demo projects, the reset
+presets/        the three process templates (YAML)
+prompts/        the eight AI prompts (Polish)
+demo/           synthetic offers and invoices, the offer injector, the demo rehearsal, the AI cache
+docs/           the specification, the build plan and its decisions, context documents
+tests/          unit, route and database tests
+```
+
+---
+
+## Getting started
+
+**Run locally.** You need Python 3.12; `uv` installs it.
 
 ```bash
 uv venv --python 3.12 .venv
 uv pip install -r requirements-dev.txt
-python -m db.seed --reset          # builds crm, app and audit and the seven demo projects; deletes all demo data
-uvicorn app.main:app --reload
+cp .env.example .env               # then fill it in (see below)
+python -m db.seed --reset          # builds the database and the demo projects; deletes all demo data
+uvicorn app.main:app --reload      # http://127.0.0.1:8000
 ```
 
-Demo helpers:
+Run the commands with the virtual environment active, or call `.venv/Scripts/python` (Windows) or `.venv/bin/python`.
 
-```bash
-python -m demo.make_documents      # the synthetic offers (PDF) and KSeF invoices (XML) in demo/dokumenty/
-python -m demo.inject_offers       # puts the three contractor offers into the demo inbox (IMAP APPEND)
-python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, which the reset restores
-```
+**Configuration.** Set these in `.env` locally, or under Environment variables on Render.
 
-Run the commands with the virtualenv active, or call `.venv/Scripts/python` (Windows) or `.venv/bin/python`. Open http://127.0.0.1:8000 and log in as `admin`, `Bolek` or `Lolek`, password `123`.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | The Supabase session pooler connection string |
+| `SESSION_SECRET` | Signs the login cookie (any long random string) |
+| `ANTHROPIC_API_KEY` | The Claude API key (optional in cache-only mode) |
+| `AI_DEFAULT_MODEL`, `AI_FALLBACK_MODEL` | `claude-haiku-5-5` and `claude-sonnet-5-5` |
+| `AI_MODE` | `live`, `cache_first` (the default) or `cache_only` |
+| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | The demo inbox and its app password |
+| `ALLOWED_EMAIL_PATTERN` | A regular expression every recipient must match, such as the demo inbox and its plus-addresses |
+| `MCP_TOKEN` | The bearer token for the MCP endpoint; MCP is off without it |
 
-## Tests
-
-```bash
-pytest                    # unit and route tests, no database
-RUN_DB_TESTS=1 pytest     # also the database tests, which reset the demo data
-```
-
-## Hosting on Render
-
-One web service built from this GitHub repository. Every push to the branch redeploys.
+**Host on Render.** Create one web service from this repository:
 
 | Setting | Value |
 | --- | --- |
 | Branch | `poc-ui` |
-| Region | Frankfurt (closest Render region to the Supabase project in eu-west-1) |
-| Runtime | Python 3 |
+| Region | Frankfurt, the closest to the Supabase project in eu-west-1 |
 | Build command | `pip install -r requirements.txt` |
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health check path | `/health` |
-| Environment variables | `PYTHON_VERSION=3.12.10`, plus every variable in `.env.example`: `DATABASE_URL`, `SESSION_SECRET`, `ANTHROPIC_API_KEY`, `AI_DEFAULT_MODEL`, `AI_FALLBACK_MODEL`, `AI_MODE`, `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`, `ALLOWED_EMAIL_PATTERN` |
+| Environment variables | `PYTHON_VERSION=3.12.10`, plus the variables above |
 
-A free instance sleeps when idle: open the link a few minutes before the demo.
-
-## Built
-
-- Phase 1: FastAPI skeleton; the `crm`, `app` and `audit` schemas and the demo reset; audit trigger on every table, no hard deletes, append-only events and audit log; login for admin, Bolek and Lolek; the black top bar with five tabs; `/health`.
-- Phase 2: presets, Nowy projekt, the Kanban derived from the steps on the demo clock, the project view with stages, steps, files, comments, history, step editing, owners and blocking; the synthetic CRM.
-- Phase 3: Start, Dane (search, card, `dane_podglad`), Opcje (demo clock, AI mode, mail, reset), Instrukcja; the seven demo projects.
-- Phase 4: email through the demo Gmail (SMTP, IMAP, allowlist), synthetic offers and KSeF invoices, the offer injector.
-- Phase 5: one AI wrapper (structured output, cache with three modes, Haiku with a Sonnet retry, outcome log), eight Polish prompts, the AI draft box; the cache for the demo script in `demo/ai_cache.json`.
-- Phase 6: scope and cost from the register with the discrepancy flag, Załącznik nr 1 PDF, readiness per lokal, accepted m², KSeF import and matching, the rozdzielnik with four eyes and XLSX.
-- Phase 7: `python -m demo.rehearse` plays the demo script through the app (23 checks), live and in `cache_only` without an API key.
-
-## Engineering next
-
-- Schema migrations instead of drop-and-rebuild, before any real data.
-- CSRF tokens on forms; the demo relies on `SameSite=Lax` session cookies.
-- Rate limiting on the login form.
-- Starlette's test client now prefers `httpx2` over `httpx`; switch when convenient.
-- Mail threads per project, the Gmail API with OAuth, and background inbox polling.
-- Store each offer's lines against the project's bill of quantities (`app.pozycja`) instead of the offer JSON.
-
-## MCP
-
-The app is also an MCP server (Model Context Protocol), so an AI assistant such as Claude Code or Claude Desktop can read the projects. The endpoint is `/mcp` (streamable HTTP, stateless); every request needs `Authorization: Bearer <MCP_TOKEN>`. Without `MCP_TOKEN` the endpoint answers 503 and Opcje shows MCP as off. Code: `app/mcp_server.py`.
-
-| Tool | What it does |
-| --- | --- |
-| `lista_projektow` | Every live project: code, name, Kanban column, note, owner, progress |
-| `projekt(kod)` | One project: stages with status and progress, steps with number (e.g. 1.2), type, track, status, owner, due date, overdue flag |
-| `zalegle_kroki(limit=5)` | Open steps past their due date on the demo clock, most overdue first |
-| `dodaj_komentarz(kod, krok_nr, tresc)` | The only write: a comment on a step, as actor `mcp`, with an event in Historia |
-
-No tool returns owners' or residents' personal data.
-
-Connect Claude Code (set `MCP_TOKEN` in Render first):
+**Connect an AI assistant (MCP).** The endpoint is `/mcp`. Every request needs `Authorization: Bearer <MCP_TOKEN>`. For Claude Code:
 
 ```bash
 claude mcp add --transport http star-holdings https://star-holdings.onrender.com/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
 
-Locally use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.
+Locally, use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.
+
+| MCP tool | What it does |
+| --- | --- |
+| `lista_projektow` | Every live project with its column, owner and progress |
+| `projekt(kod)` | One project's stages and steps, with status, owner and due date |
+| `zalegle_kroki(limit)` | Open steps past their due date, most overdue first |
+| `dodaj_komentarz(kod, krok_nr, tresc)` | Adds a comment to a step; this is the only write |
+
+---
+
+## Running the demo
+
+**Before the demo.**
+
+1. Open the link a few minutes early: a free Render instance sleeps when idle.
+2. Demo menu → Resetuj demo, then Demo menu → Wstrzyknij 3 oferty.
+3. Log in as Bolek. Keep Lolek ready in a second browser and the demo inbox open in a tab.
+4. Leave the AI mode on "Najpierw pamięć" (the default), which uses the stored answers.
+
+**The 10-minute script**
+
+1. **Start** as Bolek: tasks, approvals, recent changes.
+2. **Projekty:** four columns; one card in Zablokowane shows "brak ruchu 6 dni" (no activity for 6 days). Create a project from the inspector template: Bolek owns every step, and the contractor and inspector tracks run in parallel.
+3. **Demo project, step 1.2:** AI drafts the inquiry from the register; send it; it lands in the demo inbox.
+4. **Check the inbox:** three offers recognised and assigned. Step 1.3 shows the comparison and the AI summary, which goes to the board.
+5. **Step 2.1:** flats and m² from the register, one pion flagged, the discrepancy email drafted.
+6. **Second project, stage 4:** the resident notice (email and stairwell PDF), readiness per flat with two obstacles. Then Dane: an owner's phone number.
+7. **Third project, stage 6:** Bolek computes the cost split; his own approval is refused; Lolek approves; the XLSX downloads.
+8. **Projekty:** the demo project has moved to "W toku" (in progress).
+
+If time runs short, drop beats 5 and 6.
+
+**Rehearse it automatically.** `python -m demo.rehearse` plays all eight beats through the app and runs 23 checks.
+
+Other helpers:
+
+```bash
+python -m demo.make_documents      # rebuilds the synthetic offers (PDF) and KSeF invoices (XML)
+python -m demo.inject_offers       # puts the three offers into the demo inbox
+python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, which the reset restores
+```
+
+---
+
+## Quality
+
+- 304 automated tests: unit tests for the status rules, cost, cost split and four eyes; route tests; and database tests against Supabase for the acceptance checks.
+- The demo rehearsal passes 23 of 23 checks live (real AI, real email) and in cache-only mode with no API key.
+- The specification's 20 acceptance checks are covered by the tests and the rehearsal.
+
+```bash
+pytest                         # unit and route tests, no database
+RUN_DB_TESTS=1 pytest          # also the database tests (they reset the demo data)
+python -m demo.rehearse        # the demo script end to end
+```
+
+---
+
+## Security and privacy
+
+- Secrets live only in environment variables; `.env` is never committed.
+- Every email recipient must match the allowlist, so the app can only write to the demo inbox and its plus-addresses.
+- All people, companies and numbers are invented. No personal data goes into AI prompts or out through the MCP server.
+- The database refuses deletes and keeps a full audit trail of every change.
+
+## Known limitations
+
+- **Sending email from the hosted app.** Render's free instances block outgoing mail ports. Reading the inbox works there. To send, run the app locally or use a paid instance.
+- **Proof-of-concept scope.** There is no mobile layout, no notifications outside the Start page, no roles beyond four eyes, and no KSeF or accounting integration (files only).
+
+---
+
+## Built
+
+- Phase 1: FastAPI skeleton; the `crm`, `app` and `audit` schemas and the demo reset; an audit trigger on every table, no hard deletes, an append-only event and audit log; login; the top bar with five tabs; `/health`.
+- Phase 2: templates, new project, the Kanban derived from the steps on the demo clock, the project view with stages, steps, files, comments and history, step editing, owners and blocking; the synthetic register.
+- Phase 3: Start, Dane, Opcje, Instrukcja; the demo projects.
+- Phase 4: email through the demo Gmail (SMTP, IMAP, allowlist), synthetic offers and KSeF invoices, the offer injector.
+- Phase 5: one AI wrapper (structured output, a cache with three modes, Haiku with a Sonnet retry, an outcome log), eight Polish prompts, the AI draft box; the demo's AI cache.
+- Phase 6: scope and cost with the discrepancy flag, the Annex no. 1 PDF, readiness per flat, accepted m², KSeF import and matching, the cost split with four eyes and XLSX.
+- Phase 7: the demo rehearsal (23 checks), live and cache-only.
+- Feedback rounds: the Star Holdings look, an executive Start page, portfolio numbers and instant lookup in Dane, configurable step types, the demo menu, the MCP server.
+
+## Engineering next
+
+- Sending email from the hosted app: a paid instance, or sending over HTTPS (the Gmail API or a transactional email service).
+- Schema migrations instead of drop-and-rebuild, before any real data.
+- Login roles, CSRF tokens, and rate limiting on the login form.
+- Mail threads per project and background inbox polling.
+- Store offer lines against the project's bill of quantities instead of the offer's JSON.
+- A template editor; templates are YAML files today.
+- KSeF and accounting integrations, e-signature, a resident portal.
+
+The specification is [docs/APP_SPEC.md](docs/APP_SPEC.md); the build plan and every decision are in [docs/PLAN.md](docs/PLAN.md).
