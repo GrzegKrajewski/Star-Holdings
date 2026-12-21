@@ -16,6 +16,9 @@
         </select>
       </label>
     </form>
+    {% if mozna_dodac_wykonawce %}
+    <form method="post" action="/projekty/{{ projekt.id }}/wykonawca"><button class="drugorzedny" title="Kopiuje tor Wykonawca jako kolejny tor">Dodaj wykonawcę</button></form>
+    {% endif %}
     {% if projekt.zablokowany %}
     <form method="post" action="/projekty/{{ projekt.id }}/odblokuj"><button class="drugorzedny">Odblokuj</button></form>
     {% else %}
@@ -53,11 +56,11 @@
       {% if e.nr == etap.nr %}
       <ul class="kroki">
         {% for s in e.kroki %}
-        <li{% if krok and s.id == krok.id %} class="wybrany"{% endif %}>
+        <li class="{% if krok and s.id == krok.id %}wybrany{% endif %}{% if s.opcjonalny %} opcjonalny{% endif %}">
           <a href="/projekty/{{ projekt.id }}?krok={{ s.id }}{% if edycja %}&edycja=1{% endif %}">
             <span class="nr">{{ s.numer }}</span>
             <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}
-              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}</span>
+              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}{% if s.opcjonalny %} <span class="pill opcjonalny">Opcjonalny</span>{% endif %}</span>
             </span>
             <span class="pill {{ 'zablokowany' if s.po_terminie else s.status }}">{{ 'Po terminie' if s.po_terminie else STATUS_LABEL[s.status] }}</span>
           </a>
@@ -67,6 +70,16 @@
             <form method="post" action="/kroki/{{ s.id }}/usun"><input type="hidden" name="edycja" value="1"><button class="mini">Usuń</button></form>
             {% endif %}
             <form method="post" action="/kroki/{{ s.id }}/opcjonalny"><input type="hidden" name="edycja" value="1"><button class="mini">{{ 'Oznacz jako wymagany' if s.opcjonalny else 'Oznacz jako opcjonalny' }}</button></form>
+            <details class="zmien-krok">
+              <summary class="mini">Zmień</summary>
+              <form method="post" action="/kroki/{{ s.id }}/zmien">
+                <input type="hidden" name="edycja" value="1">
+                <label>Nazwa <input name="nazwa" value="{{ s.nazwa }}" required></label>
+                <label>Cel kroku <input name="opis" value="{{ s.opis or '' }}"></label>
+                <label>Jak to zrobić <textarea name="wskazowki" rows="3" placeholder="jedna w wierszu">{{ (s.wskazowki or [])|join('\n') }}</textarea></label>
+                <div><button class="mini">Zapisz</button></div>
+              </form>
+            </details>
           </div>
           {% endif %}
         </li>
@@ -83,14 +96,29 @@
           </select>
         </label>
         <label>Nazwa <input name="nazwa" required></label>
-        <label>Rodzaj kroku
-          <select name="rodzaj">{% for value, label in rodzaje %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
-        </label>
-        <label>Opis <input name="opis"></label>
-        <label>Wskazówki <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
+        <label>Cel kroku <input name="opis"></label>
+        <label>Jak to zrobić <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
         <label>Tor <input name="tor" list="tory"></label>
         <datalist id="tory">{% for t in tory %}<option value="{{ t }}">{% endfor %}</datalist>
         <label class="opcja"><input type="checkbox" name="opcjonalny" value="1"> Opcjonalny</label>
+        <fieldset>
+          <legend>Bloki <span class="szary">(bez bloków to zwykłe zadanie)</span></legend>
+          <label>Pola <textarea name="pola" rows="2" placeholder="jedno w wierszu, np. Numer uchwały albo Kwota: kwota"></textarea></label>
+          <label>E-mail do
+            <select name="email_do"><option value="">bez e-maila</option>{% for k, v in opcje_blokow.do.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          </label>
+          <label>Szkic AI
+            <select name="szkic_ai"><option value="">zwykły szablon</option>{% for a in opcje_blokow.ai if a != 'analiza_skrzynki' %}<option value="{{ a }}">{{ a }}</option>{% endfor %}</select>
+          </label>
+          <label>Odpowiedzi
+            <select name="odpowiedzi"><option value="">nie zbieraj</option>{% for k, v in opcje_blokow.odpowiedzi.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          </label>
+          <label class="opcja"><input type="checkbox" name="podpis_osobiscie" value="1"> Podpis osobiście (skan z datą i miejscem)</label>
+          <div><span class="etykieta">Lista lokali</span>
+            {% for k, v in opcje_blokow.kolumny.items() %}<label class="opcja"><input type="checkbox" name="kolumny" value="{{ k }}"> {{ v }}</label>{% endfor %}
+          </div>
+          <label class="opcja"><input type="checkbox" name="rozliczenie" value="1"> Rozliczenie (faktury i rozdzielnik)</label>
+        </fieldset>
         <div><button>Dodaj krok</button></div>
       </form>
       {% endif %}
@@ -104,6 +132,7 @@
     <div class="panel-naglowek">
       <h2>{{ krok.numer }} {{ krok.nazwa }}</h2>
       <span class="chip {{ krok.status }}">{{ STATUS_LABEL[krok.status] }}</span>
+      {% if krok.opcjonalny %}<span class="pill opcjonalny">Opcjonalny</span>{% endif %}
     </div>
     <div class="panel-pola">
       <form method="post" action="/kroki/{{ krok.id }}/wlasciciel">
@@ -118,7 +147,6 @@
       </form>
       {% if krok.tor %}<div><span class="etykieta">Tor</span>{{ krok.tor }}</div>{% endif %}
       {% if krok.kto %}<div><span class="etykieta">Wykonuje</span>{{ krok.kto }}</div>{% endif %}
-      {% if krok.opcjonalny %}<div class="szary">Opcjonalny</div>{% endif %}
     </div>
     {% if krok.opis or krok.wskazowki %}
     <div class="opis-kroku">
@@ -127,7 +155,11 @@
     </div>
     {% endif %}
 
-    {% if panel %}<div class="panel-typu" id="panel-typu">{% include panel.template %}</div>{% endif %}
+    {% if bloki %}
+    <div class="panel-typu" id="panel-typu">
+      {% for x in bloki %}{% with blok=x.blok, cfg=x.cfg %}<div class="blok blok-{{ x.nazwa }}">{% include x.template %}</div>{% endwith %}{% endfor %}
+    </div>
+    {% endif %}
 
     <div class="akcje">
       {% if krok.status == 'nie_rozpoczety' %}
@@ -164,7 +196,7 @@
         <li><a href="/pliki/{{ f.id }}" hx-boost="false">{{ f.nazwa }}</a><span class="szary">{{ f.rozmiar|kb }} · {{ autorzy.get(f.dodal, f.dodal) }} · {{ f.dodano|czas }}</span></li>
         {% else %}<li class="szary">Brak plików.</li>{% endfor %}
       </ul>
-      <form method="post" action="/kroki/{{ krok.id }}/plik" enctype="multipart/form-data" class="wiersz">
+      <form method="post" action="/kroki/{{ krok.id }}/plik" enctype="multipart/form-data" class="wiersz plik">
         <input type="file" name="plik" required><button class="drugorzedny">Dodaj plik</button>
       </form>
     </section>

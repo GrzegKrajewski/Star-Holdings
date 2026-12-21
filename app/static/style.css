@@ -157,6 +157,10 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .lista li { display: grid; gap: 2px; }
 .wiersz { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
 .wiersz textarea { flex: 1; }
+/* Pliki: the file input takes the whole row (it never shrinks below its own text), the button goes under it */
+.wiersz.plik { flex-wrap: wrap; margin-top: 10px; }
+.wiersz.plik input[type=file] { flex: 1 1 100%; min-width: 0; max-width: 100%; padding: 6px 8px; font-size: .85rem; }
+.panel-dolny .lista a { overflow-wrap: anywhere; }  /* long file names wrap inside their column */
 
 /* Tables and step-type panels */
 .tabela { width: 100%; border-collapse: collapse; font-size: .92rem; }
@@ -166,6 +170,7 @@ label.inline { display: flex; align-items: center; gap: 8px; }
 .tabela tr.flaga td { font-weight: 600; }
 .tabela tfoot td { font-weight: 600; border-bottom: none; }
 .panel-typu { display: grid; gap: 16px; }
+.blok > section + section { margin-top: 18px; }  /* e.g. Faktury, then Rozdzielnik */
 .szkic-ai { display: grid; gap: 10px; }
 .szkic-ai textarea[readonly], .szkic-ai input[readonly] { background: #FAFAFA; }
 .podsumowanie { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -264,6 +269,8 @@ h1 { font-size: 1.35rem; margin-bottom: 14px; }
 .demo-lista .potwierdz button.tak { display: inline-block; width: auto; padding: 3px 12px; background: #000; color: #fff; border-radius: 6px; }
 .naglowek .filtry { margin-bottom: 0; }
 .tabela .chip, .tabela .pill { white-space: nowrap; }
+/* Owner's email or phone under the name: one line, the full value on hover */
+.tabela .kontakt { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Fit a 16:9 laptop screen */
 html { font-size: 14px; }
@@ -280,3 +287,24 @@ html { font-size: 14px; }
 .kpi { padding: 10px 14px; }
 .bez-zawijania { white-space: nowrap; }
 #ostatnie-zmiany td:nth-child(3), #ostatnie-zmiany td:nth-child(4) { white-space: nowrap; }
+
+/* Dane: one compact tile per wspólnota below the KPI row */
+.wspolnoty { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.wspolnota { border: 1px solid var(--ramka); border-radius: 8px; padding: 10px 14px; display: grid; gap: 6px; }
+.wspolnota > strong { font-size: .92rem; font-weight: 600; }
+.wspolnota dl { display: flex; gap: 18px; margin: 0; }
+.wspolnota dt { color: var(--szary); font-size: .75rem; }
+.wspolnota dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Optional steps: a quiet pill and a dashed status marker */
+.pill.opcjonalny { background: #fff; color: var(--szary); border: 1px dashed #BDBDBD; font-weight: 500; padding: 0 7px; }
+.kroki li.opcjonalny .pill:not(.opcjonalny) { background: #fff; outline: 1px dashed currentColor; outline-offset: -1px; }
+
+/* Editing a step in place */
+.zmien-krok > summary { list-style: none; }
+.zmien-krok > summary::-webkit-details-marker { display: none; }
+.zmien-krok > summary.mini { display: inline-block; padding: 2px 8px; font-size: .8rem; border: 1px solid #000; border-radius: 6px; cursor: pointer; }
+.zmien-krok[open] { flex-basis: 100%; }
+.zmien-krok form { display: grid; gap: 6px; margin-top: 6px; padding: 10px; border: 1px solid var(--ramka); border-radius: 8px; }
+.zmien-krok input, .zmien-krok textarea { padding: 5px 8px; font-size: .88rem; }
+.edycja { flex-wrap: wrap; }

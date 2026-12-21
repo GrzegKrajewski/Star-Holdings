@@ -11,6 +11,7 @@
   </label>
   <div id="budynki"></div>
   <div id="piony"></div>
+  <label class="opcja"><input type="checkbox" id="cala" name="cala_wspolnota" value="1"> Wszystkie lokale wspólnoty <span class="szary">zamiast pionów, np. dla uchwały</span></label>
   <label>Właściciel
     <select name="wlasciciel_id">
       {% for u in uzytkownicy %}<option value="{{ u.id }}"{% if u.id == user.id %} selected{% endif %}>{{ u.imie_nazwisko }}</option>{% endfor %}
@@ -20,7 +21,7 @@
   <fieldset>
     <legend>Start z</legend>
     {% for p in presety %}
-    <label class="opcja"><input type="radio" name="szablon" value="{{ p.id }}"{% if p.id == 'remont_balkonow_z_inspektorem' %} checked{% endif %}> {{ p.nazwa }} <span class="szary">{{ p.kroki|length }} kroków</span></label>
+    <label class="opcja"><input type="radio" name="szablon" value="{{ p.id }}"{% if p.id == 'remont_z_inspektorem' %} checked{% endif %}{% if p.cala_wspolnota %} onchange="document.getElementById('cala').checked = true"{% endif %}> {{ p.nazwa }} <span class="szary">{{ p.kroki|length }} kroków{% if p.cala_wspolnota %} · wszystkie lokale wspólnoty{% endif %}</span></label>
     {% endfor %}
     <label class="opcja"><input type="radio" name="szablon" value="{{ wlasny }}"> Własny <span class="szary">sześć etapów bez kroków</span></label>
   </fieldset>

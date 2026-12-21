@@ -2,6 +2,10 @@
 
 Every recipient (To and Bcc) must fullmatch ALLOWED_EMAIL_PATTERN before any connection is made;
 an empty or broken pattern allows nobody. Never weaken this check (CLAUDE.md).
+
+Some hosts (Render's free tier) block outgoing SMTP on both 465 and 587. Every demo recipient is a
+plus-address of the demo mailbox itself, so in that case the very same message is delivered by IMAP
+APPEND into the demo INBOX. The send result says which channel delivered it ("smtp" or "imap").
 """
 
 from __future__ import annotations
@@ -11,16 +15,18 @@ import imaplib
 import re
 import smtplib
 import ssl
+import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from email import policy
 from email.header import decode_header, make_header
+from email.headerregistry import Address
 from email.message import EmailMessage, Message
 from email.parser import BytesParser
 from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, NamedTuple
 
 import psycopg
 
@@ -33,6 +39,16 @@ IMAP_HOST, IMAP_PORT = "imap.gmail.com", 993
 TIMEOUT_S = 30
 
 Attachment = tuple[str, str, bytes]   # (filename, mime type, content)
+
+CHANNEL_SMTP, CHANNEL_IMAP = "smtp", "imap"
+_last_channel: str | None = None      # the channel of the last delivery in this process (Opcje)
+
+
+class Sent(NamedTuple):
+    """What send() returns: the Message-ID and the channel that delivered it ("smtp" or "imap")."""
+
+    message_id: str
+    channel: str
 
 
 class RecipientRefused(ValueError):
@@ -100,11 +116,12 @@ def send(
     *,
     bcc: str | Iterable[str] = (),
     attachments: Iterable[Attachment] = (),
-) -> str:
-    """Send one plain-text UTF-8 email over SMTP SSL and return its Message-ID.
+) -> Sent:
+    """Send one plain-text UTF-8 email; returns its Message-ID and the delivering channel.
 
     Every recipient is checked before connecting: one bad address refuses the whole message.
-    Bcc addresses go only into the SMTP envelope, never into a header.
+    Bcc addresses go only into the SMTP envelope, never into a header. Recipients may carry a
+    display name ("Zarząd WM Lipowa 14 <a@x>"); it is kept in the To header.
     """
     to_list, bcc_list = _checked(to), _checked(bcc)
     if not to_list and not bcc_list:
@@ -113,7 +130,7 @@ def send(
 
     msg = EmailMessage(policy=policy.SMTP)
     msg["From"] = sender
-    msg["To"] = ", ".join(to_list) if to_list else "undisclosed-recipients:;"
+    msg["To"] = _to_header(to) if to_list else "undisclosed-recipients:;"
     msg["Subject"] = " ".join(subject.split())
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=sender.rpartition("@")[2] or None)
@@ -122,19 +139,32 @@ def send(
         maintype, _, subtype = (mime or "application/octet-stream").partition("/")
         msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=filename)
 
-    _deliver(msg, sender, password, to_list + bcc_list)
-    return str(msg["Message-ID"])
+    global _last_channel
+    channel = _deliver(msg, sender, password, to_list + bcc_list)
+    _last_channel = channel
+    log.info("Email %s delivered by %s to %d recipient(s).", msg["Message-ID"], channel,
+             len(to_list) + len(bcc_list))
+    return Sent(str(msg["Message-ID"]), channel)
 
 
-def _deliver(msg: EmailMessage, sender: str, password: str, recipients: list[str]) -> None:
-    """SMTP over SSL on 465; if the connection itself fails (some hosts block 465), STARTTLS on 587.
-    Gmail errors (login, refused recipient) are raised as they are, without a retry."""
+def _to_header(to: str | Iterable[str]) -> tuple[Address, ...]:
+    """The To header entries, display names kept ("Name <a@x>"); call only after _checked(to)."""
+    items = [to] if isinstance(to, str) else list(to)
+    return tuple(Address(display_name=name, addr_spec=addr)
+                 for name, addr in getaddresses([i for i in items if i and i.strip()]))
+
+
+def _deliver(msg: EmailMessage, sender: str, password: str, recipients: list[str]) -> str:
+    """Deliver and return the channel. SMTP over SSL on 465; if the connection itself fails (some
+    hosts block 465), STARTTLS on 587; if both fail with a network error and every recipient is
+    the demo mailbox, IMAP APPEND into its INBOX. Gmail's answers (login, refused recipient) are
+    raised as they are, without a retry or a fallback."""
     try:
         with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ssl.create_default_context(),
                               timeout=TIMEOUT_S) as smtp:
             smtp.login(sender, password)
             smtp.send_message(msg, from_addr=sender, to_addrs=recipients)
-        return
+        return CHANNEL_SMTP
     except smtplib.SMTPException:      # an answer from Gmail: no point trying another port
         raise
     except OSError as first:           # no connection on 465
@@ -143,10 +173,44 @@ def _deliver(msg: EmailMessage, sender: str, password: str, recipients: list[str
                 smtp.starttls(context=ssl.create_default_context())
                 smtp.login(sender, password)
                 smtp.send_message(msg, from_addr=sender, to_addrs=recipients)
+            return CHANNEL_SMTP
         except smtplib.SMTPException:
             raise
         except OSError as second:
-            raise OSError(f"serwer SMTP niedostępny (port {SMTP_PORT}: {first}; port {SMTP_STARTTLS_PORT}: {second})") from second
+            smtp_error = (f"serwer SMTP niedostępny (port {SMTP_PORT}: {first}; "
+                          f"port {SMTP_STARTTLS_PORT}: {second})")
+            if not _all_in_demo_mailbox(sender, recipients):
+                raise OSError(smtp_error) from second
+    log.warning("SMTP unreachable on %d and %d; delivering by IMAP APPEND to the demo INBOX.",
+                SMTP_PORT, SMTP_STARTTLS_PORT)
+    try:
+        _append_to_inbox(msg, sender, password)
+    except (imaplib.IMAP4.error, OSError) as e:
+        raise OSError(f"{smtp_error}; zapis przez IMAP też się nie udał: {e}") from e
+    return CHANNEL_IMAP
+
+
+def _all_in_demo_mailbox(sender: str, recipients: Sequence[str]) -> bool:
+    """True when every recipient is the sender's mailbox or one of its plus-addresses, so putting
+    the message into that INBOX is a real delivery and not a pretend one."""
+    local, _, domain = sender.strip().lower().partition("@")
+    if not local or not domain or not recipients:
+        return False
+    for address in recipients:
+        r_local, _, r_domain = address.strip().lower().partition("@")
+        if r_domain != domain or r_local.partition("+")[0] != local:
+            return False
+    return True
+
+
+def _append_to_inbox(msg: EmailMessage, address: str, password: str) -> None:
+    """IMAP APPEND of the exact RFC 822 message into INBOX, unread (as demo/inject_offers.py)."""
+    with imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT, ssl_context=ssl.create_default_context(),
+                           timeout=TIMEOUT_S) as imap:
+        imap.login(address, password)
+        typ, data = imap.append("INBOX", "", imaplib.Time2Internaldate(time.time()), msg.as_bytes())
+        if typ != "OK":
+            raise OSError(f"serwer IMAP odrzucił wiadomość: {data!r}")
 
 
 # ---------------------------------------------------------------- receive
@@ -329,19 +393,21 @@ def record_sent(
     temat: str,
     tresc: str,
     aktor: str,
+    kanal: str = CHANNEL_SMTP,
 ) -> int:
-    """Store a sent email in app.wiadomosc and log `email_wyslany` on its project and step."""
+    """Store a sent email in app.wiadomosc (tryb = the delivering channel) and log `email_wyslany`."""
     adres = do_adres if isinstance(do_adres, str) else ", ".join(do_adres)
     now = demo_now(conn)
     wiadomosc_id = int(conn.execute(
         "INSERT INTO app.wiadomosc (projekt_id, krok, szablon, kanal, do_adres, temat, tresc_wyslana, "
         "status, tryb, utworzyl, przekazal, utworzono, przekazano) "
-        "VALUES (%s, %s, %s, 'email', %s, %s, %s, 'przekazana', 'smtp', %s, %s, %s, %s) RETURNING id",
+        "VALUES (%s, %s, %s, 'email', %s, %s, %s, 'przekazana', %s, %s, %s, %s, %s) RETURNING id",
         (projekt_id, None if krok_id is None else str(krok_id), szablon, adres, temat, tresc,
-         aktor, aktor, now, now),
+         kanal, aktor, aktor, now, now),
     ).fetchone()["id"])
     log_event(conn, projekt_id, "email_wyslany", aktor, krok=krok_id,
-              dane={"wiadomosc_id": wiadomosc_id, "do": adres, "temat": temat, "szablon": szablon},
+              dane={"wiadomosc_id": wiadomosc_id, "do": adres, "temat": temat, "szablon": szablon,
+                    "kanal": kanal},
               czas=now)
     return wiadomosc_id
 
@@ -366,4 +432,13 @@ def status() -> dict[str, Any]:
         "ready": bool(address and password and pattern_valid),
         "smtp": f"{SMTP_HOST}:{SMTP_PORT}",
         "imap": f"{IMAP_HOST}:{IMAP_PORT}",
+        "kanal": _last_channel,
+        "kanal_opis": CHANNEL_LABEL.get(_last_channel or "", CHANNEL_LABEL[""]),
     }
+
+
+CHANNEL_LABEL = {
+    "": f"SMTP (porty {SMTP_PORT}/{SMTP_STARTTLS_PORT}), zapasowo IMAP do skrzynki demo",
+    CHANNEL_SMTP: "SMTP (ostatnia wiadomość)",
+    CHANNEL_IMAP: "IMAP – SMTP zablokowany, wiadomość dopisana do skrzynki demo",
+}

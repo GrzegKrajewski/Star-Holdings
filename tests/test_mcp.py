@@ -78,7 +78,7 @@ def bolek() -> dict[str, Any]:
 def project(db_ready: None) -> Iterator[dict[str, Any]]:
     """A fresh project owned by bolek; soft-deleted afterwards so the demo never sees it."""
     pid = projects.create_project("bolek", wspolnota_id=1, budynek_id=1, piony=[3, 4, 5], owner_id=bolek()["id"],
-                                  start_plan=None, szablon="remont_balkonow_z_inspektorem")
+                                  start_plan=None, szablon="remont_z_inspektorem")
     steps = db.rows("SELECT id, etap_nr, nazwa FROM app.krok_projektu WHERE projekt_id = %s AND usunieto IS NULL "
                     "ORDER BY etap_nr, kolejnosc, id", (pid,))
     yield {"id": pid, "kod": db.row("SELECT kod FROM app.projekt WHERE id = %s", (pid,))["kod"], "kroki": steps}
@@ -109,7 +109,7 @@ def test_projekt_shows_stages_and_numbered_steps_without_personal_data(project: 
     step = out["etapy"][0]["kroki"][1]
     assert step["numer"] == "1.2" and step["status"] == "Nie rozpoczęty" and step["po_terminie"] is False
     assert step["wlasciciel"] == bolek()["imie_nazwisko"]
-    assert set(step) == {"numer", "nazwa", "typ", "tor", "status", "opcjonalny", "wlasciciel", "termin", "po_terminie"}
+    assert set(step) == {"numer", "nazwa", "bloki", "tor", "status", "opcjonalny", "wlasciciel", "termin", "po_terminie"}
     assert "@" not in text and "telefon" not in text and "konto" not in text
     with pytest.raises(ToolError, match="Nie ma projektu"):
         mcp_server.projekt("PRJ-NIE-ISTNIEJE")

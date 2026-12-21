@@ -10,6 +10,9 @@ Writes into demo/dokumenty/:
   (kontrahent 4, slab renovation, VAT 8 %) and Kontrola Budowlana (kontrahent 8, lump sum, VAT 23 %).
 - manifest.json: every file with its sender, key figures and sha256, plus the contracts
   (app.umowa) the seed should create so the invoices match.
+- The documents of the demo cases (docs/DEMO_CASES.md: board resolutions and emails, more offers,
+  contracts signed in person or by email, notices, protocols, the owners' resolution and its vote
+  cards), made by demo.case_documents and listed in the manifest under "sprawy".
 
 The output is deterministic: same CRM, same bytes. documents_data() gives the same figures in Python.
 """
@@ -84,8 +87,10 @@ INSPECTOR_SCOPE = (
 )
 INSPECTOR_OFFERS: tuple[dict[str, Any], ...] = (
     {"kontrahent_id": 6, "numer": "IN/27/014", "ryczalt_netto": "6500.00", "waznosc_dni": 30,
+     "data": date(2027, 5, 10),   # asked by phone, uploaded by hand on 10 May (docs/DEMO_CASES.md)
      "wizyty": "co najmniej 1 wizyta w tygodniu i na każde wezwanie wykonawcy"},
     {"kontrahent_id": 7, "numer": "NT/2027/09", "ryczalt_netto": "5800.00", "waznosc_dni": 60,
+     "data": date(2027, 5, 10),
      "wizyty": "wizyty w uzgodnionym harmonogramie, nie rzadziej niż co 10 dni"},
 )
 VAT_OFFER_CONTRACTOR = Decimal("8")
@@ -234,7 +239,7 @@ def documents_data(plus_address: Callable[[str], str] = config.plus_address) -> 
         docs.append({
             "kind": "oferta_inspektor", "file": f"oferta_{k['tag']}_lipowa14.pdf",
             "kontrahent_id": k["id"], "company": k["nazwa"], "nip": k["nip"], "sender_email": k["email"],
-            "number": spec["numer"], "date": DEMO_DAY, "budynek_id": DEMO["budynek_id"],
+            "number": spec["numer"], "date": spec["data"], "budynek_id": DEMO["budynek_id"],
             "scope": INSPECTOR_SCOPE, "visits": spec["wizyty"], "licence": k["uprawnienia"],
             "net": net, "vat_rate": VAT_INSPECTOR, "vat": vat, "gross": net + vat,
             "validity_days": spec["waznosc_dni"],
@@ -354,9 +359,10 @@ def _contractor_pdf(doc: dict[str, Any], k: dict[str, Any], to: dict[str, Any]) 
     _letterhead(pdf, k, to, doc["date"])
     pdf.text_line(f"OFERTA nr {doc['number']}", size=14, bold=True, align="C", h=7)
     pdf.gap(2)
+    piony, pietra = doc.get("piony", DEMO["piony"]), doc.get("pietra", DEMO["pietra"])
     pdf.text_line(f"Dotyczy: remontu płyt balkonowych w budynku przy ul. {_locative(to['ulica'])} {to['numer']} "
-                  f"w Warszawie, piony {DEMO['piony'][0]}–{DEMO['piony'][-1]} "
-                  f"(lokale na piętrach {DEMO['pietra'][0]}–{DEMO['pietra'][-1]}).", size=10)
+                  f"w Warszawie, piony {piony[0]}–{piony[-1]} "
+                  f"(lokale na piętrach {pietra[0]}–{pietra[-1]}).", size=10)
     pdf.gap(4)
 
     pdf.set_font("DejaVu", "", 8.5)
@@ -530,12 +536,23 @@ def make_documents(out_dir: Path = OUT_DIR,
         files.append({**doc, "mime": "application/pdf" if doc["file"].endswith(".pdf") else "application/xml",
                       "size": len(content), "sha256": hashlib.sha256(content).hexdigest()})
 
+    from demo.case_documents import case_documents   # imports this module, so not at the top
+
+    case_files, case_extra = case_documents(plus_address, data["contracts"])
+    sprawy: list[dict[str, Any]] = []
+    for name, content, entry in case_files:
+        (out_dir / name).write_bytes(content)
+        sprawy.append({"plik": name, **entry, "mime": "application/pdf" if name.endswith(".pdf") else "application/xml",
+                       "size": len(content), "sha256": hashlib.sha256(content).hexdigest()})
+
     manifest = _jsonable({
         "note": f"{SYNTH}. Wygenerowane przez python -m demo.make_documents.",
         "files": files,
         "demo_project": data["demo_project"],
         "settlement_project": data["settlement_project"],
         "contracts": data["contracts"],
+        "sprawy": sprawy,       # documents of the demo cases, docs/DEMO_CASES.md
+        **case_extra,
     })
     (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                                            encoding="utf-8")
@@ -549,7 +566,10 @@ def main() -> int:
     manifest = make_documents()
     for f in manifest["files"]:
         print(f"{f['file']:<40} {f['kind']:<17} brutto {f['gross']:>10} zł")
-    print(f"Zapisano {len(manifest['files'])} plików i manifest.json w {OUT_DIR}")
+    for f in manifest["sprawy"]:
+        print(f"{f['plik']:<48} {f['projekt']:<4} krok {f['krok']:<4} {f['tytul']}")
+    print(f"Zapisano {len(manifest['files'])} plików, {len({f['plik'] for f in manifest['sprawy']})} dokumentów "
+          f"spraw i manifest.json w {OUT_DIR}")
     return 0
 
 

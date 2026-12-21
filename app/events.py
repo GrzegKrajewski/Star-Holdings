@@ -1,10 +1,14 @@
 """Events and the demo clock (APP_SPEC 6.1, 8.2). Every write pairs with one app.zdarzenie row.
 
 "Now" is the demo date from app.ustawienia (zegar_demo) with the current Warsaw time of day.
+The demo seed backdates its history with `at(when)`, which makes the app's own services read that time.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, datetime
 from typing import Any
 
@@ -21,7 +25,23 @@ CZLOWIEK = "czlowiek"
 AI = "ai"
 
 
+_FROZEN: ContextVar[datetime | None] = ContextVar("demo_now_frozen", default=None)
+
+
+@contextmanager
+def at(when: datetime) -> Iterator[None]:
+    """Run app code as if the demo clock read `when` (only the demo seed does this)."""
+    token = _FROZEN.set(when)
+    try:
+        yield
+    finally:
+        _FROZEN.reset(token)
+
+
 def demo_now(conn: psycopg.Connection[Any]) -> datetime:
+    frozen = _FROZEN.get()
+    if frozen is not None:
+        return frozen
     return conn.execute(DEMO_NOW_SQL).fetchone()["teraz"]
 
 

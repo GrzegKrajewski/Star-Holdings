@@ -1,0 +1,155 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+  <Naglowek>
+    <KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+    <WariantFormularza>3</WariantFormularza>
+    <DataWytworzeniaFa>2026-10-23T10:00:00Z</DataWytworzeniaFa>
+    <SystemInfo>Remonty POC – dane syntetyczne</SystemInfo>
+  </Naglowek>
+  <Podmiot1>
+    <DaneIdentyfikacyjne>
+      <NIP>6888636772</NIP>
+      <Nazwa>Renowa Budownictwo Sp. j.</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Hutnicza 3</AdresL1>
+      <AdresL2>01-061 Warszawa</AdresL2>
+    </Adres>
+  </Podmiot1>
+  <Podmiot2>
+    <DaneIdentyfikacyjne>
+      <NIP>7001338905</NIP>
+      <Nazwa>Wspólnota Mieszkaniowa Sasanki 3</Nazwa>
+    </DaneIdentyfikacyjne>
+    <Adres>
+      <KodKraju>PL</KodKraju>
+      <AdresL1>ul. Sasanki 3</AdresL1>
+      <AdresL2>02-693 Warszawa</AdresL2>
+    </Adres>
+    <JST>2</JST>
+    <GV>2</GV>
+  </Podmiot2>
+  <Fa>
+    <KodWaluty>PLN</KodWaluty>
+    <P_1>2026-10-23</P_1>
+    <P_1M>Warszawa</P_1M>
+    <P_2>FV/R/2026/10/112</P_2>
+    <P_6>2026-10-20</P_6>
+    <P_13_2>61088.00</P_13_2>
+    <P_14_2>4887.04</P_14_2>
+    <P_15>65975.04</P_15>
+    <Adnotacje>
+      <P_16>2</P_16>
+      <P_17>2</P_17>
+      <P_18>2</P_18>
+      <P_18A>1</P_18A>
+      <Zwolnienie>
+        <P_19N>1</P_19N>
+      </Zwolnienie>
+      <NoweSrodkiTransportu>
+        <P_22N>1</P_22N>
+      </NoweSrodkiTransportu>
+      <P_23>2</P_23>
+      <PMarzy>
+        <P_PMarzyN>1</P_PMarzyN>
+      </PMarzy>
+    </Adnotacje>
+    <RodzajFaktury>VAT</RodzajFaktury>
+    <FaWiersz>
+      <NrWierszaFa>1</NrWierszaFa>
+      <P_7>Remont płyty balkonowej</P_7>
+      <P_8A>m²</P_8A>
+      <P_8B>25.00</P_8B>
+      <P_9A>670.00</P_9A>
+      <P_11>16750.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>2</NrWierszaFa>
+      <P_7>Wymiana balustrady stalowej ocynkowanej</P_7>
+      <P_8A>szt</P_8A>
+      <P_8B>4.00</P_8B>
+      <P_9A>1420.00</P_9A>
+      <P_11>5680.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>3</NrWierszaFa>
+      <P_7>Obróbki blacharskie krawędzi płyty</P_7>
+      <P_8A>mb</P_8A>
+      <P_8B>12.00</P_8B>
+      <P_9A>92.00</P_9A>
+      <P_11>1104.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>4</NrWierszaFa>
+      <P_7>Remont płyty balkonowej</P_7>
+      <P_8A>m²</P_8A>
+      <P_8B>20.40</P_8B>
+      <P_9A>670.00</P_9A>
+      <P_11>13668.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>5</NrWierszaFa>
+      <P_7>Wymiana balustrady stalowej ocynkowanej</P_7>
+      <P_8A>szt</P_8A>
+      <P_8B>4.00</P_8B>
+      <P_9A>1420.00</P_9A>
+      <P_11>5680.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>6</NrWierszaFa>
+      <P_7>Obróbki blacharskie krawędzi płyty</P_7>
+      <P_8A>mb</P_8A>
+      <P_8B>12.00</P_8B>
+      <P_9A>92.00</P_9A>
+      <P_11>1104.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>7</NrWierszaFa>
+      <P_7>Remont płyty balkonowej</P_7>
+      <P_8A>m²</P_8A>
+      <P_8B>15.40</P_8B>
+      <P_9A>670.00</P_9A>
+      <P_11>10318.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>8</NrWierszaFa>
+      <P_7>Wymiana balustrady stalowej ocynkowanej</P_7>
+      <P_8A>szt</P_8A>
+      <P_8B>4.00</P_8B>
+      <P_9A>1420.00</P_9A>
+      <P_11>5680.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <FaWiersz>
+      <NrWierszaFa>9</NrWierszaFa>
+      <P_7>Obróbki blacharskie krawędzi płyty</P_7>
+      <P_8A>mb</P_8A>
+      <P_8B>12.00</P_8B>
+      <P_9A>92.00</P_9A>
+      <P_11>1104.00</P_11>
+      <P_12>8</P_12>
+    </FaWiersz>
+    <Platnosc>
+      <TerminPlatnosci>
+        <Termin>2026-11-06</Termin>
+      </TerminPlatnosci>
+      <FormaPlatnosci>6</FormaPlatnosci>
+      <RachunekBankowy>
+        <NrRB>26408572169666309329981996</NrRB>
+      </RachunekBankowy>
+    </Platnosc>
+  </Fa>
+  <Stopka>
+    <Informacje>
+      <StopkaFaktury>Dane syntetyczne – faktura wygenerowana na potrzeby demonstracji.</StopkaFaktury>
+    </Informacje>
+  </Stopka>
+</Faktura>

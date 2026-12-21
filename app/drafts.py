@@ -1,7 +1,7 @@
 """AI drafts (APP_SPEC 4, 8.2; P9): a draft is an app.wiadomosc row with status 'szkic'.
 
 Nothing is sent, saved or charged without a person's click. Sending marks the row 'przekazana'
-(mode 'smtp'), logs `email_wyslany` on the project and step, records the person's outcome for an
+(mode 'smtp', or 'imap' when the host blocks SMTP), logs `email_wyslany` on the project and step, records the person's outcome for an
 AI draft (accepted/edited/rejected: the edit rate) and starts the step if it had not started.
 Placeholders such as {imie_nazwisko} or {adres} are filled here, after the AI call.
 """
@@ -9,6 +9,7 @@ Placeholders such as {imie_nazwisko} or {adres} are filled here, after the AI ca
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -20,6 +21,8 @@ GENERIC = {"imie_nazwisko": "Szanowni Państwo", "adres": "", "numer_lokalu": ""
            "osoba_kontaktowa": "Szanowni Państwo", "podpis": "Administrator"}
 
 Recipient = tuple[str, dict[str, str]]          # (email, placeholder values for that recipient)
+# Two extra keys in a recipient's values name the recipient (they are never placeholders in a text):
+NAME, ROLE = "adresat_nazwa", "adresat_rola"
 Attachment = tuple[str, str, bytes]             # (filename, mime, bytes)
 
 
@@ -100,20 +103,25 @@ def send(aktor: str, wid: int, *, temat: str, tresc: str, recipients: Sequence[R
         _load(conn, wid)                 # fail early if already sent
         who = conn.execute("SELECT imie_nazwisko FROM app.uzytkownik WHERE login = %s", (aktor,)).fetchone()
     sign = {"podpis": who["imie_nazwisko"] if who else GENERIC["podpis"]}
+    channels: list[str] = []
     if bcc_mode:
-        mail.send([mail_from()], fill(temat, sign), fill(tresc, sign), bcc=[a for a, _ in recipients], attachments=files)
+        channels.append(mail.send([mail_from()], fill(temat, sign), fill(tresc, sign),
+                                  bcc=[a for a, _ in recipients], attachments=files).channel)
     else:
         for address, values in recipients:
-            mail.send([address], fill(temat, {**sign, **values}), fill(tresc, {**sign, **values}), attachments=files)
+            channels.append(mail.send([header_address(address, values)], fill(temat, {**sign, **values}),
+                                      fill(tresc, {**sign, **values}), attachments=files).channel)
+    tryb = ",".join(sorted(set(channels)))       # "smtp", "imap" (SMTP blocked) or both
     with db.tx(aktor, "Wyślij") as conn:
         d = _load(conn, wid)
         edited = (tresc or "").strip() != (d["tresc_szkic"] or "").strip() or (temat or "") != (d["temat"] or "")
         conn.execute(
-            "UPDATE app.wiadomosc SET status = 'przekazana', tryb = 'smtp', temat = %s, tresc_wyslana = %s, "
+            "UPDATE app.wiadomosc SET status = 'przekazana', tryb = %s, temat = %s, tresc_wyslana = %s, "
             "do_adres = %s, przekazal = %s, przekazano = %s, edytowano = %s WHERE id = %s",
-            (temat, tresc, ", ".join(a for a, _ in recipients), aktor, events.demo_now(conn), edited, wid))
+            (tryb, temat, tresc, ", ".join(a for a, _ in recipients), aktor, events.demo_now(conn), edited, wid))
         events.log_event(conn, d["projekt_id"], "email_wyslany", aktor, krok=d["krok"],
-                         dane={"wiadomosc_id": wid, "adresaci": len(recipients), "akcja": d["szablon"]})
+                         dane={"wiadomosc_id": wid, "adresaci": len(recipients), "akcja": d["szablon"],
+                               "kanal": tryb})
         _outcome(conn, d, "edited" if edited else "accepted", aktor)
     return wid
 
@@ -140,11 +148,75 @@ def reject(aktor: str, wid: int) -> int:
     return wid
 
 
+def who(address: str, values: Mapping[str, str]) -> dict[str, str]:
+    """{"nazwa", "rola", "adres"} for showing a recipient as "Name (role)" with the address after it."""
+    return {"nazwa": (values.get(NAME) or values.get("firma") or values.get("imie_nazwisko") or "").strip(),
+            "rola": (values.get(ROLE) or "").strip(), "adres": address}
+
+
+def who_all(recipients: Sequence[Recipient]) -> list[dict[str, str]]:
+    return [who(a, v) for a, v in recipients]
+
+
+def header_address(address: str, values: Mapping[str, str]) -> str:
+    """'"Name (role)" <address>' for the To header; the bare address when there is no name.
+    Display names are added here, after any AI call: an AI input never holds an address."""
+    w = who(address, values)
+    if not w["nazwa"] or w["nazwa"] == GENERIC["imie_nazwisko"]:
+        return address
+    name = f"{w['nazwa']} ({w['rola']})" if w["rola"] else w["nazwa"]
+    return '"' + name.replace("\\", "").replace('"', "'") + f'" <{address}>'
+
+
 def mail_from() -> str:
     return mail.status()["address"] or ""
 
 
 def zarzad_recipients(wspolnota_id: int) -> list[Recipient]:
-    rows = db.rows("SELECT imie, nazwisko, email FROM crm.v_zarzad WHERE wspolnota_id = %s AND email IS NOT NULL "
-                   "ORDER BY funkcja DESC, nazwisko", (wspolnota_id,))
-    return [(r["email"], {"imie_nazwisko": f"{r['imie']} {r['nazwisko']}"}) for r in rows]
+    rows = db.rows("SELECT z.imie, z.nazwisko, z.email, z.funkcja, w.nazwa AS wspolnota FROM crm.v_zarzad z "
+                   "JOIN crm.wspolnota w ON w.id = z.wspolnota_id "
+                   "WHERE z.wspolnota_id = %s AND z.email IS NOT NULL ORDER BY z.funkcja DESC, z.nazwisko",
+                   (wspolnota_id,))
+    return [(r["email"], {"imie_nazwisko": f"{r['imie']} {r['nazwisko']}",
+                          ROLE: f"{r['funkcja']}, {short_wspolnota(r['wspolnota'])}"}) for r in rows]
+
+
+NAMED_SQL = """
+SELECT lower(o.email) AS adres, o.imie || ' ' || o.nazwisko AS nazwa, z.funkcja, w.nazwa AS wspolnota
+FROM crm.wlasciciel o
+LEFT JOIN crm.zarzad_czlonek z ON z.wlasciciel_id = o.id
+LEFT JOIN crm.wspolnota w ON w.id = z.wspolnota_id
+WHERE lower(o.email) = ANY(%(a)s)
+UNION ALL
+SELECT lower(email), nazwa, typ, NULL FROM crm.kontrahent WHERE lower(email) = ANY(%(a)s)
+UNION ALL
+SELECT lower(email), imie || ' ' || nazwisko, 'administrator', NULL FROM crm.administrator
+WHERE lower(email) = ANY(%(a)s)
+"""
+
+
+def named(do_adres: str | None) -> list[dict[str, str]]:
+    """'a@x, b@y' (app.wiadomosc.do_adres) -> [{nazwa, rola, adres}] from the CRM; unknown addresses
+    keep an empty name. The demo account itself (BCC sends) is shown as the administration."""
+    addresses = [a.strip() for a in (do_adres or "").split(",") if a.strip()]
+    if not addresses:
+        return []
+    found: dict[str, dict[str, str]] = {}
+    for r in db.rows(NAMED_SQL, {"a": [a.lower() for a in addresses]}):
+        if r["wspolnota"]:
+            rola = f"{r['funkcja']}, {short_wspolnota(r['wspolnota'])}"
+        else:
+            rola = r["funkcja"] or "właściciel lokalu"
+        found.setdefault(r["adres"], {"nazwa": r["nazwa"], "rola": rola})
+    own = mail_from().lower()
+    out = []
+    for a in addresses:
+        hit = found.get(a.lower()) or ({"nazwa": "Skrzynka administracji", "rola": "demo"} if a.lower() == own
+                                       else {"nazwa": "", "rola": ""})
+        out.append({**hit, "adres": a})
+    return out
+
+
+def short_wspolnota(nazwa: str | None) -> str:
+    """'Wspólnota Mieszkaniowa Lipowa 14' -> 'WM Lipowa 14'."""
+    return (nazwa or "").replace("Wspólnota Mieszkaniowa", "WM").strip()

@@ -1,0 +1,4 @@
+{# Recipients as "Name (role)" with the address smaller after it. `adresaci`: strings or {nazwa, rola, adres}. #}
+{% macro lista(adresaci) -%}
+{% for a in adresaci %}{% if a is mapping %}<span class="adresat">{{ a.nazwa or a.adres }}{% if a.rola %} ({{ a.rola }}){% endif %}{% if a.nazwa and a.adres %} <small>{{ a.adres }}</small>{% endif %}</span>{% else %}{{ a }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}
+{%- endmacro %}

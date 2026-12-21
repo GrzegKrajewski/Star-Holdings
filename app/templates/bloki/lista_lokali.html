@@ -1,0 +1,133 @@
+{# Block lista_lokali: the project's lokale with the template's columns (cfg.kolumny). One Zapisz saves every
+   editable column; inputs belong to the form by its id, so the table stays one table. #}
+{% set b = blok %}
+{% set k = b.kolumny %}
+{% set fid = 'lista-' ~ krok.id %}
+<section>
+  <h3>Lokale</h3>
+  {% if b.piony_budynku %}
+  <form method="post" action="/bloki/{{ krok.id }}/lista/piony" class="wiersz">
+    {% for x in b.piony_budynku %}<label class="opcja"><input type="checkbox" name="piony" value="{{ x.pion }}"{% if x.wybrany %} checked{% endif %}> Pion {{ x.pion }} <span class="szary">{{ x.z_balkonem }} z balkonem</span></label>{% endfor %}
+    <button class="drugorzedny">Zapisz piony</button>
+  </form>
+  {% endif %}
+  {% if b.podsumowanie %}
+  <div class="podsumowanie">{% for s in b.podsumowanie %}<div><strong>{{ s.n }}</strong><span class="szary"><span class="dot {{ s.dot }}"></span> {{ s.etykieta }}</span></div>{% endfor %}</div>
+  {% endif %}
+  {% if b.glosowanie %}{% set g = b.glosowanie %}
+  <div class="podsumowanie">
+    <div><strong>{{ g.za.proc|liczba }}%</strong><span class="szary"><span class="dot zakonczony"></span> za ({{ g.za.n }})</span></div>
+    <div><strong>{{ g.przeciw.proc|liczba }}%</strong><span class="szary"><span class="dot zablokowany"></span> przeciw ({{ g.przeciw.n }})</span></div>
+    <div><strong>{{ g.wstrzymuje.proc|liczba }}%</strong><span class="szary"><span class="dot w_toku"></span> wstrzymuje się ({{ g.wstrzymuje.n }})</span></div>
+    <div><strong>{{ g.brak.proc|liczba }}%</strong><span class="szary"><span class="dot"></span> bez głosu ({{ g.brak.n }})</span></div>
+    <div><strong>{{ 'podjęta' if g.podjeta else 'niepodjęta' }}</strong><span class="szary">uchwała (udziały)</span></div>
+  </div>
+  {% endif %}
+  {% if b.lokale %}
+  {% if b.edycja %}<form id="{{ fid }}" method="post" action="/bloki/{{ krok.id }}/lista"></form>{% endif %}
+  <table class="tabela">
+    <thead><tr>
+      <th class="liczba">Lokal</th><th class="liczba">Pion</th><th class="liczba">Piętro</th><th>Właściciel</th>
+      {% if 'glos' in k %}<th class="liczba">Udział (%)</th><th>Głos</th>{% endif %}
+      {% if 'm2_rejestr' in k %}<th class="liczba">m² z rejestru</th>{% endif %}
+      {% if 'koszt' in k %}<th class="liczba">m² do umowy</th><th class="liczba">Koszt płyty netto</th>{% endif %}
+      {% if 'm2_umowa' in k %}<th class="liczba">m² z rejestru</th><th>m² uzgodnione</th><th>Źródło</th>{% endif %}
+      {% if 'gotowosc' in k %}<th>Gotowość</th>{% endif %}
+      {% if 'm2_przyjete' in k %}<th class="liczba">m² z umowy</th><th>m² przyjęte</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for l in b.lokale %}
+      <tr{% if l.flaga or l.rozne %} class="flaga"{% endif %}>
+        <td class="liczba">{% if 'gotowosc' in k %}<span class="dot {{ l.dot }}"></span> {% elif 'glos' in k %}<span class="dot {{ l.dot_glos }}"></span> {% endif %}{{ l.numer_lokalu }}</td>
+        <td class="liczba">{{ l.pion }}</td><td class="liczba">{{ l.pietro }}</td>
+        {% set kontakt = l.telefon if l.gotowosc in ('przeszkoda', 'odmowa') else (l.email or l.telefon or '') %}
+        <td>{{ l.wlasciciel }}<div class="szary kontakt" title="{{ kontakt }}">{{ kontakt }}</div></td>
+        {% if 'glos' in k %}
+        <td class="liczba">{{ l.udzial_txt }}</td>
+        <td class="wiersz">
+          <select name="glos_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Głos, lokal {{ l.numer_lokalu }}">
+            <option value="">brak</option>{% for v, label in b.glosy %}<option value="{{ v }}"{% if l.glos == v %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <select name="glos_kanal_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Kanał"><option value="">kanał</option>{% for v, nazwa in b.glos_kanaly %}<option value="{{ v }}"{% if v == l.glos_kanal %} selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
+          <input type="date" name="glos_data_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.glos_data.isoformat() if l.glos_data else '' }}" aria-label="Data głosu">
+        </td>
+        {% endif %}
+        {% if 'm2_rejestr' in k %}<td class="liczba">{{ l.m2_ewidencja_txt }}</td>{% endif %}
+        {% if 'koszt' in k %}<td class="liczba">{{ l.m2_umowa_txt }}</td><td class="liczba">{{ l.koszt_txt or '–' }}</td>{% endif %}
+        {% if 'm2_umowa' in k %}
+        <td class="liczba">{{ l.m2_ewidencja_txt }}</td>
+        <td><input name="m2_umowa_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.m2_umowa_input }}" inputmode="decimal" size="7" aria-label="m² uzgodnione, lokal {{ l.numer_lokalu }}"></td>
+        <td class="szary">{{ l.zrodlo }}</td>
+        {% endif %}
+        {% if 'gotowosc' in k %}
+        <td class="wiersz">
+          <select name="gotowosc_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Status">{% for s in b.statusy %}<option value="{{ s }}"{% if s == l.gotowosc %} selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+          <select name="kanal_{{ l.lokal_id }}" form="{{ fid }}" aria-label="Kanał"><option value="">kanał</option>{% for v, nazwa in b.kanaly %}<option value="{{ v }}"{% if v == l.gotowosc_kanal %} selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
+          <input type="date" name="data_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.gotowosc_data.isoformat() if l.gotowosc_data else '' }}" aria-label="Data">
+          <input name="opis_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.gotowosc_opis or '' }}" placeholder="uwagi" size="14" aria-label="Uwagi">
+        </td>
+        {% endif %}
+        {% if 'm2_przyjete' in k %}
+        <td class="liczba">{{ l.m2_umowa_txt }}</td>
+        <td><input name="m2_przyjete_{{ l.lokal_id }}" form="{{ fid }}" value="{{ l.m2_przyjete_input }}" inputmode="decimal" size="7" aria-label="m² przyjęte, lokal {{ l.numer_lokalu }}"></td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <td colspan="4">Razem · {{ b.lokale|length }} lok.</td>
+      {% if 'glos' in k %}<td></td><td></td>{% endif %}
+      {% if 'm2_rejestr' in k %}<td class="liczba">{{ b.sumy.m2_ewidencja }}</td>{% endif %}
+      {% if 'koszt' in k %}<td class="liczba">{{ b.sumy.m2_umowa }}</td><td class="liczba">{{ b.koszt.netto_plyty if b.koszt else '' }}</td>{% endif %}
+      {% if 'm2_umowa' in k %}<td class="liczba">{{ b.sumy.m2_ewidencja }}</td><td class="liczba">{{ b.sumy.m2_umowa }}</td><td></td>{% endif %}
+      {% if 'gotowosc' in k %}<td></td>{% endif %}
+      {% if 'm2_przyjete' in k %}<td class="liczba">{{ b.sumy.m2_umowa }}</td><td class="liczba">{{ b.sumy.m2_przyjete }}{% if b.sumy.rozne %} · {{ b.sumy.rozne }} lok. inne niż w umowie{% endif %}</td>{% endif %}
+    </tr></tfoot>
+  </table>
+  {% if b.edycja %}<div class="akcje"><button form="{{ fid }}">Zapisz</button></div>{% endif %}
+  {% else %}<p class="szary">Projekt nie ma lokali w zakresie.</p>{% endif %}
+</section>
+
+{% if 'koszt' in k %}
+<section>
+  <h3>Koszt</h3>
+  {% if b.oferta %}
+  <div class="podsumowanie">
+    <div><span class="szary">Oferta</span><strong>{{ b.oferta.firma }}</strong></div>
+    <div><span class="szary">Cena za m² netto</span><strong>{{ b.oferta.cena_m2 or '–' }} zł</strong></div>
+    {% if b.koszt %}<div><span class="szary">m² płyt</span><strong>{{ b.koszt.m2 }}</strong></div><div><span class="szary">Brutto</span><strong>{{ b.koszt.brutto }} zł</strong></div>{% endif %}
+  </div>
+  {% endif %}
+  {% if b.koszt_blad %}<p class="szary">{{ b.koszt_blad }}</p>{% endif %}
+  {% if b.koszt %}
+  <table class="tabela">
+    <thead><tr><th>Pozycja</th><th class="liczba">Ilość</th><th class="liczba">Cena jedn. netto</th><th class="liczba">Wartość netto</th></tr></thead>
+    <tbody>
+      {% for x in b.koszt.piony %}<tr><td>Płyty balkonowe – pion {{ x.pion }} ({{ x.lokale }} lok.)</td><td class="liczba">{{ x.m2 }} m²</td><td class="liczba">{{ b.koszt.cena_m2 }}</td><td class="liczba">{{ x.netto }}</td></tr>{% endfor %}
+      {% for x in b.koszt.pozycje %}<tr><td>{{ x.opis }}</td><td class="liczba">{{ x.ilosc }} {{ x.jm }}</td><td class="liczba">{{ x.cena }}</td><td class="liczba">{{ x.netto }}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">Razem netto</td><td class="liczba">{{ b.koszt.netto }}</td></tr>
+      <tr><td colspan="3">VAT {{ b.koszt.stawka }}%</td><td class="liczba">{{ b.koszt.vat }}</td></tr>
+      <tr><td colspan="3">Razem brutto</td><td class="liczba">{{ b.koszt.brutto }}</td></tr>
+    </tfoot>
+  </table>
+  {% endif %}
+  {% if b.porownanie %}
+  <h3>Rozbieżności oferta – rejestr</h3>
+  <table class="tabela">
+    <thead><tr><th>Pion</th><th class="liczba">m² z rejestru</th><th class="liczba">m² z oferty</th><th class="liczba">Różnica</th><th></th></tr></thead>
+    <tbody>
+      {% for r in b.porownanie %}
+      <tr{% if r.flaga %} class="flaga"{% endif %}><td>Pion {{ r.pion }}</td><td class="liczba">{{ r.ewidencja }}</td><td class="liczba">{{ r.oferta }}</td><td class="liczba">{{ r.roznica }}</td>
+        <td>{% if r.flaga %}{{ 'uzgodnione' if r.uzgodnione else 'do uzgodnienia' }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="akcje">
+    <form method="post" action="/bloki/{{ krok.id }}/lista/potwierdz"><button>Potwierdź zakres i koszt</button></form>
+    {% if b.potwierdzono %}<span class="szary">Potwierdzone: {{ b.potwierdzono.kto }} · {{ b.potwierdzono.czas|czas }}{% if b.potwierdzono.dane.brutto %} · {{ b.potwierdzono.dane.brutto|liczba }} zł brutto{% endif %}</span>{% endif %}
+  </div>
+</section>
+{% endif %}

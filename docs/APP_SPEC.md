@@ -117,19 +117,19 @@ The “Nowy projekt” button opens a form:
 
 **Header:** name, wspólnota, owner selector (6.4), status chip, progress, and Zablokuj / Odblokuj with a reason.
 
-**Left column (about 30%):** the six L1 stages as a list. Each shows its number, name, status dot and “done/total”. Only the selected stage expands to show its L2 steps: number, name, track tag (for example Wykonawca or Inspektor), owner initials and status dot. On load, the first stage with open steps is selected.
+**Left column (about 30%):** the L1 stages of the project's template as a list (six for a renovation, four for an uchwała). Each shows its number, name, status dot and “done/total”. Only the selected stage expands to show its L2 steps: number, name, track tag (for example Wykonawca or Inspektor), owner initials and status dot. On load, the first stage with open steps is selected.
 
 **Right column:** the selected step.
 
 - Name, status chip, owner selector, due date and track. Who does it (zarząd, mieszkańcy, wykonawca, księgowość) shows when it isn’t the administrator.
-- The step’s opis (one line) and wskazówki (bullets) from the preset.
-- The panel for the step’s type (6.7): AI action, lokale table, offers table, invoice or rozdzielnik.
+- The step’s opis (“Cel kroku”, one line) and wskazówki (“Jak to zrobić”, bullets) from the template.
+- The step’s blocks (6.7), in a fixed order: fields, email, lokale list, settlement. A step without blocks is a plain task.
 - Pliki: upload, list, download.
 - Komentarze: add and list.
 - Historia: the step’s events, newest first (who, what, when, człowiek or AI).
 - Buttons: Zakończ (opens an optional comment box), Pomiń (optional steps only; a reason is required), Cofnij (reopens the step).
 
-**Editing steps:** a small “Edytuj kroki” toggle on the stage lets the administrator add a step below another (name, track, optional), delete a step that hasn’t started, or mark one optional. Every change is logged.
+**Editing steps:** a small “Edytuj kroki” toggle on the stage lets the administrator add a step below another (name, goal, how-to, track, optional and a minimal block config: fields, whom to email, AI draft or plain template, replies, list columns, settlement), change a step’s name, goal and how-to, delete a step that hasn’t started, or mark one optional. **Dodaj wykonawcę** in the header copies the Wykonawca track as Wykonawca B, C, … Every change is logged.
 
 ### 5.4 Dane
 
@@ -197,33 +197,26 @@ A project copies its preset’s steps at creation, so later preset edits don’t
 
 The rozdzielnik’s approver must be a different user from the one who computed it. This is enforced in code and tested. A blocked attempt shows “Zatwierdzić musi inna osoba niż ta, która liczyła.”
 
-### 6.7 Step types
+### 6.7 Step blocks
 
-Each step has one of 11 types, which decides its panel:
+Every step is one card; its template switches on up to four blocks (full config in `docs/BLOCKS.md`):
 
-| Type | Panel |
+| Block | What it does |
 | --- | --- |
-| zadanie | none |
-| decyzja | record the decision and attach the email |
-| zapytanie | AI email to companies |
-| oferty | inbox, offers table, summary |
-| zakres | lokale from the register, cost, discrepancies |
-| umowa | annex PDF and cover note |
-| komunikat | resident notice or reminder |
-| gotowosc | readiness per lokal |
-| odbior | accepted m² per lokal |
-| faktura | KSeF XML import and match |
-| rozdzielnik | compute, approve, export XLSX |
+| pola | named fields saved on the step (text, number, percent, amount, date, or the chosen offer); a few fill the project (resolution, owners’ share, budget, start date) |
+| email | an email to a role (zarząd, companies from the register, the chosen contractor, the inspector, owners in BCC), drafted by AI or from a plain template, optionally with Annex no. 1 or the stairwell PDF; replies can be offers (inbox, triage, comparison computed in code) or signed copies (done when every party’s copy is in), and a signing step can be signed in person instead (scan, date, place) |
+| lista_lokali | one table of the project’s lokale with configurable columns: register m², cost from the chosen offer (discrepancies flagged), agreed m², readiness, accepted m², vote (totals weighted by udział); code computes every total |
+| rozliczenie | KSeF invoices matched to the contracts, the rozdzielnik, four eyes, XLSX |
 
-## 7. Presets
+## 7. Templates
 
-Three preset files are provided in `presets/`:
+Three template files are provided in `presets/` (format: `docs/BLOCKS.md`):
 
-- `remont_balkonow_z_inspektorem.yaml`: contractor and inspector chosen in parallel. 26 steps.
-- `remont_balkonow_bez_inspektora.yaml`: one contractor, no inspector. 21 steps.
-- `remont_balkonow_dwoch_wykonawcow.yaml`: two contractor tracks, no inspector. 26 steps.
+- `remont.yaml`: Remont, one contractor. 19 steps.
+- `remont_z_inspektorem.yaml`: Remont z inspektorem, contractor and inspector chosen in parallel. 23 steps.
+- `uchwala.yaml`: Uchwała właścicieli, a second process from the same blocks: draft, board check, notice, votes per lokal, result. Four stages of its own; the project covers every lokal of the wspólnota. 7 steps.
 
-L1 stages are the six stages of the to-be map. Each L2 step’s `mapa` field names the to-be step it belongs to. App steps can be finer than the map’s; for example, the map’s 4.1 is two app steps, the notice and the reminder.
+A second contractor is not a template: “Dodaj wykonawcę” copies the Wykonawca track. Stage names come from the template. Each renovation step’s `mapa` field names the to-be step it belongs to.
 
 ## 8. AI
 
@@ -264,10 +257,10 @@ All actions go through one function, `ai.run(action, inputs)`:
 ## 9. Email
 
 - One demo Gmail account with an app password.
-  - **Send:** SMTP, `smtp.gmail.com:465` (SSL).
+  - **Send:** SMTP, `smtp.gmail.com:465` (SSL), then STARTTLS on 587. If both fail with a network error (some hosts block SMTP) and every recipient is the demo mailbox, the same message goes into its INBOX by IMAP APPEND; `app.wiadomosc.tryb` and the event record the channel (`smtp` / `imap`).
   - **Read:** IMAP, `imap.gmail.com:993`, INBOX, unread only. Mark each message read after import. Store it, with its headers, text and attachments (as `app.plik`), in `app.email_przychodzacy`.
 - Every recipient must match `ALLOWED_EMAIL_PATTERN`, or the send is refused with a message.
-- The demo parties’ emails in the seed are plus-addresses of the demo account (for example `remonty.demo+wykonawca1@gmail.com`), so every send lands in the demo inbox.
+- The demo parties’ emails in the seed are plus-addresses of the demo account (for example `remonty.demo+wykonawca1@gmail.com`), so every send lands in the demo inbox. Owners are `+lokal-lipowa14-12`, zarząd members `+zarzad-lipowa14-prezes`; the UI and the To header show “Name (role)”.
 - Every sent message is stored in `app.wiadomosc` (status `przekazana`, mode `smtp`) and logged on its project and step.
 - `demo/inject_offers.py` puts three synthetic offer emails with PDF attachments into the demo INBOX through IMAP APPEND, “from” the contractors’ plus-addresses. The demo then doesn’t depend on email timing.
 - There is no background polling: “Sprawdź skrzynkę” fetches on click.
@@ -306,22 +299,25 @@ Every write keeps the audit pattern (`app.actor`, `app.reason`) and pairs with a
 Seeded after every reset:
 
 - Users admin, Bolek and Lolek.
-- Seven projects spread over the four columns: at least one Zablokowany by inactivity on the demo clock, and one Zakończony.
-- **The demo project:** “Remont balkonów – [wspólnota], piony 3–5”, from the preset z inspektorem, at stage 1 with 1.1 done.
-- **A second project at stage 4:** readiness answers for 15 lokale (9 gotowy, 3 without an answer, 2 przeszkoda, 1 odmowa).
-- **A third project at stage 6:** accepted m² and a shared invoice, ready for the rozdzielnik beat.
+- The seven projects of `docs/DEMO_CASES.md` (built by `db/demo_projects.py`) on the demo clock 2027-05-17: L16 in Nie rozpoczęte; G27, J8 and UCH in W toku; L14 (no event for 6 days) and S5 (blocked by hand, with a reason) in Zablokowane; S3 in Zakończone.
+- **The demo project L14:** “Remont balkonów – WM Lipowa 14, piony 3–5”, from Remont z inspektorem, at stage 1 with 1.1 and the inspector track (1.5, 1.6) done.
+- **The stage-4 project J8:** readiness answers for 15 lokale (9 gotowy, 3 without an answer, 2 przeszkoda, 1 odmowa); contract signed by email.
+- **The stage-6 project G27:** accepted m² and a shared invoice, step 6.1 ready for the rozdzielnik beat; contracts signed in person.
+- **UCH:** an Uchwała właścicieli project on all 64 lokale of Jaśminowa 8, with 39 votes in (49,24 % za).
+- Every done or in-progress step has its fields, files, comments and dates; the history events carry the story’s dates.
 - Demo parties’ emails as plus-addresses (section 9).
 
-`demo/make_documents.py` makes the synthetic documents, all marked “Dane syntetyczne”:
+`demo/make_documents.py` makes the synthetic documents, all marked “Dane syntetyczne”, and lists each case’s files in `demo/dokumenty/manifest.json` (case, step, who added it and when):
 
-- 3 contractor offers and 2 inspector offers as PDF. In one contractor offer, one pion’s m² differ from the register.
-- 2 KSeF-shaped XML invoices.
+- Contractor and inspector offers as PDF. In the L14 contractor offers, one pion’s m² differ from the register.
+- KSeF-shaped XML invoices.
+- Board resolutions and emails, contract drafts and signed copies, protocols, notices, the resolution draft and the scanned paper vote cards.
 
 ## 13. Acceptance checks
 
 1. Each user logs in with `123`; a wrong password is refused.
 2. The top bar shows the five tabs and the user’s name.
-3. A project created from each preset gets the preset’s steps, and every step’s owner is the project’s owner.
+3. A project created from each template gets the template’s stages and steps, and every step’s owner is the project’s owner.
 4. Changing the project’s owner asks about N steps. With Tak, it changes only the steps that had the old owner.
 5. A project with no started step sits in Nie rozpoczęte. After one comment it moves to W toku. After N+1 demo days with no event it moves to Zablokowane. With every step done or skipped, it moves to Zakończone.
 6. In the project view, only the selected stage shows its steps, and the status dots use the palette.
@@ -332,9 +328,9 @@ Seeded after every reset:
 11. A PDF uploaded to a step downloads as the same file.
 12. In Dane, searching a seeded surname returns owners with phone, email and bank account, and opening a card logs `dane_podglad`.
 13. zapytanie_ofertowe shows a draft, and Wyślij sends it to allowlisted plus-addresses. A recipient outside the allowlist is refused.
-14. After `demo/inject_offers.py`, “Sprawdź skrzynkę” imports 3 emails. Triage proposes the demo project and its offers step, and Przypisz stores the offers with their fields.
+14. After `demo/inject_offers.py`, “Sprawdź skrzynkę” imports 3 emails. Triage proposes the demo project and its inquiry step (1.2, the email block that collects offers), and Przypisz stores the offers with their fields.
 15. podsumowanie_ofert shows the table computed in code and the AI summary. Prześlij zarządowi sends the prepopulated email.
-16. In Zakres i koszt, picking piony fills lokale and m² from the register, and the off-register pion is flagged.
+16. In Ustal zakres i koszt (the lokale list with register m² and cost), picking piony fills lokale and m² from the register, and the off-register pion is flagged.
 17. The rozdzielnik’s amounts sum to the target plus the rounding difference shown. Bolek computes it, Bolek’s approval is refused, Lolek approves, and the XLSX downloads.
 18. With `cache_only` and no API key, every AI action in the demo script still works.
 19. Resetuj demo restores the seeded state.
@@ -344,16 +340,16 @@ Seeded after every reset:
 
 | # | Time | Beat |
 | --- | --- | --- |
-| 1 | 0:30 | Log in as Bolek. Start: my tasks, approvals, recent changes. |
-| 2 | 1:00 | Projekty: four columns, one card in Zablokowane showing “brak ruchu 6 dni”. Nowy projekt from the preset z inspektorem: owner Bolek on every step; contractor and inspector tracks in parallel. |
-| 3 | 1:30 | In the demo project, step 1.2: AI drafts the inquiry from the register; Wyślij; it lands in the demo inbox. |
-| 4 | 2:00 | Sprawdź skrzynkę: three offers recognised and assigned. Step 1.3 shows the comparison and the AI summary; Prześlij zarządowi. |
-| 5 | 1:00 | Step 2.1: lokale and m² from the register; one pion flagged; the discrepancy email drafted. |
-| 6 | 1:00 | Second project, stage 4: the notice drafted (email and stairwell PDF), readiness per lokal, two obstacles. Dane: an owner’s phone. |
-| 7 | 1:30 | Third project, stage 6: Bolek computes the rozdzielnik; his approval is refused; switch to Lolek; approved; XLSX downloaded. |
-| 8 | 0:30 | Back to Projekty: the demo project now sits in W toku. Close. |
+| 1 | 0:30 | Log in as Bolek. Start: Moje zadania (L14 1.2 and S5 1.1 overdue, J8 4.1, J8 4.2, G27 6.1), Do zatwierdzenia (the J8 4.3 reminder draft), Ostatnie zmiany (G27 invoices, J8 readiness). |
+| 2 | 1:00 | Projekty: four columns; L14 in Zablokowane showing “brak ruchu 6 dni”, S5 with its reason. Nowy projekt from Remont z inspektorem: owner Bolek on every step; contractor and inspector tracks in parallel. Optional 5 s: Dodaj wykonawcę adds Wykonawca B. |
+| 3 | 1:30 | L14 step 1.2 Zbierz oferty – wykonawca: AI drafts the inquiry from the register; Wyślij; it lands in the demo inbox. |
+| 4 | 2:00 | Sprawdź skrzynkę: three offers recognised and assigned to 1.2, which shows the comparison. Step 1.3: the AI summary email; Wyślij to the board. |
+| 5 | 1:00 | Step 1.4: pick Fasadex (one click). Step 2.1: lokale and m² from the register, pion 4 flagged; step 2.2: the discrepancy email drafted. |
+| 6 | 1:00 | J8 step 4.1: the notice drafted (email and stairwell PDF); 4.2: readiness per lokal (9 / 3 / 2 / 1). Dane: lok. 16 Michał Pawlak’s phone. Optional 10 s: J8 3.1 shows the contract signed by email. |
+| 7 | 1:30 | G27 step 6.1 Rozlicz faktury: Bolek computes the rozdzielnik; his approval is refused; switch to Lolek; approved; XLSX downloaded. Optional 10 s: G27 3.1 shows the in-person scan with date and place. |
+| 8 | 0:45 | Back to Projekty: L14 now sits in W toku. Open UCH step 3.1: the same step card, votes per lokal, 49,24 % za, uchwała niepodjęta. Close. |
 
-If time runs short, drop beats 5 and 6 first.
+Total 9:15. `python -m demo.rehearse` runs these beats through the app’s routes and checks each one. If time runs short, drop beats 5 and 6 first.
 
 ## 15. Out of v0
 

@@ -1,0 +1,153 @@
+{% from "bloki/_adresaci.html" import lista %}
+{# Block email (docs/BLOCKS.md): recipients, the draft box, sent messages; with odpowiedzi=oferty the inbox and
+   the comparison; with odpowiedzi=podpis / podpis_osobiscie the parties and their signed copies. #}
+{% set b = blok %}
+<section class="blok-email">
+  <h3>E-mail</h3>
+  {% if b.adresaci and not b.szkic %}<div class="szary">Do: {{ lista(b.adresaci) }}</div>{% endif %}
+  {% if cfg.zalacznik == 'zalacznik_nr_1' %}<div><a href="{{ b.url }}/zalacznik.pdf" hx-boost="false">Pobierz Załącznik nr 1 (PDF)</a> <span class="szary">dołączany do wiadomości</span></div>{% endif %}
+  {% if b.szkic %}
+    {% if cfg.zalacznik == 'zalacznik_nr_1' %}<div class="szary">Załącznik: Zalacznik_nr_1.pdf</div>{% endif %}
+    {% with szkic=b.szkic, akcja_url=b.url ~ '/szkic', adresaci=b.adresaci, przycisk='Wyślij' %}{% include "bloki/_szkic.html" %}{% endwith %}
+    {% if b.tekst_klatka or cfg.zalacznik == 'ogloszenie_pdf' %}
+    <div class="szkic-ai">
+      {% if b.tekst_klatka %}<label>Tekst na klatkę <textarea rows="8" readonly>{{ b.tekst_klatka }}</textarea></label>{% endif %}
+      <div class="akcje"><a class="przycisk drugorzedny" href="{{ b.url }}/pdf/{{ b.szkic.id }}" hx-boost="false">Pobierz PDF na klatkę</a></div>
+      {% if b.tekst_aplikacja %}<label>Tekst do aplikacji <textarea rows="3" readonly>{{ b.tekst_aplikacja }}</textarea></label>{% endif %}
+    </div>
+    {% endif %}
+  {% else %}
+  <form method="post" action="{{ b.url }}/przygotuj" class="formularz" hx-disabled-elt="find button">
+    {% if b.firmy is defined %}
+    <fieldset>
+      <legend>{{ b.firmy_etykieta }}</legend>
+      {% for f in b.firmy %}
+      <label class="opcja"><input type="checkbox" name="firmy" value="{{ f.id }}" checked> {{ f.nazwa }} <small class="szary">{{ f.email }}</small></label>
+      {% else %}<span class="szary">Brak firm w rejestrze.</span>{% endfor %}
+    </fieldset>
+    {% endif %}
+    {% if b.akcja in ('ogloszenie', 'przypomnienie') %}
+    <label>Co usunąć z balkonów <input name="co_usunac" value="{{ b.co_usunac }}"></label>
+    {% if b.akcja == 'ogloszenie' %}<label>Jak potwierdzić gotowość <input name="sposob" value="{{ b.sposob }}"></label>{% endif %}
+    {% endif %}
+    {% if b.faktury is defined %}
+    <label>Faktura <select name="faktura_id">{% for f in b.faktury %}<option value="{{ f.id }}">{{ f.numer }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <div><button>{{ 'Przygotuj szkic' if cfg.szkic_ai else 'Przygotuj wiadomość' }}</button>{% if cfg.szkic_ai %} <span class="szary">AI przygotuje treść do sprawdzenia</span>{% endif %}</div>
+  </form>
+  {% endif %}
+  {% if b.bez_emaila %}
+  <details>
+    <summary>Bez e-maila: {{ b.bez_emaila|length }} lok. (telefon)</summary>
+    <table class="tabela">
+      <thead><tr><th class="liczba">Lokal</th><th>Właściciel</th><th>Telefon</th></tr></thead>
+      <tbody>{% for l in b.bez_emaila %}<tr><td class="liczba">{{ l.numer_lokalu }}</td><td>{{ l.wlasciciel }}</td><td>{{ l.telefon or '' }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+  {% endif %}
+  {% if b.wyslane %}
+  <ul class="lista">
+    {% for w in b.wyslane %}<li><span>Wysłano: {{ w.temat }}</span><span class="szary">{{ w.kiedy|czas }} · {{ lista(w.do_lista) if w.do_lista else w.do }}{% if cfg.zalacznik == 'ogloszenie_pdf' %} · <a href="{{ b.url }}/pdf/{{ w.id }}" hx-boost="false">PDF na klatkę</a>{% endif %}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+{% if cfg.odpowiedzi == 'oferty' %}
+{% set v = b.porownanie %}
+<section>
+  <div class="naglowek">
+    <h3>Odpowiedzi – oferty</h3>
+    <div class="akcje">
+      <form method="post" action="{{ b.url }}/skrzynka" hx-disabled-elt="find button"><button class="drugorzedny">Sprawdź skrzynkę</button></form>
+      {% if b.emaile %}<form method="post" action="{{ b.url }}/analizuj" hx-disabled-elt="find button"><button>Analizuj</button></form>{% endif %}
+    </div>
+  </div>
+  <ul class="lista">
+    {% for e in b.emaile %}
+    <li class="card">
+      <strong>{{ e.temat }}</strong>
+      <span class="szary">{{ e.od }} · {{ e.otrzymano|czas }}</span>
+      {% if e.pliki %}<span>{% for f in e.pliki %}<a href="/pliki/{{ f.id }}" hx-boost="false">{{ f.nazwa }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+      {% if e.propozycja %}
+      <span>Propozycja: {% if e.cel %}{{ e.cel.label }}{% elif e.propozycja.projekt_kod %}{{ e.propozycja.projekt_kod }} {{ e.propozycja.krok_nr }}{% else %}bez projektu{% endif %} · {{ e.propozycja.rodzaj }}{% if e.propozycja.firma %} · {{ e.propozycja.firma }}{% endif %}</span>
+      {% if e.propozycja.uzasadnienie %}<span class="szary">{{ e.propozycja.uzasadnienie }}</span>{% endif %}
+      {% if e.pola %}<span>{% for label, value in e.pola %}{{ label }}: {{ value }}{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
+      {% endif %}
+      <div class="akcje">
+        {% if e.cel %}<form method="post" action="{{ b.url }}/przypisz"><input type="hidden" name="email_id" value="{{ e.id }}"><button>Przypisz</button></form>{% endif %}
+        {% if b.cele %}
+        <details class="rozwin">
+          <summary class="przycisk drugorzedny">Popraw</summary>
+          <form method="post" action="{{ b.url }}/przypisz" class="card">
+            <input type="hidden" name="email_id" value="{{ e.id }}">
+            <label>Projekt i krok
+              <select name="krok_id">{% for t in b.cele %}<option value="{{ t.krok_id }}"{% if (e.cel and t.krok_id == e.cel.krok_id) or (not e.cel and t.krok_id == krok.id) %} selected{% endif %}>{{ t.label }}</option>{% endfor %}</select>
+            </label>
+            <button>Przypisz</button>
+          </form>
+        </details>
+        {% endif %}
+        <form method="post" action="{{ b.url }}/ignoruj"><input type="hidden" name="email_id" value="{{ e.id }}"><button class="drugorzedny">Ignoruj</button></form>
+      </div>
+    </li>
+    {% else %}<li class="szary">Brak nowych wiadomości.</li>{% endfor %}
+  </ul>
+  <h3>Porównanie ofert</h3>
+  {% if v.oferty %}
+  <table class="tabela">
+    <thead><tr><th></th>{% for o in v.oferty %}<th class="liczba">{{ o.firma }}{% if o.najtansza %}<div class="szary">{{ v.najtansza_etykieta }}</div>{% endif %}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% if v.pokaz_cene %}<tr><td>Cena za m² płyty netto</td>{% for o in v.oferty %}<td class="liczba">{{ o.cena_m2 }}</td>{% endfor %}</tr>{% endif %}
+      {% for r in v.piony %}
+      <tr{% if r.rozbieznosc %} class="flaga"{% endif %}><td>Pion {{ r.pion }}, m² <span class="szary">ewidencja {{ r.rejestr }}</span></td>
+        {% for c in r.komorki %}<td class="liczba">{{ c.m2 }}{% if c.rozne %} <span class="szary">({{ c.roznica }})</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      <tr><td>Razem netto</td>{% for o in v.oferty %}<td class="liczba">{{ o.netto }}</td>{% endfor %}</tr>
+      <tr><td>Razem brutto</td>{% for o in v.oferty %}<td class="liczba">{{ o.brutto }}</td>{% endfor %}</tr>
+      <tr><td>Termin realizacji</td>{% for o in v.oferty %}<td class="liczba">{{ o.termin }}</td>{% endfor %}</tr>
+      <tr><td>Gwarancja</td>{% for o in v.oferty %}<td class="liczba">{{ o.gwarancja }}</td>{% endfor %}</tr>
+      <tr><td>Ważność oferty</td>{% for o in v.oferty %}<td class="liczba">{{ o.waznosc }}</td>{% endfor %}</tr>
+      <tr><td>Oferta</td>{% for o in v.oferty %}<td class="liczba">{% if o.plik_id %}<a href="/pliki/{{ o.plik_id }}" hx-boost="false">PDF</a>{% else %}–{% endif %}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  {% if v.najtansza or v.rozbieznosci %}
+  <ul class="lista">{% if v.najtansza %}<li>{{ v.najtansza }}</li>{% endif %}{% for r in v.rozbieznosci %}<li><strong>{{ r }}</strong></li>{% endfor %}</ul>
+  {% endif %}
+  {% else %}<p class="szary">Brak przypisanych ofert.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if cfg.odpowiedzi == 'podpis' or cfg.podpis_osobiscie %}
+<section>
+  <h3>Podpisy{% if b.komplet %} <span class="pill zakonczony">komplet</span>{% endif %}</h3>
+  {% if b.osobiscie %}
+  <p>Podpisano osobiście: {{ b.osobiscie.dane.data }}, {{ b.osobiscie.dane.miejsce }} <span class="szary">· skan {{ b.osobiscie.dane.plik }} · {{ autorzy.get(b.osobiscie.aktor, b.osobiscie.aktor) }}</span></p>
+  {% endif %}
+  {% if cfg.odpowiedzi == 'podpis' %}
+  <ul class="lista">
+    {% for x in b.strony %}
+    <li><span><span class="dot {{ 'zakonczony' if x.otrzymano or b.osobiscie else '' }}"></span> {{ x.nazwa }}</span><span class="szary">{% if x.otrzymano %}podpisany egzemplarz w projekcie · {{ x.otrzymano.czas|czas }}{% elif b.osobiscie %}podpisano osobiście{% else %}czekamy na podpisany egzemplarz{% endif %}</span></li>
+    {% else %}<li class="szary">Strony pojawią się po wyborze wykonawcy.</li>{% endfor %}
+  </ul>
+  {% for e in (b.podpis_emaile if not b.komplet else []) %}
+  <form method="post" action="{{ b.url }}/podpis" class="card wiersz">
+    <input type="hidden" name="email_id" value="{{ e.id }}">
+    <span><strong>{{ e.temat or '(bez tematu)' }}</strong> <span class="szary">{{ e.od }} · {{ e.otrzymano|czas }}</span></span>
+    <select name="strona" aria-label="Strona">{% for x in b.strony %}<option value="{{ x.klucz }}"{% if x.klucz == e.strona %} selected{% endif %}>{{ x.nazwa }}</option>{% endfor %}</select>
+    <button class="drugorzedny">Dołącz jako podpisany egzemplarz</button>
+  </form>
+  {% endfor %}
+  {% endif %}
+  {% if cfg.podpis_osobiscie and not b.komplet %}
+  <details class="rozwin"{% if not cfg.odpowiedzi %} open{% endif %}>
+    <summary class="przycisk drugorzedny">Podpisano osobiście – dołącz skan</summary>
+    <form method="post" action="{{ b.url }}/osobiscie" enctype="multipart/form-data" class="card formularz">
+      <label>Skan <input type="file" name="plik" required></label>
+      <label>Data podpisania <input type="date" name="data" value="{{ dzis.isoformat() }}" required></label>
+      <label>Miejsce <input name="miejsce" placeholder="np. biuro administracji" required></label>
+      <div><button>Dołącz skan</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endif %}

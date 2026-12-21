@@ -93,7 +93,7 @@ def lista_projektow() -> dict[str, Any]:
 
 @server.tool(annotations=READ)
 def projekt(kod: Annotated[str, Field(description="Kod projektu, np. PRJ-001-2026-01")]) -> dict[str, Any]:
-    """Jeden projekt: etapy ze statusem i postępem oraz kroki z numerem (np. 1.2), nazwą, typem, torem,
+    """Jeden projekt: etapy ze statusem i postępem oraz kroki z numerem (np. 1.2), nazwą, blokami, torem,
     statusem, właścicielem, terminem i informacją, czy są po terminie. Bez danych osobowych mieszkańców."""
     with _errors():
         v = _view(kod)
@@ -102,7 +102,7 @@ def projekt(kod: Annotated[str, Field(description="Kod projektu, np. PRJ-001-202
     etapy = [{
         "nr": st["nr"], "nazwa": st["nazwa"], "status": rules.STATUS_LABEL.get(st["status"], st["status"]),
         "postep": f"{st['zrobione']}/{st['razem']}", "po_terminie": st["po_terminie"],
-        "kroki": [{"numer": s["numer"], "nazwa": s["nazwa"], "typ": s["typ"], "tor": s["tor"],
+        "kroki": [{"numer": s["numer"], "nazwa": s["nazwa"], "bloki": sorted(s["bloki"] or {}), "tor": s["tor"],
                    "status": rules.STATUS_LABEL.get(s["status"], s["status"]), "opcjonalny": s["opcjonalny"],
                    "wlasciciel": user_names.get(s["wlasciciel_id"]), "termin": s["termin"],
                    "po_terminie": s["po_terminie"]} for s in st["kroki"]],

@@ -20,7 +20,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from markupsafe import Markup, escape
 
-from app import auth, config, db, events, mail, money, presets, projects, rules
+from app import auth, config, db, drafts, events, mail, money, presets, projects, rules
 from app.ai import client as ai_client
 from app.web import CurrentUser, flash, page, partial, redirect
 
@@ -110,7 +110,7 @@ def to_approve(login: str) -> list[dict[str, Any]]:
                       "kiedy": w["utworzono"]})
     for r in db.rows(
             "SELECT r.projekt_id, r.numer, r.obliczyl, r.obliczono, p.nazwa AS projekt, "
-            "  (SELECT k.id FROM app.krok_projektu k WHERE k.projekt_id = r.projekt_id AND k.typ = 'rozdzielnik' "
+            "  (SELECT k.id FROM app.krok_projektu k WHERE k.projekt_id = r.projekt_id AND k.bloki ? 'rozliczenie' "
             "   AND k.usunieto IS NULL ORDER BY k.etap_nr, k.kolejnosc, k.id LIMIT 1) AS krok_id "
             "FROM app.rozdzielnik r JOIN app.projekt p ON p.id = r.projekt_id "
             "WHERE r.status = 'szkic' AND lower(r.obliczyl) <> lower(%s) AND p.usunieto IS NULL "
@@ -269,6 +269,30 @@ def overview() -> dict[str, str]:
     return {k: money.format_amount(Decimal(v), 0) for k, v in found.items()}
 
 
+COMMUNITIES_SQL = """
+    SELECT w.nazwa,
+           (SELECT count(*) FROM crm.budynek b WHERE b.wspolnota_id = w.id)  AS budynki,
+           count(l.id)                                                       AS lokale,
+           coalesce(sum(l.powierzchnia_m2), 0)                               AS powierzchnia
+    FROM crm.wspolnota w
+    LEFT JOIN crm.budynek b ON b.wspolnota_id = w.id
+    LEFT JOIN crm.klatka k  ON k.budynek_id = b.id
+    LEFT JOIN crm.lokal l   ON l.klatka_id = k.id
+    GROUP BY w.id, w.nazwa
+    ORDER BY w.nazwa
+"""
+
+
+def communities() -> list[dict[str, str]]:
+    """One tile per wspólnota for Dane: name, flat area, buildings and lokale. Empty when the database is down."""
+    try:
+        found = db.rows(COMMUNITIES_SQL)
+    except db.DatabaseUnavailable:
+        return []
+    return [{"nazwa": r["nazwa"], **{k: money.format_amount(Decimal(r[k]), 0)
+                                     for k in ("budynki", "lokale", "powierzchnia")}} for r in found]
+
+
 def search_results(q: str) -> dict[str, Any]:
     """The context of the results partial; a query needs at least MIN_QUERY characters."""
     q = q.strip()
@@ -283,7 +307,8 @@ def search_results(q: str) -> dict[str, Any]:
 
 @router.get("/dane", response_class=HTMLResponse)
 def dane(request: Request, user: CurrentUser, q: str = "") -> HTMLResponse:
-    return page(request, "dane.html", user, "dane", przeglad=overview(), **search_results(q))
+    return page(request, "dane.html", user, "dane", przeglad=overview(), wspolnoty=communities(),
+                **search_results(q))
 
 
 @router.get("/dane/wyniki", response_class=HTMLResponse)
@@ -339,8 +364,10 @@ def company_card(request: Request, user: CurrentUser, kid: int, q: str = "") -> 
     return _show_card(request, user, _company_card(kid), q)
 
 
-def send_mail(login: str, address: str | None, temat: str, tresc: str, dane: dict[str, Any]) -> str:
-    """Send one email after the allowlist check; returns the message to flash."""
+def send_mail(login: str, address: str | None, temat: str, tresc: str, dane: dict[str, Any],
+              nazwa: str = "") -> str:
+    """Send one email after the allowlist check; returns the message to flash. `nazwa` ("Name (role)")
+    goes into the To header and the message."""
     temat, tresc = temat.strip(), tresc.strip()
     if not address:
         return "Brak adresu e-mail."
@@ -349,15 +376,17 @@ def send_mail(login: str, address: str | None, temat: str, tresc: str, dane: dic
     try:
         if not mail.allowed(address):
             raise mail.RecipientRefused(address)
-        mail.send(address, temat, tresc)
+        header = drafts.header_address(address, {drafts.NAME: nazwa}) if nazwa else address
+        sent = mail.send(header, temat, tresc)
     except (mail.RecipientRefused, mail.MailNotConfigured) as e:
         return str(e)
     except (OSError, ValueError) as e:
         return f"Nie udało się wysłać wiadomości: {e}"
     with db.tx(login, "E-mail z Dane") as conn:
         events.log_event(conn, None, "email_wyslany", login,  # type: ignore[arg-type]
-                         dane={**dane, "do": address, "temat": temat})
-    return f"Wiadomość wysłana do {address}."
+                         dane={**dane, "do": address, "temat": temat, "kanal": sent.channel})
+    via = " (przez IMAP: SMTP zablokowany na serwerze)" if sent.channel == mail.CHANNEL_IMAP else ""
+    return f"Wiadomość wysłana do {nazwa or address}{via}."
 
 
 def _card_url(url: str, q: str) -> str:
@@ -368,7 +397,8 @@ def _card_url(url: str, q: str) -> str:
 def owner_email(request: Request, user: CurrentUser, lokal_id: int, temat: Annotated[str, Form()] = "",
                 tresc: Annotated[str, Form()] = "", q: Annotated[str, Form()] = "") -> Response:
     card = _owner_card(lokal_id)
-    flash(request, send_mail(user["login"], card["email"], temat, tresc, card["podglad"]))
+    flash(request, send_mail(user["login"], card["email"], temat, tresc, card["podglad"],
+                             f"{card['tytul']} (właściciel lokalu)"))
     return redirect(_card_url(card["url"], q))
 
 
@@ -376,7 +406,7 @@ def owner_email(request: Request, user: CurrentUser, lokal_id: int, temat: Annot
 def company_email(request: Request, user: CurrentUser, kid: int, temat: Annotated[str, Form()] = "",
                   tresc: Annotated[str, Form()] = "", q: Annotated[str, Form()] = "") -> Response:
     card = _company_card(kid)
-    flash(request, send_mail(user["login"], card["email"], temat, tresc, card["podglad"]))
+    flash(request, send_mail(user["login"], card["email"], temat, tresc, card["podglad"], card["tytul"]))
     return redirect(_card_url(card["url"], q))
 
 

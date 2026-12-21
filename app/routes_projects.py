@@ -9,7 +9,7 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from urllib.parse import quote
 
-from app import db, panels, presets, projects, rules
+from app import bloki, db, presets, projects
 from app.web import CurrentUser, flash, page, partial, redirect
 
 router = APIRouter()
@@ -67,11 +67,13 @@ def create(
     wspolnota_id: Annotated[int, Form()] = 0, budynek_id: Annotated[int, Form()] = 0,
     piony: Annotated[list[int] | None, Form()] = None, wlasciciel_id: Annotated[int, Form()] = 0,
     start_plan: Annotated[str, Form()] = "", szablon: Annotated[str, Form()] = "",
+    cala_wspolnota: Annotated[str, Form()] = "",
 ) -> Response:
     try:
         pid = projects.create_project(user["login"], wspolnota_id=wspolnota_id, budynek_id=budynek_id,
                                       piony=piony or [], owner_id=wlasciciel_id or user["id"],
-                                      start_plan=_date(start_plan), szablon=szablon)
+                                      start_plan=_date(start_plan), szablon=szablon,
+                                      cala_wspolnota=bool(cala_wspolnota))
     except projects.ActionError as e:
         flash(request, str(e))
         return redirect("/projekty/nowy")
@@ -97,10 +99,12 @@ def view(request: Request, user: CurrentUser, pid: int, etap: int | None = None,
     names = projects.names_by_login()
     historia = [{**e, "opis": projects.describe(e, names, user_names), "kto": names.get(e["aktor"], e["aktor"])}
                 for e in data["szczegoly"].get("historia", [])]
-    panel = panels.context_for(data["projekt"], data["krok"], user) if data["krok"] else None
+    blocks = bloki.context_for(data["projekt"], data["krok"], user) if data["krok"] else []
     return page(request, "project.html", user, "projekty", **data, uzytkownicy=users, imiona=user_names,
-                rodzaje=presets.STEP_KINDS,
-                autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question, panel=panel)
+                autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question, bloki=blocks,
+                opcje_blokow={"do": presets.RECIPIENTS, "ai": presets.AI_ACTIONS, "odpowiedzi": presets.REPLIES,
+                              "kolumny": presets.COLUMNS, "pola": presets.FIELD_TYPES},
+                mozna_dodac_wykonawce=any(s["tor"] == projects.TRACK for e in data["etapy"] for s in e["kroki"]))
 
 
 @router.post("/projekty/{pid}/wlasciciel")
@@ -133,20 +137,34 @@ def project_unblock(user: CurrentUser, pid: int) -> Response:
 
 
 @router.post("/projekty/{pid}/kroki")
-def step_add(request: Request, user: CurrentUser, pid: int, etap_nr: Annotated[int, Form()],
-             nazwa: Annotated[str, Form()] = "", po_kroku: Annotated[str, Form()] = "",
-             tor: Annotated[str, Form()] = "", opcjonalny: Annotated[str, Form()] = "",
-             rodzaj: Annotated[str, Form()] = "zadanie:", opis: Annotated[str, Form()] = "",
-             wskazowki: Annotated[str, Form()] = "") -> Response:
-    typ, akcja = presets.parse_kind(rodzaj)
+async def step_add(request: Request, user: CurrentUser, pid: int) -> Response:
+    """Dodaj krok: the card (name, goal, how-to, track, optional) and a minimal block config."""
+    f = await request.form()
+    etap_nr = int(str(f.get("etap_nr") or 0) or 0)
+    po_kroku = str(f.get("po_kroku") or "")
     try:
-        kid = projects.add_step(user["login"], pid, etap_nr, nazwa, po_kroku=int(po_kroku) if po_kroku else None,
-                                tor=tor, opcjonalny=bool(opcjonalny), typ=typ, akcja_ai=akcja, opis=opis,
-                                wskazowki=wskazowki.splitlines())
-    except projects.ActionError as e:
+        bloki_cfg = presets.blocks_from_form({**{k: f.get(k) for k in ("pola", "email_do", "szkic_ai", "odpowiedzi",
+                                                                       "podpis_osobiscie", "rozliczenie")},
+                                              "kolumny": f.getlist("kolumny")})
+        kid = projects.add_step(user["login"], pid, etap_nr, str(f.get("nazwa") or ""),
+                                po_kroku=int(po_kroku) if po_kroku.isdigit() else None, tor=str(f.get("tor") or ""),
+                                opcjonalny=bool(f.get("opcjonalny")), bloki=bloki_cfg, opis=str(f.get("opis") or ""),
+                                wskazowki=str(f.get("wskazowki") or "").splitlines())
+    except (projects.ActionError, presets.PresetError) as e:
         flash(request, str(e))
         return redirect(f"/projekty/{pid}?etap={etap_nr}&edycja=1")
     return redirect(_project_url(pid, kid, edycja=True))
+
+
+@router.post("/projekty/{pid}/wykonawca")
+def contractor_add(request: Request, user: CurrentUser, pid: int) -> Response:
+    """Dodaj wykonawcę: copy the Wykonawca track as Wykonawca B, C, …"""
+    try:
+        tor = projects.add_contractor(user["login"], pid)
+        flash(request, f"Dodano tor {tor}: kroki skopiowane z toru Wykonawca.")
+    except projects.ActionError as e:
+        flash(request, str(e))
+    return redirect(_project_url(pid))
 
 
 # --- step actions ----------------------------------------------------------------------------
@@ -171,6 +189,8 @@ def step_action(
     komentarz: Annotated[str, Form()] = "", powod: Annotated[str, Form()] = "",
     tresc: Annotated[str, Form()] = "", wlasciciel_id: Annotated[int, Form()] = 0,
     termin: Annotated[str, Form()] = "", edycja: Annotated[str, Form()] = "",
+    nazwa: Annotated[str, Form()] = "", opis: Annotated[str, Form()] = "",
+    wskazowki: Annotated[str, Form()] = "",
 ) -> Response:
     actions = {
         "rozpocznij": lambda: projects.start_step(user["login"], kid),
@@ -182,6 +202,7 @@ def step_action(
         "komentarz": lambda: projects.add_comment(user["login"], kid, tresc),
         "usun": lambda: projects.delete_step(user["login"], kid),
         "opcjonalny": lambda: projects.toggle_optional(user["login"], kid),
+        "zmien": lambda: projects.edit_step(user["login"], kid, nazwa, opis, wskazowki.splitlines()),
     }
     if akcja not in actions:
         raise HTTPException(404)

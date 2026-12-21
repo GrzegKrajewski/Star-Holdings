@@ -1,0 +1,312 @@
+# Szablon: Remont z inspektorem (format docs/BLOCKS.md: one step card + blocks).
+# Two tracks in parallel: Wykonawca (offers by email, AI) and Inspektor (offers gathered by hand).
+# "Dodaj wykonawcę" on the project copies the Wykonawca track as Wykonawca B, C, ...
+# opcjonalny: can be skipped with a reason. mapa: the step of the to-be process map. Dane syntetyczne.
+id: remont_z_inspektorem
+nazwa: Remont z inspektorem
+opis: Wykonawca i inspektor nadzoru wybierani równolegle.
+parametry:
+  nazwa_projektu: Remont balkonów
+  udzial_wlascicieli_proc: 50
+  powiadomienie_tygodnie_przed: 2-4
+  przypomnienie_dni_przed: 7
+etapy:
+- nr: 1
+  nazwa: Zatwierdzenie i wybór stron
+  kroki:
+  - nr: '1.1'
+    nazwa: Zatwierdź remont z zarządem
+    kto: zarząd
+    opis: Zarząd zgodził się na remont z planu gospodarczego.
+    wskazowki:
+    - Dołącz e-mail lub uchwałę z decyzją zarządu.
+    - Uzupełnij numer uchwały i udział właścicieli w kosztach.
+    - Gotowe, gdy decyzja jest dołączona.
+    mapa: '1.1'
+    bloki:
+      pola:
+      - {klucz: uchwala_nr, etykieta: Numer uchwały}
+      - {klucz: uchwala_data, etykieta: Data uchwały, typ: data}
+      - {klucz: udzial_wlascicieli, etykieta: Udział właścicieli w kosztach, typ: procent}
+      - {klucz: budzet_netto, etykieta: Budżet z planu (netto), typ: kwota}
+  - nr: '1.2'
+    nazwa: Zbierz oferty – wykonawca
+    tor: Wykonawca
+    opis: Zapytanie ofertowe do kilku firm; odpowiedzi trafiają do kroku jako oferty.
+    wskazowki:
+    - Wybierz firmy z rejestru; AI przygotuje treść z zakresu projektu.
+    - Odpowiedzi przypisz w „Sprawdź skrzynkę”.
+    - 'Pułapka: oferta bez ceny za m² – dopytaj firmę.'
+    mapa: '1.2'
+    bloki:
+      email:
+        do: wykonawcy
+        szkic_ai: zapytanie_ofertowe
+        odpowiedzi: oferty
+  - nr: '1.3'
+    nazwa: Prześlij porównanie ofert zarządowi
+    tor: Wykonawca
+    opis: Zarząd dostaje porównanie ofert i krótkie podsumowanie.
+    wskazowki:
+    - AI przygotuje podsumowanie z porównania – sprawdź liczby.
+    - Gotowe, gdy e-mail wyszedł.
+    mapa: '1.2'
+    bloki:
+      email:
+        do: zarzad
+        szkic_ai: podsumowanie_ofert
+  - nr: '1.4'
+    nazwa: Zarząd wybiera wykonawcę
+    tor: Wykonawca
+    kto: zarząd
+    opis: Decyzja zarządu na podstawie porównania ofert.
+    wskazowki:
+    - Zaznacz wybraną ofertę.
+    - Dołącz e-mail z decyzją zarządu.
+    mapa: '1.3'
+    bloki:
+      pola:
+      - {klucz: oferta, etykieta: Wybrana oferta, typ: oferta}
+      - {klucz: data_decyzji, etykieta: Data decyzji, typ: data}
+  - nr: '1.5'
+    nazwa: Zbierz oferty – inspektor
+    tor: Inspektor
+    opis: Dwie lub trzy wyceny nadzoru od inspektorów z uprawnieniami.
+    wskazowki:
+    - Zapytaj inspektorów telefonicznie lub e-mailem.
+    - Dołącz wyceny, a ustalenia z rozmów zapisz w komentarzach.
+    - Gotowe, gdy są co najmniej dwie wyceny.
+    mapa: '1.2'
+  - nr: '1.6'
+    nazwa: Zarząd wybiera inspektora
+    tor: Inspektor
+    kto: zarząd
+    opis: Decyzja zarządu na podstawie zebranych wycen.
+    wskazowki:
+    - Wpisz wybranego inspektora i wynagrodzenie.
+    - Dołącz e-mail z decyzją zarządu.
+    mapa: '1.3'
+    bloki:
+      pola:
+      - {klucz: inspektor, etykieta: Wybrany inspektor}
+      - {klucz: wynagrodzenie_netto, etykieta: Wynagrodzenie (netto), typ: kwota}
+      - {klucz: data_decyzji, etykieta: Data decyzji, typ: data}
+- nr: 2
+  nazwa: Przygotowanie umów
+  kroki:
+  - nr: '2.1'
+    nazwa: Ustal zakres i koszt
+    opis: Lokale i m² z rejestru, ceny z wybranej oferty; koszt liczy system.
+    wskazowki:
+    - Sprawdź piony i lokale objęte remontem.
+    - Różnice między ofertą a rejestrem są oznaczone.
+    - Gotowe, gdy zakres i koszt są potwierdzone.
+    mapa: '2.1'
+    bloki:
+      lista_lokali:
+        kolumny: [m2_rejestr, koszt]
+  - nr: '2.2'
+    nazwa: Uzgodnij rozbieżności z zarządem
+    opcjonalny: true
+    opis: Tylko gdy m² z oferty różnią się od rejestru.
+    wskazowki:
+    - AI przygotuje e-mail z tabelą różnic.
+    - Ustalone m² wpisz przy lokalach i dołącz odpowiedź zarządu.
+    mapa: '2.2'
+    bloki:
+      email:
+        do: zarzad
+        szkic_ai: rozbieznosci
+      lista_lokali:
+        kolumny: [m2_umowa]
+  - nr: '2.3'
+    nazwa: Przygotuj umowę – wykonawca
+    tor: Wykonawca
+    opis: Umowa ze wzoru; załącznik nr 1 (lokale, m², ceny) generuje system.
+    wskazowki:
+    - Dołącz projekt umowy i wpisz jej numer i wartość.
+    - AI przygotuje pismo przewodnie do zarządu.
+    mapa: '2.3'
+    bloki:
+      pola:
+      - {klucz: umowa_nr, etykieta: Numer umowy}
+      - {klucz: wartosc_netto, etykieta: Wartość (netto), typ: kwota}
+      email:
+        do: zarzad
+        szkic_ai: pismo_umowa
+        zalacznik: zalacznik_nr_1
+  - nr: '2.4'
+    nazwa: Przygotuj umowę – inspektor
+    tor: Inspektor
+    opis: Umowa ze wzoru z kluczowymi warunkami nadzoru.
+    wskazowki:
+    - Dołącz projekt umowy i wpisz jej numer i wartość.
+    - AI przygotuje pismo przewodnie do zarządu.
+    mapa: '2.3'
+    bloki:
+      pola:
+      - {klucz: umowa_nr, etykieta: Numer umowy}
+      - {klucz: wartosc_netto, etykieta: Wartość (netto), typ: kwota}
+      email:
+        do: zarzad
+        szkic_ai: pismo_umowa
+  - nr: '2.5'
+    nazwa: Uzgodnij umowy z zarządem
+    opis: Uwagi zarządu i kolejne wersje umów.
+    wskazowki:
+    - Dołączaj każdą wersję, uwagi zapisuj w komentarzach.
+    - Gotowe, gdy zarząd akceptuje treść.
+    mapa: '2.4'
+- nr: 3
+  nazwa: Podpisanie umów
+  kroki:
+  - nr: '3.1'
+    nazwa: Podpisz umowę – wykonawca
+    tor: Wykonawca
+    opis: Umowa podpisana przez zarząd i wykonawcę.
+    wskazowki:
+    - Wyślij umowę do podpisu e-mailem albo podpiszcie ją osobiście i dołącz skan z datą i miejscem.
+    - Gotowe, gdy podpisane egzemplarze są w projekcie.
+    mapa: '3.1'
+    bloki:
+      email:
+        do: [zarzad, wykonawca]
+        szkic_ai: pismo_umowa
+        zalacznik: zalacznik_nr_1
+        odpowiedzi: podpis
+        podpis_osobiscie: true
+  - nr: '3.2'
+    nazwa: Podpisz umowę – inspektor
+    tor: Inspektor
+    opis: Umowa podpisana przez zarząd i inspektora.
+    wskazowki:
+    - Wyślij umowę do podpisu e-mailem albo podpiszcie ją osobiście i dołącz skan z datą i miejscem.
+    - Gotowe, gdy podpisane egzemplarze są w projekcie.
+    mapa: '3.1'
+    bloki:
+      email:
+        do: [zarzad, inspektor]
+        odpowiedzi: podpis
+        podpis_osobiscie: true
+- nr: 4
+  nazwa: Przygotowanie i otwarcie robót
+  kroki:
+  - nr: '4.1'
+    nazwa: Zawiadom mieszkańców
+    opis: '2–4 tygodnie przed startem: e-mail do właścicieli i ogłoszenie na klatkę.'
+    wskazowki:
+    - Wpisz datę startu; AI przygotuje treść – sprawdź daty i piony.
+    - Wydrukuj ogłoszenie i powieś na klatkach.
+    - 'Pułapka: zabudowy, szklenia, anteny – wymień je w ogłoszeniu.'
+    mapa: '4.1'
+    bloki:
+      pola:
+      - {klucz: data_startu, etykieta: Data startu robót, typ: data}
+      email:
+        do: mieszkancy
+        szkic_ai: ogloszenie
+        zalacznik: ogloszenie_pdf
+  - nr: '4.2'
+    nazwa: Zbierz gotowość lokali
+    kto: mieszkańcy
+    opis: Odpowiedzi mieszkańców przy każdym lokalu; brak odpowiedzi nie blokuje robót.
+    wskazowki:
+    - Zapisuj odpowiedzi z każdego kanału (e-mail, telefon, kartka).
+    - 'Statusy: gotowy, przeszkoda, odmowa.'
+    mapa: '4.2'
+    bloki:
+      lista_lokali:
+        kolumny: [gotowosc]
+  - nr: '4.3'
+    nazwa: Wyślij przypomnienie
+    opcjonalny: true
+    opis: Tydzień przed startem, do lokali bez odpowiedzi.
+    wskazowki:
+    - AI przygotuje przypomnienie – sprawdź i wyślij.
+    mapa: '4.1'
+    bloki:
+      email:
+        do: mieszkancy
+        szkic_ai: przypomnienie
+  - nr: '4.4'
+    nazwa: Usuń przeszkody
+    opcjonalny: true
+    opis: Kontakt z właścicielami lokali z przeszkodą lub odmową.
+    wskazowki:
+    - Telefon znajdziesz w zakładce Dane.
+    - Ustalenia i pisma zapisuj w komentarzach z plikami.
+    mapa: '4.3'
+  - nr: '4.5'
+    nazwa: Podpisz protokół otwarcia robót
+    opis: Administrator, wykonawca i inspektor przekazują plac budowy.
+    wskazowki:
+    - Zwykle podpisujecie na miejscu – dołącz skan z datą i miejscem.
+    - Można też wysłać protokół do podpisu e-mailem.
+    mapa: '4.4'
+    bloki:
+      email:
+        do: [wykonawca, inspektor]
+        odpowiedzi: podpis
+        podpis_osobiscie: true
+- nr: 5
+  nazwa: Realizacja i odbiór
+  kroki:
+  - nr: '5.1'
+    nazwa: Prowadź roboty
+    kto: wykonawca
+    opis: Wykonawca prowadzi roboty pion po pionie.
+    wskazowki:
+    - Zgłoszenia wykonawcy i inspektora zapisuj w komentarzach.
+    - Wpisz daty rozpoczęcia i zakończenia.
+    mapa: '5.1'
+    bloki:
+      pola:
+      - {klucz: rozpoczecie, etykieta: Rozpoczęcie robót, typ: data}
+      - {klucz: zakonczenie, etykieta: Zakończenie robót, typ: data}
+  - nr: '5.2'
+    nazwa: Odbierz roboty
+    opis: Protokół odbioru z m² przyjętymi przy każdym lokalu.
+    wskazowki:
+    - Pola mają m² z umowy – zmień tylko różnice.
+    - Podpiszcie protokół na miejscu i dołącz skan albo wyślijcie go e-mailem.
+    mapa: '5.2'
+    bloki:
+      email:
+        do: [wykonawca, inspektor]
+        odpowiedzi: podpis
+        podpis_osobiscie: true
+      lista_lokali:
+        kolumny: [m2_przyjete]
+- nr: 6
+  nazwa: Rozliczenie
+  kroki:
+  - nr: '6.1'
+    nazwa: Rozlicz faktury
+    opis: Faktury z KSeF porównane z umowami; udział właścicieli liczony per lokal.
+    wskazowki:
+    - Wczytaj pliki XML i oznacz fakturę dzieloną z właścicielami.
+    - Rozdzielnik zatwierdza inna osoba niż ta, która liczyła.
+    - Pobierz XLSX dla księgowości.
+    mapa: '6.1'
+    bloki:
+      rozliczenie: true
+  - nr: '6.2'
+    nazwa: Poinformuj zarząd o rozliczeniu
+    opis: Krótka informacja o fakturach i udziale właścicieli.
+    wskazowki:
+    - AI przygotuje notatkę – sprawdź kwoty.
+    mapa: '6.4'
+    bloki:
+      email:
+        do: zarzad
+        szkic_ai: notatka_faktura
+  - nr: '6.3'
+    nazwa: Zapłać faktury
+    kto: księgowość
+    opis: Księgowość płaci faktury.
+    wskazowki:
+    - Wpisz datę zapłaty.
+    mapa: '6.5'
+    bloki:
+      pola:
+      - {klucz: data_zaplaty, etykieta: Data zapłaty, typ: data}

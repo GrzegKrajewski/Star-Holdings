@@ -54,3 +54,31 @@ def test_unique_keys_hold() -> None:
     nips = [r[4] for r in rows["wspolnota"]] + [r[3] for r in rows["kontrahent"]]
     assert len(set(nips)) == len(nips)
     assert {r[1] for r in rows["kontrahent"]} == {"wykonawca", "inspektor nadzoru"}
+
+
+def test_plus_address_tags_say_whose_address_it_is() -> None:
+    """Owners: lokal-<building>-<number>; zarząd members: zarzad-<wspólnota>-prezes|czlonekN."""
+    rows = crm_data.build_crm(plus)
+    tags = {r[0]: r[3].split("+", 1)[1].split("@")[0] for r in rows["wlasciciel"] if r[3]}
+    zarzad = {(z[2], z[1], z[3]) for z in rows["zarzad_czlonek"]}
+    board = {oid for oid, _, _ in zarzad}
+    assert all(re.fullmatch(r"lokal-[a-z0-9]+-\d+", t) for oid, t in tags.items() if oid not in board)
+    assert tags[1] == "lokal-lipowa14-1"
+    by_wspolnota: dict[int, set[str]] = defaultdict(set)
+    for oid, wid, funkcja in zarzad:
+        assert re.fullmatch(r"zarzad-[a-z0-9]+-(prezes|czlonek[12])", tags[oid]), tags[oid]
+        assert tags[oid].endswith("prezes") == (funkcja == "prezes zarządu")
+        by_wspolnota[wid].add(tags[oid].rsplit("-", 1)[0])
+    assert by_wspolnota[4] == {"zarzad-jasminowa8"}
+
+
+def test_contractor_tags_are_unchanged_because_they_are_in_stored_ai_inputs() -> None:
+    """The inbox analysis sends the sender address to the AI; the saved demo answers are keyed on it."""
+    tags = [r[9].split("+", 1)[1].split("@")[0] for r in crm_data.build_crm(plus)["kontrahent"]]
+    assert tags == ["wykonawca1", "wykonawca2", "wykonawca3", "wykonawca4", "wykonawca5",
+                    "inspektor1", "inspektor2", "inspektor3"]
+
+
+def test_slug_is_ascii() -> None:
+    assert crm_data.slug("Jaśminowa 8") == "jasminowa8"
+    assert crm_data.slug("Łąkowa 3/5") == "lakowa35"

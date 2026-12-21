@@ -197,3 +197,19 @@ Changes the user asked for after the first full build; each deviates from APP_SP
 - Projekty: each column sits on its own panel; cards carry a status pill, a coloured edge and a progress bar.
 - Project view: steps show track, owner and due date; the selected step shows its goal and how to do it.
 - Two more demo projects and more assigned, dated steps, so Start has content for each user.
+
+## 11. Feedback round 3 (21 Dec 2026)
+
+The user found the step model too tailored ("each step has its own view") and asked for simpler, reusable steps and more than one process.
+
+- Steps are building blocks: one step card plus up to four blocks (`pola`, `email`, `lista_lokali`, `rozliczenie`), set per step in the template (`docs/BLOCKS.md`). Replaces the 11 step types and their panels (APP_SPEC 5.3, 6.7, 7 updated).
+- Templates: Remont, Remont z inspektorem, Uchwała właścicieli. "Remont balkonów" is no longer a template name; it stays only in project names.
+- "Dodaj wykonawcę" copies the contractor track as Wykonawca B, C, …
+- Every step's name, goal and how-to can be edited on the project, with a before/after event.
+- Signing: by email (the signed copies come back to the inbox) or in person (scan plus date and place).
+- Optional steps carry an "Opcjonalny" marker.
+- Email recipients show a readable name and role next to the address.
+- Email falls back to delivering into the demo inbox over IMAP when the host blocks SMTP ports (Render's free tier).
+- Dane: a second row of cards per wspólnota (name, m², buildings, flats).
+- Demo data: four full cases, one per board column, plus three light ones (`docs/DEMO_CASES.md`), with mock documents attached to every finished step.
+
