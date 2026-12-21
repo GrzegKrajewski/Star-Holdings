@@ -264,10 +264,10 @@ All actions go through one function, `ai.run(action, inputs)`:
 ## 9. Email
 
 - One demo Gmail account with an app password.
-  - **Send:** SMTP, `smtp.gmail.com:465` (SSL).
+  - **Send:** SMTP, `smtp.gmail.com:465` (SSL), then STARTTLS on 587. If both fail with a network error (some hosts block SMTP) and every recipient is the demo mailbox, the same message goes into its INBOX by IMAP APPEND; `app.wiadomosc.tryb` and the event record the channel (`smtp` / `imap`).
   - **Read:** IMAP, `imap.gmail.com:993`, INBOX, unread only. Mark each message read after import. Store it, with its headers, text and attachments (as `app.plik`), in `app.email_przychodzacy`.
 - Every recipient must match `ALLOWED_EMAIL_PATTERN`, or the send is refused with a message.
-- The demo parties’ emails in the seed are plus-addresses of the demo account (for example `remonty.demo+wykonawca1@gmail.com`), so every send lands in the demo inbox.
+- The demo parties’ emails in the seed are plus-addresses of the demo account (for example `remonty.demo+wykonawca1@gmail.com`), so every send lands in the demo inbox. Owners are `+lokal-lipowa14-12`, zarząd members `+zarzad-lipowa14-prezes`; the UI and the To header show “Name (role)”.
 - Every sent message is stored in `app.wiadomosc` (status `przekazana`, mode `smtp`) and logged on its project and step.
 - `demo/inject_offers.py` puts three synthetic offer emails with PDF attachments into the demo INBOX through IMAP APPEND, “from” the contractors’ plus-addresses. The demo then doesn’t depend on email timing.
 - There is no background polling: “Sprawdź skrzynkę” fetches on click.

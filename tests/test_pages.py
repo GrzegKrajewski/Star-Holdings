@@ -318,6 +318,36 @@ def test_dane_overview_tiles(client: TestClient) -> None:
         db.row("SELECT count(*) AS n FROM crm.wlasciciel WHERE email IS NULL")["n"])
 
 
+@pytest.mark.db
+def test_dane_has_one_tile_per_wspolnota(client: TestClient) -> None:
+    r = client.get("/dane")
+    w = db.row("SELECT id, nazwa FROM crm.wspolnota ORDER BY id LIMIT 1")
+    lok = db.row("SELECT count(*) AS n, sum(l.powierzchnia_m2) AS m2 FROM crm.lokal l "
+                 "JOIN crm.klatka k ON k.id = l.klatka_id JOIN crm.budynek b ON b.id = k.budynek_id "
+                 "WHERE b.wspolnota_id = %s", (w["id"],))
+    nb = db.row("SELECT count(*) AS n FROM crm.budynek WHERE wspolnota_id = %s", (w["id"],))["n"]
+    section = r.text.split('id="wspolnoty"')[1].split('<form method="get"')[0]
+    assert section.count('<div class="wspolnota">') == db.row("SELECT count(*) AS n FROM crm.wspolnota")["n"]
+    tile = section.split(f"<strong>{html.escape(w['nazwa'])}</strong>")[1].split("</dl>")[0]
+    assert f"<dd>{money.format_amount(lok['m2'], 0)} m²</dd>" in tile
+    assert f"<dt>Budynki</dt><dd>{nb}</dd>" in tile and f"<dt>Lokale</dt><dd>{lok['n']}</dd>" in tile
+
+
+def test_dane_tiles_are_left_out_when_the_database_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    def down(*_a: Any, **_k: Any) -> Any:
+        raise db.DatabaseUnavailable("down")
+    monkeypatch.setattr(db, "rows", down)
+    assert routes_pages.communities() == []
+
+
+def test_step_edit_is_described_in_polish() -> None:
+    e = {"typ": "krok_zmieniony", "dane": {"zmiany": {"nazwa": {"z": "A", "na": "B"},
+                                                       "opis": {"z": None, "na": "Cel"}}}}
+    assert projects.describe(e, {}, {}) == "Krok zmieniony: nazwa „A” → „B”, cel kroku"
+    e = {"typ": "krok_zmieniony", "dane": {"zmiany": {"wskazowki": {"z": [], "na": ["x"]}}}}
+    assert projects.describe(e, {}, {}) == "Krok zmieniony: jak to zrobić"
+
+
 # Check 12
 @pytest.mark.db
 def test_dane_finds_an_owner_with_address_phone_and_email(client: TestClient) -> None:
@@ -377,12 +407,15 @@ def test_card_email_goes_through_mail_send(client: TestClient, rollback: dict[st
                                            monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[tuple[Any, ...]] = []
     monkeypatch.setattr(mail, "allowed", lambda address: True)
-    monkeypatch.setattr(mail, "send", lambda to, subject, body, **k: sent.append((to, subject, body)) or "<t@x>")
+    monkeypatch.setattr(mail, "send", lambda to, subject, body, **k: sent.append((to, subject, body))
+                        or mail.Sent("<t@x>", mail.CHANNEL_SMTP))
     o = an_owner()
     r = client.post(f"/dane/wlasciciel/{o['lokal_id']}/email",
                     data={"temat": "Termin remontu", "tresc": "Dzień dobry.", "q": o["nazwisko"]})
-    assert sent == [(o["email"], "Termin remontu", "Dzień dobry.")]
-    assert html.escape(f"Wiadomość wysłana do {o['email']}.") in r.text
+    [(to, subject, body)] = sent
+    assert (subject, body) == ("Termin remontu", "Dzień dobry.")
+    assert to.startswith('"') and to.endswith(f' (właściciel lokalu)" <{o["email"]}>') and o["nazwisko"] in to
+    assert html.escape(f" {o['nazwisko']} (właściciel lokalu).") in r.text
     ev = events_of(rollback, "email_wyslany")
     assert ev and ev[0]["projekt_id"] is None and ev[0]["dane"]["lokal_id"] == o["lokal_id"]
 
@@ -447,7 +480,8 @@ def test_opcje_test_email_goes_to_the_demo_inbox(client: TestClient, rollback: d
                                                  monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[Any] = []
     monkeypatch.setattr(mail, "allowed", lambda address: True)
-    monkeypatch.setattr(mail, "send", lambda to, subject, body, **k: sent.append(to) or "<t@x>")
+    monkeypatch.setattr(mail, "send", lambda to, subject, body, **k: sent.append(to)
+                        or mail.Sent("<t@x>", mail.CHANNEL_SMTP))
     r = client.post("/opcje/test-email")
     assert sent == [routes_pages.config.demo_inbox()] and "Wiadomość wysłana do" in r.text
 

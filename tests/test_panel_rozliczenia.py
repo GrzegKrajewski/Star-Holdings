@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import re
+from email.utils import parseaddr
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -240,9 +241,9 @@ def fake_ai(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]
 def sent_mail(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     sent: list[dict[str, Any]] = []
 
-    def send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> str:
+    def send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> mail.Sent:
         sent.append({"to": list(to), "subject": subject, "body": body, "attachments": list(attachments)})
-        return "<test@local>"
+        return mail.Sent("<test@local>", mail.CHANNEL_SMTP)
 
     local, _, domain = config.demo_inbox().partition("@")
     monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", re.escape(local) + r"\+[A-Za-z0-9._-]+@" + re.escape(domain))
@@ -315,7 +316,8 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
                    data={"wiadomosc_id": draft["id"], "decyzja": "wyslij", "temat": draft["temat"],
                          "tresc": draft["tresc_szkic"]})
     assert "Wysłano do zarządu" in r.text
-    assert sent_mail and all(m["to"][0].startswith(config.demo_inbox().split("@")[0] + "+") for m in sent_mail)
+    assert sent_mail and all(parseaddr(m["to"][0])[1].startswith(config.demo_inbox().split("@")[0] + "+")
+                         for m in sent_mail)
     assert "Bolek" in sent_mail[0]["body"]          # {podpis} filled after the AI call
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (draft["id"],))["status"] == "przekazana"
 

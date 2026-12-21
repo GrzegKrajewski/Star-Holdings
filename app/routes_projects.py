@@ -171,6 +171,8 @@ def step_action(
     komentarz: Annotated[str, Form()] = "", powod: Annotated[str, Form()] = "",
     tresc: Annotated[str, Form()] = "", wlasciciel_id: Annotated[int, Form()] = 0,
     termin: Annotated[str, Form()] = "", edycja: Annotated[str, Form()] = "",
+    nazwa: Annotated[str, Form()] = "", opis: Annotated[str, Form()] = "",
+    wskazowki: Annotated[str, Form()] = "",
 ) -> Response:
     actions = {
         "rozpocznij": lambda: projects.start_step(user["login"], kid),
@@ -182,6 +184,7 @@ def step_action(
         "komentarz": lambda: projects.add_comment(user["login"], kid, tresc),
         "usun": lambda: projects.delete_step(user["login"], kid),
         "opcjonalny": lambda: projects.toggle_optional(user["login"], kid),
+        "zmien": lambda: projects.edit_step(user["login"], kid, nazwa, opis, wskazowki.splitlines()),
     }
     if akcja not in actions:
         raise HTTPException(404)

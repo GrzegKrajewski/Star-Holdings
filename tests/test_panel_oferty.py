@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from email.utils import parseaddr
 import uuid
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
@@ -269,10 +270,10 @@ def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
     sent: list[dict[str, Any]] = []
 
-    def send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> str:
+    def send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> mail.Sent:
         sent.append({"to": list(to) if not isinstance(to, str) else [to], "subject": subject, "body": body,
                      "bcc": list(bcc)})
-        return f"<test-{len(sent)}@example>"
+        return mail.Sent(f"<test-{len(sent)}@example>", mail.CHANNEL_SMTP)
 
     base = db.row("SELECT email FROM crm.kontrahent ORDER BY id LIMIT 1")["email"]
     local, domain = base.split("+")[0], base.split("@")[1]
@@ -370,7 +371,8 @@ def test_inquiry_draft_is_sent_to_each_company_and_refused_outside_the_allowlist
                                                            "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
                     follow_redirects=True)
     assert "Wysłano zapytanie do 3 firm." in r.text
-    assert [m["to"] for m in outbox] == [[f["email"]] for f in firms]
+    assert [[parseaddr(t)[1] for t in m["to"]] for m in outbox] == [[f["email"]] for f in firms]
+    assert all(m["to"][0].startswith(f'"{f["nazwa"]} (') for m, f in zip(outbox, firms, strict=True))
     for message, firm in zip(outbox, firms, strict=True):
         assert firm["osoba_kontaktowa"] in message["body"] and firm["nazwa"] in message["body"]
         assert "{podpis}" not in message["body"] and "Bolek" in message["body"]
@@ -540,7 +542,8 @@ def test_inbox_triage_assigns_the_three_offers_and_the_summary_goes_to_the_zarza
                                                         "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
                     follow_redirects=True)
     assert "Wysłano porównanie ofert do zarządu." in r.text
-    assert [m["to"] for m in outbox] == [[a] for a in zarzad]
+    assert [[parseaddr(t)[1] for t in m["to"]] for m in outbox] == [[a] for a in zarzad]
+    assert all("zarządu, WM Lipowa 14)" in m["to"][0] for m in outbox)
     assert all(m["subject"] == draft["temat"] and "Fasadex s.c." in m["body"] for m in outbox)
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (draft["id"],))["status"] == "przekazana"
 

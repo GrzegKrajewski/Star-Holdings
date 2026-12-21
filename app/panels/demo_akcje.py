@@ -44,9 +44,10 @@ def check_inbox(request: Request, user: CurrentUser, wroc: Annotated[str, Form()
 @router.post("/demo/email")
 def test_email(request: Request, user: CurrentUser, wroc: Annotated[str, Form()] = "/") -> Response:
     try:
-        mail.send([config.demo_inbox()], "Star Holdings – test poczty",
-                  "Wiadomość testowa wysłana z menu Demo aplikacji Star Holdings.")
-        flash(request, f"Wysłano testowy e-mail do {config.demo_inbox()}.")
+        sent = mail.send([config.demo_inbox()], "Star Holdings – test poczty",
+                         "Wiadomość testowa wysłana z menu Demo aplikacji Star Holdings.")
+        via = " przez IMAP (SMTP zablokowany na serwerze)" if sent.channel == mail.CHANNEL_IMAP else ""
+        flash(request, f"Wysłano testowy e-mail do {config.demo_inbox()}{via}.")
     except (mail.RecipientRefused, mail.MailNotConfigured) as e:
         flash(request, str(e))
     except (OSError, imaplib.IMAP4.error) as e:

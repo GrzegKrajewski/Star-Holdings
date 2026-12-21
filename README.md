@@ -238,6 +238,7 @@ python -m demo.rehearse        # the demo script end to end
 
 - Secrets live only in environment variables; `.env` is never committed.
 - Every email recipient must match the allowlist, so the app can only write to the demo inbox and its plus-addresses.
+- Where the host blocks outgoing SMTP (Render's free tier), the same message is put into the demo inbox by IMAP; the send record says which channel delivered it (`smtp` or `imap`).
 - All people, companies and numbers are invented. No personal data goes into AI prompts or out through the MCP server.
 - The database refuses deletes and keeps a full audit trail of every change.
 

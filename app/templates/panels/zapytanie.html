@@ -1,3 +1,4 @@
+{% from "panels/_adresaci.html" import lista %}
 {# Step type zapytanie (APP_SPEC 6.7, 8.1): companies of the track, the AI inquiry draft, sent inquiries. #}
 {% set p = panel %}
 {% if p.szkic %}
@@ -7,7 +8,7 @@
   <fieldset>
     <legend>{{ p.etykieta }}</legend>
     {% for f in p.firmy %}
-    <label class="opcja"><input type="checkbox" name="firmy" value="{{ f.id }}" checked> {{ f.nazwa }} <span class="szary">{{ f.email }}</span></label>
+    <label class="opcja"><input type="checkbox" name="firmy" value="{{ f.id }}" checked> {{ f.nazwa }} <small class="szary">{{ f.email }}</small></label>
     {% else %}
     <span class="szary">Brak firm w rejestrze.</span>
     {% endfor %}
@@ -20,7 +21,7 @@
   <h3>Wysłane zapytania</h3>
   <ul class="lista">
     {% for w in p.wyslane %}
-    <li><span>{{ w.do }}</span><span class="szary">{{ w.kiedy|czas }}{% if w.temat %} · {{ w.temat }}{% endif %}</span></li>
+    <li><span>{{ lista(w.do_lista) if w.do_lista else w.do }}</span><span class="szary">{{ w.kiedy|czas }}{% if w.temat %} · {{ w.temat }}{% endif %}</span></li>
     {% endfor %}
   </ul>
 </section>

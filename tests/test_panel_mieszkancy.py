@@ -96,9 +96,9 @@ def sent_mail(monkeypatch: pytest.MonkeyPatch, db_ready: None) -> list[dict[str,
         monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", rf"^{re.escape(local)}(\+[a-z0-9_-]+)?@{re.escape(domain)}$")
     out: list[dict[str, Any]] = []
 
-    def fake_send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> str:
+    def fake_send(to: Any, subject: str, body: str, *, bcc: Any = (), attachments: Any = ()) -> mail.Sent:
         out.append({"to": list(to), "subject": subject, "body": body, "bcc": list(bcc)})
-        return "<test@localhost>"
+        return mail.Sent("<test@localhost>", mail.CHANNEL_SMTP)
 
     monkeypatch.setattr(mail, "send", fake_send)
     return out

@@ -433,8 +433,9 @@ def _last_event(conn: Conn, kid: int, typ: str) -> dict[str, Any] | None:
 
 def _draft_ctx(kid: int, akcja: str, wspolnota_id: int) -> dict[str, Any]:
     recipients = drafts.zarzad_recipients(wspolnota_id)
-    return {"szkic": drafts.latest(kid, akcja), "wyslane": drafts.sent(kid, akcja),
-            "adresaci": [f"{v.get('imie_nazwisko', '')} <{a}>".strip() for a, v in recipients]}
+    wyslane = [{**w, "do_lista": drafts.named(w["do_adres"])} for w in drafts.sent(kid, akcja)]
+    return {"szkic": drafts.latest(kid, akcja), "wyslane": wyslane,
+            "adresaci": drafts.who_all(recipients)}
 
 
 def _who(names: Mapping[str, str], event: Row | None) -> dict[str, Any] | None:

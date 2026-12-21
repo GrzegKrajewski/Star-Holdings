@@ -401,6 +401,24 @@ def toggle_optional(aktor: str, kid: int) -> int:
     return s["projekt_id"]
 
 
+def edit_step(aktor: str, kid: int, nazwa: str, opis: str = "", wskazowki: list[str] | None = None) -> int:
+    """Change a step's name, opis ("Cel kroku") and wskazówki ("Jak to zrobić"). Logs only what changed."""
+    if not nazwa.strip():
+        raise ActionError("Podaj nazwę kroku.")
+    new = {"nazwa": nazwa.strip(), "opis": opis.strip() or None,
+           "wskazowki": [w.strip() for w in (wskazowki or []) if w.strip()]}
+    with db.tx(aktor, "Zmień krok") as conn:
+        s = _lock_step(conn, kid)
+        old = {"nazwa": s["nazwa"], "opis": s["opis"], "wskazowki": list(s["wskazowki"] or [])}
+        zmiany = {k: {"z": old[k], "na": new[k]} for k in new if old[k] != new[k]}
+        if not zmiany:
+            return s["projekt_id"]
+        conn.execute("UPDATE app.krok_projektu SET nazwa = %s, opis = %s, wskazowki = %s WHERE id = %s",
+                     (new["nazwa"], new["opis"], Jsonb(new["wskazowki"]), kid))
+        events.log_event(conn, s["projekt_id"], "krok_zmieniony", aktor, krok=kid, dane={"zmiany": zmiany})
+    return s["projekt_id"]
+
+
 # --- project actions -----------------------------------------------------------------------
 
 def block(aktor: str, pid: int, powod: str) -> None:
@@ -453,6 +471,22 @@ def _user(user_names: dict[int, str], value: Any) -> str:
     return user_names.get(value, "?") if isinstance(value, int) else (str(value) if value else "?")
 
 
+STEP_FIELD_LABELS = {"nazwa": "nazwa", "opis": "cel kroku", "wskazowki": "jak to zrobić"}
+
+
+def _describe_edit(zmiany: dict[str, Any]) -> str:
+    """'Krok zmieniony: nazwa „A” → „B”, cel kroku'. The name shows before/after; long fields only by label."""
+    parts = []
+    for k, label in STEP_FIELD_LABELS.items():
+        if k not in zmiany:
+            continue
+        if k == "nazwa":
+            parts.append(f"nazwa „{zmiany[k].get('z', '')}” → „{zmiany[k].get('na', '')}”")
+        else:
+            parts.append(label)
+    return "Krok zmieniony" + (": " + ", ".join(parts) if parts else "")
+
+
 def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
     d, t = e.get("dane") or {}, e["typ"]
     if not isinstance(d, dict):
@@ -470,6 +504,7 @@ def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
         "plik_dodany": f"Plik dodany: {d.get('nazwa', '')}",
         "krok_dodany": f"Krok dodany: {d.get('nazwa', '')}",
         "krok_usuniety": f"Krok usunięty: {d.get('nazwa', '')}",
+        "krok_zmieniony": _describe_edit(d.get("zmiany") or {}),
         "krok_opcjonalny": "Krok oznaczony jako opcjonalny" if d.get("opcjonalny") else "Krok oznaczony jako wymagany",
         "projekt_zablokowany": f"Projekt zablokowany: {d.get('powod', '')}",
         "projekt_odblokowany": "Projekt odblokowany",

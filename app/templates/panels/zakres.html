@@ -1,3 +1,4 @@
+{% from "panels/_adresaci.html" import lista %}
 {# Zakres i koszt (2.1) and Uzgodnij rozbieżności (2.2). `panel` comes from app/panels/rozliczenia.py. #}
 {% set p = panel %}
 
@@ -109,7 +110,7 @@
 {% endif %}
 {% if p.wyslane %}
 <ul class="lista">
-  {% for w in p.wyslane %}<li><span>Wysłano: {{ w.temat }}</span><span class="szary">{{ w.przekazano|czas }} · {{ w.do_adres }}</span></li>{% endfor %}
+  {% for w in p.wyslane %}<li><span>Wysłano: {{ w.temat }}</span><span class="szary">{{ w.przekazano|czas }} · {{ lista(w.do_lista) if w.do_lista else w.do_adres }}</span></li>{% endfor %}
 </ul>
 {% endif %}
 

@@ -191,3 +191,36 @@ def test_added_step_gets_the_chosen_kind_and_its_panel(seeded, client: TestClien
     assert (s["typ"], s["akcja_ai"], s["opis"]) == ("komunikat", "ogloszenie", "Po zmianie terminu")
     assert s["wskazowki"] == ["Sprawdź daty", "Wymień piony"]
     assert "/panel/komunikat/" in client.get(f"/projekty/{pid}?krok={kid}").text
+
+
+def test_editing_a_step_changes_name_opis_and_wskazowki_and_logs_before_after(seeded, client: TestClient) -> None:
+    pid = new_project()
+    s = step(pid, "Zatwierdź remont")
+    r = client.post(f"/kroki/{s['id']}/zmien", data={"edycja": "1", "nazwa": "Zgoda zarządu na remont",
+                                                    "opis": s["opis"] or "", "wskazowki": "Dołącz uchwałę\n\nWpisz numer"},
+                    follow_redirects=False)
+    assert r.status_code == 303
+    after = db.row("SELECT nazwa, opis, wskazowki FROM app.krok_projektu WHERE id = %s", (s["id"],))
+    assert after["nazwa"] == "Zgoda zarządu na remont" and after["wskazowki"] == ["Dołącz uchwałę", "Wpisz numer"]
+    assert after["opis"] == s["opis"]
+    ev = events_of(s["id"], "krok_zmieniony")
+    assert len(ev) == 1 and set(ev[0]["dane"]["zmiany"]) == {"nazwa", "wskazowki"}
+    assert ev[0]["dane"]["zmiany"]["nazwa"] == {"z": s["nazwa"], "na": "Zgoda zarządu na remont"}
+    html = client.get(f"/projekty/{pid}?krok={s['id']}").text
+    assert f"Krok zmieniony: nazwa „{s['nazwa']}” → „Zgoda zarządu na remont”, jak to zrobić" in html
+    projects.edit_step("bolek", s["id"], "Zgoda zarządu na remont", s["opis"] or "", ["Dołącz uchwałę", "Wpisz numer"])
+    assert len(events_of(s["id"], "krok_zmieniony")) == 1   # nothing changed, nothing logged
+    with pytest.raises(projects.ActionError, match="nazwę"):
+        projects.edit_step("bolek", s["id"], "  ")
+
+
+def test_optional_steps_are_marked_in_the_list_and_the_header(seeded, client: TestClient) -> None:
+    pid = new_project()
+    optional = step(pid, "Uzgodnij rozbieżności")
+    html = client.get(f"/projekty/{pid}?krok={optional['id']}").text
+    assert 'class="wybrany opcjonalny"' in html
+    assert html.count('<span class="pill opcjonalny">Opcjonalny</span>') >= 2   # list row and step header
+    required = step(pid, "Zakres i koszt")
+    html = client.get(f"/projekty/{pid}?krok={required['id']}").text
+    header = html.split('<div class="panel-naglowek">')[1].split("</div>")[0]
+    assert "Opcjonalny" not in header

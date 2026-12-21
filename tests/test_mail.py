@@ -129,7 +129,7 @@ def test_send_without_credentials_does_not_connect(fake_smtp: type[FakeSMTP],
 
 
 def test_send_delivers_utf8_with_attachment_and_hidden_bcc(fake_smtp: type[FakeSMTP]) -> None:
-    message_id = mail.send(
+    message_id, channel = mail.send(
         "Zarząd <remonty.demo+zarzad@gmail.com>",
         "Zestawienie ofert – balkony, piony 3–5",
         "Dzień dobry,\nw załączniku zestawienie ofert.\nŻółć",
@@ -143,12 +143,13 @@ def test_send_delivers_utf8_with_attachment_and_hidden_bcc(fake_smtp: type[FakeS
     assert from_addr == "remonty.demo@gmail.com"
     assert to_addrs == ["remonty.demo+zarzad@gmail.com", "remonty.demo+w7@gmail.com"]
     assert msg["Message-ID"] == message_id
+    assert channel == "smtp"
     assert msg["Bcc"] is None
 
     parsed = mail.parse_message(msg.as_bytes())
     assert parsed.message_id == message_id
     assert parsed.subject == "Zestawienie ofert – balkony, piony 3–5"
-    assert parsed.to == "remonty.demo+zarzad@gmail.com"
+    assert parseaddr(parsed.to) == ("Zarząd", "remonty.demo+zarzad@gmail.com")
     assert "Żółć" in parsed.body
     assert parsed.attachments == [("zestawienie_łódź.pdf", "application/pdf", PDF)]
 
@@ -367,3 +368,154 @@ def test_send_falls_back_to_starttls_587_when_465_is_unreachable(monkeypatch) ->
     monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
     m.send(["vava.demo.case+wykonawca1@gmail.com"], "Temat", "Treść")
     assert sent == {"port": 587, "tls": True, "login": "vava.demo.case@gmail.com", "to": ["vava.demo.case+wykonawca1@gmail.com"]}
+
+
+# ---------------------------------------------------------------- IMAP fallback (SMTP blocked)
+
+class FakeAppendIMAP:
+    """Stands in for imaplib.IMAP4_SSL and records APPENDs."""
+
+    instances: list[FakeAppendIMAP] = []
+    answer = "OK"
+
+    def __init__(self, host: str, port: int, **kwargs: Any) -> None:
+        self.host, self.port = host, port
+        self.logged_in: tuple[str, str] | None = None
+        self.appended: list[tuple[str, bytes]] = []
+        FakeAppendIMAP.instances.append(self)
+
+    def __enter__(self) -> FakeAppendIMAP:
+        return self
+
+    def __exit__(self, *exc: object) -> bool:
+        return False
+
+    def login(self, user: str, password: str) -> tuple[str, list[bytes]]:
+        self.logged_in = (user, password)
+        return "OK", [b"logged in"]
+
+    def append(self, mailbox: str, flags: str, date_time: str, message: bytes) -> tuple[str, list[bytes]]:
+        self.appended.append((mailbox, message))
+        return self.answer, [b"APPEND done"]
+
+
+@pytest.fixture
+def smtp_blocked(monkeypatch: pytest.MonkeyPatch) -> type[FakeAppendIMAP]:
+    """Both SMTP ports unreachable, as on Render's free tier; IMAP works."""
+    def unreachable(*args: Any, **kwargs: Any) -> None:
+        raise OSError(101, "Network is unreachable")
+
+    FakeAppendIMAP.instances, FakeAppendIMAP.answer = [], "OK"
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", unreachable)
+    monkeypatch.setattr(mail.smtplib, "SMTP", unreachable)
+    monkeypatch.setattr(mail.imaplib, "IMAP4_SSL", FakeAppendIMAP)
+    return FakeAppendIMAP
+
+
+def test_send_falls_back_to_imap_append_when_both_smtp_ports_are_unreachable(
+        smtp_blocked: type[FakeAppendIMAP]) -> None:
+    sent = mail.send('"Zarząd WM Lipowa 14" <remonty.demo+zarzad-lipowa14@gmail.com>', "Uchwała – balkony",
+                     "Dzień dobry,\nŻółć", bcc=["remonty.demo+wykonawca-budmax@gmail.com"],
+                     attachments=[("uchwała.pdf", "application/pdf", PDF)])
+    assert sent.channel == "imap"
+    [imap] = smtp_blocked.instances
+    assert (imap.host, imap.port) == ("imap.gmail.com", 993)
+    assert imap.logged_in == ("remonty.demo@gmail.com", "abcdefghijklmnop")
+    [(mailbox, raw)] = imap.appended
+    assert mailbox == "INBOX"
+    parsed = mail.parse_message(raw)
+    assert parsed.message_id == sent.message_id
+    assert parseaddr(parsed.to) == ("Zarząd WM Lipowa 14", "remonty.demo+zarzad-lipowa14@gmail.com")
+    assert "wykonawca-budmax" not in raw.decode("ascii", "replace")     # Bcc stays hidden
+    assert parsed.attachments == [("uchwała.pdf", "application/pdf", PDF)]
+    assert mail.status()["kanal"] == "imap"
+
+
+def test_imap_copy_is_from_the_demo_account_so_the_inbox_check_skips_it(
+        smtp_blocked: type[FakeAppendIMAP]) -> None:
+    """Sprawdź skrzynkę skips mail whose sender is GMAIL_ADDRESS; the appended copy must be such mail."""
+    mail.send("remonty.demo+wykonawca-budmax@gmail.com", "Zapytanie ofertowe", "Treść")
+    [(_, raw)] = smtp_blocked.instances[0].appended
+    own = mail.status()["address"].strip().lower()
+    assert mail.parse_message(raw).sender_address == own
+
+
+def test_imap_fallback_still_checks_the_allowlist_first(smtp_blocked: type[FakeAppendIMAP]) -> None:
+    with pytest.raises(mail.RecipientRefused):
+        mail.send(["remonty.demo+zarzad@gmail.com", "obcy@example.com"], "Temat", "Treść")
+    assert smtp_blocked.instances == []
+
+
+def test_imap_fallback_only_for_the_demo_mailbox(smtp_blocked: type[FakeAppendIMAP],
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the pattern ever allowed another mailbox, an INBOX copy would not be a delivery: no fallback."""
+    monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", r"^(remonty\.demo|inny\.adres)(\+[a-z0-9_-]+)?@gmail\.com$")
+    with pytest.raises(OSError, match="serwer SMTP niedostępny"):
+        mail.send(["remonty.demo+zarzad@gmail.com", "inny.adres@gmail.com"], "Temat", "Treść")
+    assert smtp_blocked.instances == []
+
+
+def test_imap_fallback_failure_reports_both_errors(smtp_blocked: type[FakeAppendIMAP]) -> None:
+    smtp_blocked.answer = "NO"
+    with pytest.raises(OSError, match="port 587.*IMAP też się nie udał"):
+        mail.send("remonty.demo+zarzad@gmail.com", "Temat", "Treść")
+
+
+def test_smtp_auth_error_is_not_masked_by_the_imap_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    import smtplib
+
+    class BadLogin(FakeSMTP):
+        def login(self, user: str, password: str) -> None:
+            raise smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+
+    FakeAppendIMAP.instances = []
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", BadLogin)
+    monkeypatch.setattr(mail.imaplib, "IMAP4_SSL", FakeAppendIMAP)
+    with pytest.raises(smtplib.SMTPAuthenticationError):
+        mail.send("remonty.demo+zarzad@gmail.com", "Temat", "Treść")
+    assert FakeAppendIMAP.instances == []
+
+
+def test_record_sent_stores_the_channel() -> None:
+    conn = FakeConn()
+    mail.record_sent(conn, projekt_id=1, krok_id=None, szablon="x", do_adres="remonty.demo+a@gmail.com",  # type: ignore[arg-type]
+                     temat="T", tresc="B", aktor="bolek", kanal="imap")
+    w_sql, w = next((sql, p) for sql, p in conn.calls if sql.startswith("INSERT INTO app.wiadomosc"))
+    assert "imap" in w
+    event = next(p for sql, p in conn.calls if sql.startswith("INSERT INTO app.zdarzenie"))
+    assert event[4].obj["kanal"] == "imap"
+
+
+# ---------------------------------------------------------------- recipient names (drafts helpers)
+
+def test_header_address_puts_name_and_role_in_the_to_header(fake_smtp: type[FakeSMTP]) -> None:
+    from app import drafts
+
+    values = {"imie_nazwisko": "Jan Nowak", drafts.ROLE: "prezes zarządu, WM Lipowa 14"}
+    header = drafts.header_address("remonty.demo+zarzad-lipowa14-prezes@gmail.com", values)
+    assert header == '"Jan Nowak (prezes zarządu, WM Lipowa 14)" <remonty.demo+zarzad-lipowa14-prezes@gmail.com>'
+    mail.send(header, "Temat", "Treść")
+    [(msg, _, to_addrs)] = fake_smtp.instances[0].sent
+    assert to_addrs == ["remonty.demo+zarzad-lipowa14-prezes@gmail.com"]
+    assert parseaddr(mail.parse_message(msg.as_bytes()).to) == (
+        "Jan Nowak (prezes zarządu, WM Lipowa 14)", "remonty.demo+zarzad-lipowa14-prezes@gmail.com")
+
+
+def test_header_address_without_a_name_is_the_bare_address() -> None:
+    from app import drafts
+
+    assert drafts.header_address("remonty.demo+a@gmail.com", {}) == "remonty.demo+a@gmail.com"
+    assert drafts.header_address("remonty.demo+a@gmail.com", {"imie_nazwisko": "Szanowni Państwo"}) \
+        == "remonty.demo+a@gmail.com"
+    assert drafts.header_address("remonty.demo+a@gmail.com", {"firma": 'Firma "X"'}) \
+        == "\"Firma 'X'\" <remonty.demo+a@gmail.com>"
+
+
+def test_recipients_render_as_name_role_and_small_address() -> None:
+    from app.web import templates
+
+    macro = templates.env.get_template("panels/_adresaci.html").module.lista  # type: ignore[attr-defined]
+    out = str(macro([{"nazwa": "Fasadex s.c.", "rola": "wykonawca", "adres": "remonty.demo+wykonawca2@gmail.com"},
+                     "12 właścicieli w kopii ukrytej (BCC)"]))
+    assert "Fasadex s.c. (wykonawca) <small>remonty.demo+wykonawca2@gmail.com</small>" in out
+    assert out.endswith("12 właścicieli w kopii ukrytej (BCC)")

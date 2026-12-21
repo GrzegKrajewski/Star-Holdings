@@ -600,13 +600,15 @@ def project_offers(pid: int, tor: str | None) -> list[dict[str, Any]]:
 
 def _sent_view(krok_id: int, akcja: str) -> list[dict[str, Any]]:
     rows = drafts.sent(krok_id, akcja)
-    names = {k["id"]: k["nazwa"] for k in kontrahenci(
+    firms = {k["id"]: k for k in kontrahenci(
         {i for w in rows for i in (w["zalaczniki"] or {}).get("kontrahenci") or []})}
     out = []
     for w in rows:
         ids = (w["zalaczniki"] or {}).get("kontrahenci") or []
-        who = ", ".join(names[i] for i in ids if i in names) or (w["do_adres"] or "")
-        out.append({"kiedy": w["przekazano"], "do": who, "temat": w["temat"] or ""})
+        lista = [{"nazwa": firms[i]["nazwa"], "rola": firms[i]["typ"], "adres": firms[i]["email"] or ""}
+                 for i in ids if i in firms] or drafts.named(w["do_adres"])
+        who = ", ".join(a["nazwa"] or a["adres"] for a in lista) or (w["do_adres"] or "")
+        out.append({"kiedy": w["przekazano"], "do": who, "do_lista": lista, "temat": w["temat"] or ""})
     return out
 
 
@@ -807,7 +809,7 @@ def zapytanie_panel(projekt: dict[str, Any], krok: dict[str, Any], user: dict[st
     szkic = drafts.latest(krok["id"], ZAPYTANIE)
     adresaci = []
     if szkic:
-        adresaci = [f"{k['nazwa']} <{k['email']}>"
+        adresaci = [{"nazwa": k["nazwa"], "rola": k["typ"], "adres": k["email"] or "brak adresu e-mail"}
                     for k in kontrahenci((szkic["zalaczniki"] or {}).get("kontrahenci") or [])]
     return {"url": f"/panel/zapytanie/{krok['id']}", "firmy": companies(typ),
             "etykieta": "Inspektorzy nadzoru" if typ == "inspektor nadzoru" else "Wykonawcy",
@@ -849,7 +851,8 @@ def zapytanie_szkic(request: Request, user: CurrentUser, kid: int, wiadomosc_id:
 
     def recipients() -> list[drafts.Recipient]:
         podpis = signature(user["login"])
-        return [(k["email"], {"firma": k["nazwa"], "osoba_kontaktowa": k["osoba_kontaktowa"], "podpis": podpis})
+        return [(k["email"], {"firma": k["nazwa"], "osoba_kontaktowa": k["osoba_kontaktowa"], "podpis": podpis,
+                              drafts.ROLE: k["typ"]})
                 for k in firms if k["email"]]
 
     n = len(firms)
@@ -866,7 +869,7 @@ def oferty_panel(projekt: dict[str, Any], krok: dict[str, Any], user: dict[str, 
     offers = project_offers(projekt["id"], krok["tor"])
     cmp = compare_offers(offers, money.area_by_pion(register_lokale(projekt["id"])))
     szkic = drafts.latest(krok["id"], PODSUMOWANIE)
-    adresaci = [a for a, _ in drafts.zarzad_recipients(projekt["wspolnota_id"])] if szkic else []
+    adresaci = drafts.who_all(drafts.zarzad_recipients(projekt["wspolnota_id"])) if szkic else []
     return {"url": f"/panel/oferty/{krok['id']}", "emaile": inbox_view(targets), "cele": targets,
             "porownanie": comparison_view(cmp), "szkic": szkic, "adresaci": adresaci,
             "wyslane": _sent_view(krok["id"], PODSUMOWANIE)}

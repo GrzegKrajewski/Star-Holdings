@@ -1,3 +1,4 @@
+{% from "panels/_adresaci.html" import lista %}
 {# Wczytaj fakturę (6.1). `panel` comes from app/panels/rozliczenia.py. #}
 {% set p = panel %}
 <form method="post" action="/panel/faktura/{{ krok.id }}/wczytaj" enctype="multipart/form-data" class="wiersz">
@@ -40,6 +41,6 @@
 {% endif %}
 {% if p.wyslane %}
 <ul class="lista">
-  {% for w in p.wyslane %}<li><span>Wysłano: {{ w.temat }}</span><span class="szary">{{ w.przekazano|czas }} · {{ w.do_adres }}</span></li>{% endfor %}
+  {% for w in p.wyslane %}<li><span>Wysłano: {{ w.temat }}</span><span class="szary">{{ w.przekazano|czas }} · {{ lista(w.do_lista) if w.do_lista else w.do_adres }}</span></li>{% endfor %}
 </ul>
 {% endif %}

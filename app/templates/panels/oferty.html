@@ -1,3 +1,4 @@
+{% from "panels/_adresaci.html" import lista %}
 {# Step type oferty (APP_SPEC 6.7, 8.1, 9): the inbox with AI proposals, the comparison computed in code,
    and the summary email to the zarząd. #}
 {% set p = panel %}
@@ -97,7 +98,7 @@
   {% endif %}
   {% if p.wyslane %}
   <ul class="lista">
-    {% for w in p.wyslane %}<li><span>Wysłano: {{ w.do }}</span><span class="szary">{{ w.kiedy|czas }}</span></li>{% endfor %}
+    {% for w in p.wyslane %}<li><span>Wysłano: {{ lista(w.do_lista) if w.do_lista else w.do }}</span><span class="szary">{{ w.kiedy|czas }}</span></li>{% endfor %}
   </ul>
   {% endif %}
 </section>

@@ -53,11 +53,11 @@
       {% if e.nr == etap.nr %}
       <ul class="kroki">
         {% for s in e.kroki %}
-        <li{% if krok and s.id == krok.id %} class="wybrany"{% endif %}>
+        <li class="{% if krok and s.id == krok.id %}wybrany{% endif %}{% if s.opcjonalny %} opcjonalny{% endif %}">
           <a href="/projekty/{{ projekt.id }}?krok={{ s.id }}{% if edycja %}&edycja=1{% endif %}">
             <span class="nr">{{ s.numer }}</span>
             <span class="nazwa{% if s.status == 'pominiety' %} skreslony{% endif %}">{{ s.nazwa }}
-              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}</span>
+              <span class="meta-kroku">{% if s.tor %}{{ s.tor }} · {% endif %}<span title="{{ imiona[s.wlasciciel_id] }}">{{ imiona[s.wlasciciel_id]|inicjaly }}</span>{% if s.termin %} · {{ s.termin|data }}{% endif %}{% if s.opcjonalny %} <span class="pill opcjonalny">Opcjonalny</span>{% endif %}</span>
             </span>
             <span class="pill {{ 'zablokowany' if s.po_terminie else s.status }}">{{ 'Po terminie' if s.po_terminie else STATUS_LABEL[s.status] }}</span>
           </a>
@@ -67,6 +67,16 @@
             <form method="post" action="/kroki/{{ s.id }}/usun"><input type="hidden" name="edycja" value="1"><button class="mini">Usuń</button></form>
             {% endif %}
             <form method="post" action="/kroki/{{ s.id }}/opcjonalny"><input type="hidden" name="edycja" value="1"><button class="mini">{{ 'Oznacz jako wymagany' if s.opcjonalny else 'Oznacz jako opcjonalny' }}</button></form>
+            <details class="zmien-krok">
+              <summary class="mini">Zmień</summary>
+              <form method="post" action="/kroki/{{ s.id }}/zmien">
+                <input type="hidden" name="edycja" value="1">
+                <label>Nazwa <input name="nazwa" value="{{ s.nazwa }}" required></label>
+                <label>Cel kroku <input name="opis" value="{{ s.opis or '' }}"></label>
+                <label>Jak to zrobić <textarea name="wskazowki" rows="3" placeholder="jedna w wierszu">{{ (s.wskazowki or [])|join('\n') }}</textarea></label>
+                <div><button class="mini">Zapisz</button></div>
+              </form>
+            </details>
           </div>
           {% endif %}
         </li>
@@ -104,6 +114,7 @@
     <div class="panel-naglowek">
       <h2>{{ krok.numer }} {{ krok.nazwa }}</h2>
       <span class="chip {{ krok.status }}">{{ STATUS_LABEL[krok.status] }}</span>
+      {% if krok.opcjonalny %}<span class="pill opcjonalny">Opcjonalny</span>{% endif %}
     </div>
     <div class="panel-pola">
       <form method="post" action="/kroki/{{ krok.id }}/wlasciciel">
@@ -118,7 +129,6 @@
       </form>
       {% if krok.tor %}<div><span class="etykieta">Tor</span>{{ krok.tor }}</div>{% endif %}
       {% if krok.kto %}<div><span class="etykieta">Wykonuje</span>{{ krok.kto }}</div>{% endif %}
-      {% if krok.opcjonalny %}<div class="szary">Opcjonalny</div>{% endif %}
     </div>
     {% if krok.opis or krok.wskazowki %}
     <div class="opis-kroku">

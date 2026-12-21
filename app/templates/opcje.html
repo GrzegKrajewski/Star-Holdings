@@ -27,6 +27,7 @@
     <div class="panel-pola">
       <div><span class="dot {{ 'zakonczony' if poczta.ready else 'nie_rozpoczety' }}"></span> {{ 'Połączona' if poczta.ready else 'Niepołączona' }}</div>
       <div><span class="etykieta">Adres demo</span>{{ adres_demo }}</div>
+      <div><span class="etykieta">Wysyłka</span>{{ poczta.kanal_opis }}</div>
     </div>
     {% if brakuje %}<p class="szary">Brak: {{ brakuje|join(', ') }}</p>{% endif %}
     <div class="akcje">

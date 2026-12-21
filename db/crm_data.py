@@ -3,11 +3,19 @@
 build_crm() is pure: it returns the rows for every crm table, so tests can check them without
 a database. Emails are plus-addresses of the demo inbox, so anything the demo sends lands in an
 inbox that can be shown. A few owners have no email; they get a phone call or a printed notice.
+
+The plus-address tags say who the address belongs to, ASCII only ([a-z0-9-]): owners
+`lokal-lipowa14-12` (building, lokal number), zarząd members `zarzad-lipowa14-prezes` /
+`zarzad-lipowa14-czlonek1`. Contractor and inspector tags (`wykonawca1`, `inspektor1`) stay as
+they are: those addresses are part of the stored AI inputs (the inbox analysis), so changing them
+would invalidate the saved demo AI answers.
 """
 
 from __future__ import annotations
 
 import random
+import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -119,6 +127,16 @@ def _person(rng: random.Random) -> tuple[str, str]:
     return rng.choice(FIRST_F), rng.choice(SURNAMES)[1]
 
 
+def slug(text: str) -> str:
+    """'Jaśminowa 8' -> 'jasminowa8': lower-case ASCII letters and digits only, for plus-address tags."""
+    folded = unicodedata.normalize("NFKD", text.replace("ł", "l").replace("Ł", "L"))
+    return re.sub(r"[^a-z0-9]", "", folded.encode("ascii", "ignore").decode().lower())
+
+
+def _wspolnota_slug(w: Wspolnota) -> str:
+    return slug(w.nazwa.removeprefix("Wspólnota Mieszkaniowa"))
+
+
 def _round6(x: Decimal) -> Decimal:
     return x.quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
 
@@ -153,6 +171,7 @@ def build_crm(plus_address: Callable[[str], str]) -> dict[str, list[tuple]]:
         flat = {p: Decimal(rng.choice(FLAT_SIZES)) for p in range(1, piony + 1)}
         balcony = {p: Decimal(rng.choice(BALCONY_SIZES)) for p in range(1, piony + 1)}
         numer = 0
+        building = slug(f"{b.ulica}{b.numer}")
         for k in range(1, b.klatki + 1):
             klatka_id += 1
             out["klatka"].append((klatka_id, b.id, k))
@@ -163,7 +182,7 @@ def build_crm(plus_address: Callable[[str], str]) -> dict[str, list[tuple]]:
                     lokal_id += 1
                     owner_id += 1
                     imie, nazwisko = _person(rng)
-                    email = None if rng.random() < NO_EMAIL_SHARE else plus_address(f"w{owner_id}")
+                    email = None if rng.random() < NO_EMAIL_SHARE else plus_address(f"lokal-{building}-{numer}")
                     out["wlasciciel"].append((owner_id, imie, nazwisko, email, _phone(rng), _account(rng)))
                     owners_by_wspolnota[w.id].append(owner_id)
                     area = flat[pion]
@@ -181,12 +200,16 @@ def build_crm(plus_address: Callable[[str], str]) -> dict[str, list[tuple]]:
             out["lokal"].append(tuple(lok))
 
     zarzad_id = 0
+    row_of = {row[0]: n for n, row in enumerate(out["wlasciciel"])}
     for w in WSPOLNOTY:
         emails = {row[0]: row[3] for row in out["wlasciciel"]}
         candidates = [o for o in owners_by_wspolnota[w.id] if emails[o]]
         for j, oid in enumerate(rng.sample(candidates, 3)):
             zarzad_id += 1
             out["zarzad_czlonek"].append((zarzad_id, w.id, oid, "prezes zarządu" if j == 0 else "członek zarządu"))
+            owner = out["wlasciciel"][row_of[oid]]   # a zarząd member is reached at a zarząd address
+            tag = f"zarzad-{_wspolnota_slug(w)}-{'prezes' if j == 0 else f'czlonek{j}'}"
+            out["wlasciciel"][row_of[oid]] = (*owner[:3], plus_address(tag), *owner[4:])
 
     for i, (typ, nazwa, ulica, numer_k, kod, tag, upr) in enumerate(KONTRAHENCI, start=1):
         imie, nazwisko = _person(rng)

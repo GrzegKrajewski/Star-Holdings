@@ -12,6 +12,20 @@
   <div class="kpi"><strong>{{ przeglad.bez_emaila }}</strong><span>Właściciele bez e-maila</span></div>
 </div>
 {% endif %}
+{% if wspolnoty %}
+<div class="wspolnoty" id="wspolnoty">
+  {% for w in wspolnoty %}
+  <div class="wspolnota">
+    <strong>{{ w.nazwa }}</strong>
+    <dl>
+      <div><dt>Powierzchnia</dt><dd>{{ w.powierzchnia }} m²</dd></div>
+      <div><dt>Budynki</dt><dd>{{ w.budynki }}</dd></div>
+      <div><dt>Lokale</dt><dd>{{ w.lokale }}</dd></div>
+    </dl>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 <form method="get" action="/dane" class="wiersz" role="search">
   <input type="search" name="q" value="{{ q }}" aria-label="Szukaj" size="40" minlength="2" autocomplete="off"
          hx-get="/dane/wyniki" hx-trigger="input changed delay:250ms, search" hx-target="#wyniki"{% if not karta %} autofocus{% endif %}>
