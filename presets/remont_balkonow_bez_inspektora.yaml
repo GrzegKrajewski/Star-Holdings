@@ -150,7 +150,7 @@ etapy:
   - nr: '4.5'
     nazwa: Protokół otwarcia robót
     typ: zadanie
-    opis: Administrator, wykonawca i inspektor podpisują protokół na miejscu.
+    opis: Administrator i wykonawca podpisują protokół na miejscu.
     wskazowki:
     - Dołącz skan protokołu – to zamyka krok.
     mapa: '4.4'
