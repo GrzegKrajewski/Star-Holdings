@@ -1,7 +1,7 @@
 {# The AI draft box (APP_SPEC 4). Include with `szkic` = the app.wiadomosc row, `akcja_url` = the POST
    URL that receives decyzja=wyslij|zapisz|odrzuc plus temat and tresc, and optional `adresaci` (list of
    strings, or of {nazwa, rola, adres} shown as "Name (role) address"), `przycisk` ("Wyślij" or "Zapisz"). #}
-{% from "panels/_adresaci.html" import lista %}
+{% from "bloki/_adresaci.html" import lista %}
 {% set meta = (szkic.zalaczniki or {}).get('ai', {}) %}
 <form class="szkic-ai" method="post" action="{{ akcja_url }}">
   <div class="etykieta">{% if meta.get('ok') %}Szkic AI{% if meta.get('z_pamieci') %} · z pamięci{% endif %}{% else %}Szablon{% if meta.get('komunikat') %} · {{ meta.get('komunikat') }}{% endif %}{% endif %}</div>

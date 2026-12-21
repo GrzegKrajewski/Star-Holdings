@@ -2,11 +2,11 @@
 # Two tracks in parallel: Wykonawca (offers by email, AI) and Inspektor (offers gathered by hand).
 # "Dodaj wykonawcę" on the project copies the Wykonawca track as Wykonawca B, C, ...
 # opcjonalny: can be skipped with a reason. mapa: the step of the to-be process map. Dane syntetyczne.
-# Not loaded by app/presets.py (it reads presets/*.yaml only) until the block engine switches over.
 id: remont_z_inspektorem
 nazwa: Remont z inspektorem
 opis: Wykonawca i inspektor nadzoru wybierani równolegle.
 parametry:
+  nazwa_projektu: Remont balkonów
   udzial_wlascicieli_proc: 50
   powiadomienie_tygodnie_przed: 2-4
   przypomnienie_dni_przed: 7
@@ -111,12 +111,14 @@ etapy:
     opis: Tylko gdy m² z oferty różnią się od rejestru.
     wskazowki:
     - AI przygotuje e-mail z tabelą różnic.
-    - Ustalone m² wpisz w komentarzu i dołącz odpowiedź zarządu.
+    - Ustalone m² wpisz przy lokalach i dołącz odpowiedź zarządu.
     mapa: '2.2'
     bloki:
       email:
         do: zarzad
         szkic_ai: rozbieznosci
+      lista_lokali:
+        kolumny: [m2_umowa]
   - nr: '2.3'
     nazwa: Przygotuj umowę – wykonawca
     tor: Wykonawca

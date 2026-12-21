@@ -44,7 +44,17 @@ def short_project(name: str | None) -> str:
     return (name or "").replace("Remont balkonów – ", "")
 
 
-templates.env.filters.update(data=fmt_date, czas=fmt_datetime, inicjaly=initials, kb=kb, krotko=short_project)
+def number(value: Any) -> str:
+    """'49.24' or Decimal('85000.00') -> '49,24' / '85 000,00' (Polish, two places); '' when empty."""
+    from app import money
+    try:
+        return money.format_amount(money.to_decimal(str(value))) if value not in (None, "") else ""
+    except (money.MoneyError, ValueError):
+        return str(value)
+
+
+templates.env.filters.update(data=fmt_date, czas=fmt_datetime, inicjaly=initials, kb=kb, krotko=short_project,
+                             liczba=number)
 templates.env.globals.update(STATUS_LABEL=rules.STATUS_LABEL, COLUMN_STATUS=rules.COLUMN_STATUS)
 
 

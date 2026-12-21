@@ -44,28 +44,22 @@ Today a renovation runs on email threads, spreadsheets and memory. The same flat
 | --- | --- |
 | **Start** | Headline numbers; my tasks, filtered by person or by "requires action"; items waiting for approval; recent changes; the five most overdue steps |
 | **Projekty** | A Kanban board with four columns: not started, in progress, blocked, finished. Columns follow from the steps; cards are never dragged |
-| **Project** | Six stages and their steps. Each step has a goal, how to do it, files, comments, history and its own working panel (see below) |
+| **Project** | The template's stages and their steps. Each step is one card (goal, how to do it, files, comments, history) with up to four building blocks (see below) |
 | **Dane** | Portfolio numbers (flats, buildings, m²) and an instant lookup of any owner or company: phone, email, address, bank account |
 | **Opcje** | Demo clock, AI mode, email status, AI assistant access (MCP), users, reset |
 | **Instrukcja** | A how-to guide in Polish, including the demo script |
 | **Demo menu** (bottom right) | One click each to put offers in the inbox, check the inbox, send a test email, test the AI connection, open the demo project, or reset the demo |
 
-**Step panels.** Each step type brings its own working panel:
+**Step blocks.** A step switches on up to four blocks in its template, so a new process is a YAML file, not new code (`docs/BLOCKS.md`):
 
-| Step type | Panel |
+| Block | What it does |
 | --- | --- |
-| Inquiry | AI drafts the request for quotation from the register; it is sent to each company |
-| Offers | Fetch the inbox; AI recognises the offers and proposes where they belong; code computes the comparison table; the AI summary is emailed to the board |
-| Decision | Record the board's resolution and the chosen offer |
-| Scope and cost | Flats and m² from the register, cost from the chosen offer, discrepancies flagged; AI drafts the discrepancy email |
-| Contract | Annex no. 1 generated as a PDF; AI drafts the cover letter |
-| Resident notice | AI drafts the notice as an email, a stairwell PDF and app text; it is sent in BCC to the owners |
-| Readiness | Answer per flat (ready, obstacle, refusal) with its channel and date; the list of flats to chase |
-| Acceptance | Accepted m² per flat, with differences highlighted |
-| Invoice | KSeF XML imported and matched to the contract (±1%); AI drafts the note to the board |
-| Cost split | Computed per flat, with the rounding difference shown; four-eyes approval; an XLSX file for accounting |
+| Fields | A few named values on the step: resolution number, owners' share, chosen offer, amount, date |
+| Email | To the board, companies from the register, the chosen contractor, the inspector or the owners (BCC); AI or a plain template drafts it, a person sends it; optional Annex no. 1 or stairwell PDF. Replies can be **offers** (inbox, AI triage, comparison computed in code) or **signed copies** (done when every party's copy is in); a contract can also be **signed in person** (scan, date, place) |
+| Flats list | One table of the project's flats with chosen columns: register m², cost from the chosen offer (discrepancies flagged), agreed m², readiness, accepted m², vote (weighted by udział) |
+| Settlement | KSeF XML matched to the contract (±1%), cost split per flat to the grosz, four-eyes approval, XLSX for accounting |
 
-Steps come from three templates: with an inspector, without one, and with two contractors. Steps can be added, removed or skipped per project. A step added by hand can take any of the types above, or be a plain task.
+Three templates: **Remont**, **Remont z inspektorem** and **Uchwała właścicieli** (a different process built from the same blocks). "Dodaj wykonawcę" copies the contractor track as Wykonawca B, C, … Steps can be added (with blocks), edited, removed or skipped per project.
 
 ---
 
@@ -120,9 +114,9 @@ flowchart LR
 
 ```
 app/            web app: routes, templates, static files, AI wrapper, money, documents, email, KSeF, MCP
-app/panels/     one module per group of step panels, plus the demo menu
+app/bloki/      the four step blocks (pola, email, lista_lokali, rozliczenie) and their shared offer and money helpers
 db/             schema files, the synthetic register, the demo projects, the reset
-presets/        the three process templates (YAML)
+presets/        the three process templates (YAML, docs/BLOCKS.md)
 prompts/        the eight AI prompts (Polish)
 demo/           synthetic offers and invoices, the offer injector, the demo rehearsal, the AI cache
 docs/           the specification, the build plan and its decisions, context documents
@@ -258,7 +252,7 @@ python -m demo.rehearse        # the demo script end to end
 - Phase 5: one AI wrapper (structured output, a cache with three modes, Haiku with a Sonnet retry, an outcome log), eight Polish prompts, the AI draft box; the demo's AI cache.
 - Phase 6: scope and cost with the discrepancy flag, the Annex no. 1 PDF, readiness per flat, accepted m², KSeF import and matching, the cost split with four eyes and XLSX.
 - Phase 7: the demo rehearsal (23 checks), live and cache-only.
-- Feedback rounds: the Star Holdings look, an executive Start page, portfolio numbers and instant lookup in Dane, configurable step types, the demo menu, the MCP server.
+- Feedback rounds: the Star Holdings look, an executive Start page, portfolio numbers and instant lookup in Dane, steps as building blocks (four blocks, three templates, Dodaj wykonawcę), the demo menu, the MCP server.
 
 ## Engineering next
 

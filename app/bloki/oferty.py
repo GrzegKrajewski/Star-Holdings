@@ -1,14 +1,8 @@
-"""Panels for inquiries, offers and decisions (APP_SPEC 6.7, 8.1, 9; demo beats 3-4).
+"""Offers (APP_SPEC 8.1, 9): the code-computed comparison, inbox triage and assigning an offer.
 
-- zapytanie (1.2, 1.5): companies of the step's track; the AI drafts the inquiry from the register;
-  Wyślij sends one personalised email per company.
-- oferty (1.3, 1.6): the inbox (Sprawdź skrzynkę, Analizuj, then Przypisz / Popraw / Ignoruj per
-  email), the comparison table computed here in code, and the summary to the zarząd (AI text plus
-  the table as plain text).
-- decyzja (1.1, 1.4, 1.7): the uchwała for the main line, the chosen offer for a track.
-
-Every AI output is a draft: nothing is sent or assigned without a click. Every write runs in
-db.tx(login, reason) and pairs with an app.zdarzenie row. Money and areas are Decimal.
+Used by the `email` block with `odpowiedzi: oferty` (the inbox and the comparison on the inquiry step)
+and the `pola` block's `oferta` field (the board's choice). The pure helpers at the top have no
+database and are unit tested. The AI only reads and proposes; nothing is assigned without a click.
 """
 
 from __future__ import annotations
@@ -16,23 +10,16 @@ from __future__ import annotations
 import imaplib
 import math
 import re
-import smtplib
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 from email.utils import parseaddr
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import Response
 from psycopg.types.json import Jsonb
 
 from app import db, drafts, events, mail, money, projects
 from app.ai import client as ai
-from app.panels import register
-from app.web import CurrentUser, flash, redirect
-
-router = APIRouter()
 
 ZAPYTANIE = "zapytanie_ofertowe"
 ANALIZA = "analiza_skrzynki"
@@ -140,7 +127,7 @@ def parse_percent(text: str) -> Decimal | None:
         return None
     value = dec(t)
     if value is None or not 0 <= value <= 100:
-        raise projects.ActionError("Udział właścicieli musi mieścić się w przedziale od 0 do 100%.")
+        raise projects.ActionError("Procent musi mieścić się w przedziale od 0 do 100%.")
     return value
 
 
@@ -468,24 +455,6 @@ def offer_fields_view(d: Mapping[str, Any] | None) -> list[tuple[str, str]]:
 
 # --- database reads --------------------------------------------------------------------------
 
-def _step(kid: int, typ: str) -> dict[str, Any]:
-    s = db.row(f"SELECT {projects.STEP_COLS} FROM app.krok_projektu WHERE id = %s AND usunieto IS NULL", (kid,))
-    if s is None or s["typ"] != typ:
-        raise HTTPException(404, "Nie ma takiego kroku.")
-    return s
-
-
-def _project(pid: int) -> dict[str, Any]:
-    p = db.row(projects.PROJECT_SQL + " AND p.id = %s", (pid,))
-    if p is None:
-        raise HTTPException(404, "Nie ma takiego projektu.")
-    return p
-
-
-def _back(pid: int, kid: int) -> Response:
-    return redirect(f"/projekty/{pid}?krok={kid}")
-
-
 def register_lokale(pid: int) -> list[money.LokalArea]:
     rows = db.rows(
         "SELECT pl.lokal_id, l.pion, l.numer_lokalu, COALESCE(pl.m2_ewidencja, 0) AS m2 "
@@ -520,16 +489,21 @@ def signature(login: str) -> str:
     return (r["administrator"] or r["imie_nazwisko"]) if r else login
 
 
+def takes_offers(step: Mapping[str, Any]) -> bool:
+    """A step whose email block collects offers (`odpowiedzi: oferty`)."""
+    return ((step.get("bloki") or {}).get("email") or {}).get("odpowiedzi") == "oferty"
+
+
 def offer_targets() -> list[dict[str, Any]]:
-    """Open oferty steps of live projects: where an incoming offer can go."""
+    """Open offer steps of live projects: where an incoming offer can go."""
     steps = db.rows(
-        "SELECT k.id, k.projekt_id, k.etap_nr, k.kolejnosc, k.nazwa, k.typ, k.tor, k.status, p.kod "
+        "SELECT k.id, k.projekt_id, k.etap_nr, k.kolejnosc, k.nazwa, k.bloki, k.tor, k.status, p.kod "
         "FROM app.krok_projektu k JOIN app.projekt p ON p.id = k.projekt_id "
         "WHERE k.usunieto IS NULL AND p.usunieto IS NULL")
     numbers = step_numbers(steps)
     out = [{"krok_id": s["id"], "projekt_id": s["projekt_id"], "projekt_kod": s["kod"], "numer": numbers[s["id"]],
             "nazwa": s["nazwa"], "tor": s["tor"], "label": f"{s['kod']} · {numbers[s['id']]} {s['nazwa']}"}
-           for s in steps if s["typ"] == "oferty" and s["status"] in OPEN]
+           for s in steps if takes_offers(s) and s["status"] in OPEN]
     return sorted(out, key=lambda t: (t["projekt_kod"], [int(x) for x in t["numer"].split(".")]))
 
 
@@ -598,7 +572,8 @@ def project_offers(pid: int, tor: str | None) -> list[dict[str, Any]]:
         (pid, tor))
 
 
-def _sent_view(krok_id: int, akcja: str) -> list[dict[str, Any]]:
+def sent_view(krok_id: int, akcja: str | None = None) -> list[dict[str, Any]]:
+    """Sent messages of a step: when, to whom (companies by name, others from the CRM), subject."""
     rows = drafts.sent(krok_id, akcja)
     firms = {k["id"]: k for k in kontrahenci(
         {i for w in rows for i in (w["zalaczniki"] or {}).get("kontrahenci") or []})}
@@ -608,7 +583,7 @@ def _sent_view(krok_id: int, akcja: str) -> list[dict[str, Any]]:
         lista = [{"nazwa": firms[i]["nazwa"], "rola": firms[i]["typ"], "adres": firms[i]["email"] or ""}
                  for i in ids if i in firms] or drafts.named(w["do_adres"])
         who = ", ".join(a["nazwa"] or a["adres"] for a in lista) or (w["do_adres"] or "")
-        out.append({"kiedy": w["przekazano"], "do": who, "do_lista": lista, "temat": w["temat"] or ""})
+        out.append({"id": w["id"], "kiedy": w["przekazano"], "do": who, "do_lista": lista, "temat": w["temat"] or ""})
     return out
 
 
@@ -684,7 +659,7 @@ def assign_email(aktor: str, email_id: int, krok_id: int | None = None) -> dict[
             raise projects.ActionError("Wybierz projekt i krok przez „Popraw”.")
         s = conn.execute(f"SELECT {projects.STEP_COLS} FROM app.krok_projektu WHERE id = %s AND usunieto IS NULL "
                          "FOR UPDATE", (target,)).fetchone()
-        if s is None or s["typ"] != "oferty":
+        if s is None or not takes_offers(s):
             raise projects.ActionError("Ofertę można przypisać tylko do kroku z ofertami.")
         fields = k.get("oferta") or {}
         kontrahent = _match_kontrahent(conn, fields.get("nip"), parseaddr(e["od"])[1])
@@ -732,267 +707,17 @@ def ignore_email(aktor: str, email_id: int, pid: int, kid: int) -> None:
                          dane={"email_id": email_id, "temat": e["temat"]})
 
 
-def save_resolution(aktor: str, kid: int, uchwala_nr: str, uchwala_data: str, udzial: str) -> bool:
-    """Decision 1.1: uchwała number and date, owners' share. Returns whether anything changed."""
-    nr = uchwala_nr.strip() or None
-    when = parse_date(uchwala_data) if uchwala_data.strip() else None
-    if uchwala_data.strip() and when is None:
-        raise projects.ActionError("Niepoprawna data uchwały.")
-    share = parse_percent(udzial)
-    with db.tx(aktor, "Decyzja zarządu") as conn:
-        s = projects._lock_step(conn, kid)
-        p = conn.execute("SELECT uchwala_nr, uchwala_data, udzial_wlascicieli_proc FROM app.projekt WHERE id = %s "
-                         "FOR UPDATE", (s["projekt_id"],)).fetchone()
-        new = {"uchwala_nr": nr, "uchwala_data": when, "udzial_wlascicieli_proc": share}
-        changed = {key: value for key, value in new.items() if p[key] != value}
-        if changed:
-            conn.execute("UPDATE app.projekt SET uchwala_nr = %s, uchwala_data = %s, udzial_wlascicieli_proc = %s "
-                         "WHERE id = %s", (nr, when, share, s["projekt_id"]))
-            events.log_event(conn, s["projekt_id"], "projekt_edytowany", aktor, krok=kid,
-                             dane={key: (v.isoformat() if isinstance(v, date) else None if v is None else str(v))
-                                   for key, v in changed.items()})
-        projects._touch(conn, s, aktor)
-    return bool(changed)
-
-
-def choose_offer(aktor: str, kid: int, oferta_id: int) -> str:
-    """Decision 1.4 / 1.7: exactly one chosen offer per project and track."""
-    with db.tx(aktor, "Wybór oferty") as conn:
-        s = projects._lock_step(conn, kid)
-        track = conn.execute("SELECT o.id, o.tor, o.status, o.wybrana, k.nazwa FROM app.oferta o "
-                             "JOIN crm.kontrahent k ON k.id = o.kontrahent_id "
-                             "WHERE o.projekt_id = %s AND o.tor IS NOT DISTINCT FROM %s FOR UPDATE OF o",
-                             (s["projekt_id"], s["tor"])).fetchall()
-        chosen = next((o for o in track if o["id"] == oferta_id and o["status"] != "odrzucona"), None)
-        if chosen is None:
-            raise projects.ActionError("Ta oferta nie należy do tego toru.")
-        conn.execute("UPDATE app.oferta SET wybrana = (id = %s) WHERE projekt_id = %s AND tor IS NOT DISTINCT FROM %s "
-                     "AND wybrana <> (id = %s)", (oferta_id, s["projekt_id"], s["tor"], oferta_id))
-        events.log_event(conn, s["projekt_id"], "oferta_wybrana", aktor, krok=kid,
-                         dane={"oferta_id": oferta_id, "firma": chosen["nazwa"], "tor": s["tor"]})
-        projects._touch(conn, s, aktor)
-    return chosen["nazwa"]
-
-
-# --- shared: the draft box decision ------------------------------------------------------
-
-def _draft(wid: int, kid: int, akcja: str) -> dict[str, Any]:
-    d = db.row("SELECT * FROM app.wiadomosc WHERE id = %s", (wid,))
-    if d is None or d["krok"] != str(kid) or d["szablon"] != akcja:
-        raise HTTPException(404, "Nie ma takiego szkicu.")
-    return d
-
-
-def _decide(request: Request, login: str, wid: int, decyzja: str, temat: str, tresc: str,
-            recipients: Any, sent_message: str) -> None:
-    """Wyślij or Odrzuć a draft; errors become the flash message. `recipients` is called only on Wyślij."""
-    try:
-        if decyzja == "odrzuc":
-            drafts.reject(login, wid)
-            flash(request, "Szkic odrzucony.")
-        elif decyzja == "wyslij":
-            if not tresc.strip():
-                raise projects.ActionError("Treść wiadomości jest pusta.")
-            drafts.send(login, wid, temat=temat, tresc=tresc, recipients=recipients())
-            flash(request, sent_message)
-    except (mail.RecipientRefused, mail.MailNotConfigured, projects.ActionError) as e:
-        flash(request, str(e))
-    except (smtplib.SMTPException, OSError) as e:
-        flash(request, f"Nie udało się wysłać wiadomości: {e}")
-
-
-# --- zapytanie -------------------------------------------------------------------------------
-
-@register("zapytanie")
-def zapytanie_panel(projekt: dict[str, Any], krok: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
-    typ = kontrahent_typ(krok["tor"])
-    szkic = drafts.latest(krok["id"], ZAPYTANIE)
-    adresaci = []
-    if szkic:
-        adresaci = [{"nazwa": k["nazwa"], "rola": k["typ"], "adres": k["email"] or "brak adresu e-mail"}
-                    for k in kontrahenci((szkic["zalaczniki"] or {}).get("kontrahenci") or [])]
-    return {"url": f"/panel/zapytanie/{krok['id']}", "firmy": companies(typ),
-            "etykieta": "Inspektorzy nadzoru" if typ == "inspektor nadzoru" else "Wykonawcy",
-            "szkic": szkic, "adresaci": adresaci, "wyslane": _sent_view(krok["id"], ZAPYTANIE)}
-
-
-@router.post("/panel/zapytanie/{kid}/przygotuj")
-def zapytanie_przygotuj(request: Request, user: CurrentUser, kid: int,
-                        firmy: Annotated[list[int] | None, Form()] = None) -> Response:
-    s = _step(kid, "zapytanie")
-    pid = s["projekt_id"]
-    wanted = set(firmy or [])
-    chosen = [f for f in companies(kontrahent_typ(s["tor"])) if f["id"] in wanted]
-    if not chosen:
-        flash(request, "Wybierz co najmniej jedną firmę.")
-        return _back(pid, kid)
-    p = _project(pid)
-    with db.connection() as conn:
-        today = events.demo_today(conn)
-    inputs = inquiry_inputs(projekt=p, adres=building_address(p["budynek_id"]), lokale=register_lokale(pid),
-                            firmy=[f["nazwa"] for f in chosen], tor=s["tor"],
-                            termin_ofert=today + timedelta(days=TERMIN_OFERT_DNI), start_plan=p["start_plan"])
-    result = ai.run(ZAPYTANIE, inputs, projekt_id=pid, krok_id=kid, aktor=user["login"])
-    drafts.create(user["login"], projekt_id=pid, krok_id=kid, akcja=ZAPYTANIE, temat=result.data.get("temat") or "",
-                  tresc=result.data.get("tresc") or "", result=result,
-                  dodatki={"kontrahenci": [f["id"] for f in chosen]})
-    if not result.ok:
-        flash(request, result.message or ai.UNAVAILABLE)
-    return _back(pid, kid)
-
-
-@router.post("/panel/zapytanie/{kid}/szkic")
-def zapytanie_szkic(request: Request, user: CurrentUser, kid: int, wiadomosc_id: Annotated[int, Form()],
-                    decyzja: Annotated[str, Form()] = "", temat: Annotated[str, Form()] = "",
-                    tresc: Annotated[str, Form()] = "") -> Response:
-    s = _step(kid, "zapytanie")
-    d = _draft(wiadomosc_id, kid, ZAPYTANIE)
-    firms = kontrahenci((d["zalaczniki"] or {}).get("kontrahenci") or [])
-
-    def recipients() -> list[drafts.Recipient]:
-        podpis = signature(user["login"])
-        return [(k["email"], {"firma": k["nazwa"], "osoba_kontaktowa": k["osoba_kontaktowa"], "podpis": podpis,
-                              drafts.ROLE: k["typ"]})
-                for k in firms if k["email"]]
-
-    n = len(firms)
-    _decide(request, user["login"], wiadomosc_id, decyzja, temat, tresc, recipients,
-            f"Wysłano zapytanie do {n} {'firmy' if n == 1 else 'firm'}.")
-    return _back(s["projekt_id"], kid)
-
-
-# --- oferty ----------------------------------------------------------------------------------
-
-@register("oferty")
-def oferty_panel(projekt: dict[str, Any], krok: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
-    targets = offer_targets()
-    offers = project_offers(projekt["id"], krok["tor"])
-    cmp = compare_offers(offers, money.area_by_pion(register_lokale(projekt["id"])))
-    szkic = drafts.latest(krok["id"], PODSUMOWANIE)
-    adresaci = drafts.who_all(drafts.zarzad_recipients(projekt["wspolnota_id"])) if szkic else []
-    return {"url": f"/panel/oferty/{krok['id']}", "emaile": inbox_view(targets), "cele": targets,
-            "porownanie": comparison_view(cmp), "szkic": szkic, "adresaci": adresaci,
-            "wyslane": _sent_view(krok["id"], PODSUMOWANIE)}
-
-
-@router.post("/panel/oferty/{kid}/skrzynka")
-def oferty_skrzynka(request: Request, user: CurrentUser, kid: int) -> Response:
-    s = _step(kid, "oferty")
-    flash(request, check_inbox(user["login"], s["projekt_id"], kid))
-    return _back(s["projekt_id"], kid)
-
-
-@router.post("/panel/oferty/{kid}/analizuj")
-def oferty_analizuj(request: Request, user: CurrentUser, kid: int) -> Response:
-    s = _step(kid, "oferty")
-    flash(request, analyse_inbox(user["login"], s["projekt_id"], kid))
-    return _back(s["projekt_id"], kid)
-
-
-@router.post("/panel/oferty/{kid}/przypisz")
-def oferty_przypisz(request: Request, user: CurrentUser, kid: int, email_id: Annotated[int, Form()],
-                    krok_id: Annotated[str, Form()] = "") -> Response:
-    s = _step(kid, "oferty")
-    try:
-        done = assign_email(user["login"], email_id, int(krok_id) if krok_id.strip().isdigit() else None)
-        flash(request, f"Przypisano ofertę {done['firma']} do {done['projekt_kod']} · {done['krok']}.")
-    except projects.ActionError as e:
-        flash(request, str(e))
-    return _back(s["projekt_id"], kid)
-
-
-@router.post("/panel/oferty/{kid}/ignoruj")
-def oferty_ignoruj(request: Request, user: CurrentUser, kid: int, email_id: Annotated[int, Form()]) -> Response:
-    s = _step(kid, "oferty")
-    try:
-        ignore_email(user["login"], email_id, s["projekt_id"], kid)
-        flash(request, "Wiadomość zignorowana.")
-    except projects.ActionError as e:
-        flash(request, str(e))
-    return _back(s["projekt_id"], kid)
-
-
-@router.post("/panel/oferty/{kid}/podsumuj")
-def oferty_podsumuj(request: Request, user: CurrentUser, kid: int) -> Response:
-    s = _step(kid, "oferty")
-    pid = s["projekt_id"]
-    offers = project_offers(pid, s["tor"])
-    if not offers:
-        flash(request, "Brak ofert do podsumowania.")
-        return _back(pid, kid)
-    p = _project(pid)
-    cmp = compare_offers(offers, money.area_by_pion(register_lokale(pid)))
-    result = ai.run(PODSUMOWANIE, summary_inputs(p, s["tor"], offers, cmp), projekt_id=pid, krok_id=kid,
-                    aktor=user["login"])
-    drafts.create(user["login"], projekt_id=pid, krok_id=kid, akcja=PODSUMOWANIE,
-                  temat=f"Porównanie ofert – {p['nazwa']}",
-                  tresc=summary_email(p["nazwa"], s["tor"], comparison_text(cmp), result.data), result=result,
-                  dodatki={"oferty": [o["id"] for o in offers]})
-    if not result.ok:
-        flash(request, result.message or ai.UNAVAILABLE)
-    return _back(pid, kid)
-
-
-@router.post("/panel/oferty/{kid}/szkic")
-def oferty_szkic(request: Request, user: CurrentUser, kid: int, wiadomosc_id: Annotated[int, Form()],
-                 decyzja: Annotated[str, Form()] = "", temat: Annotated[str, Form()] = "",
-                 tresc: Annotated[str, Form()] = "") -> Response:
-    s = _step(kid, "oferty")
-    _draft(wiadomosc_id, kid, PODSUMOWANIE)
-    p = _project(s["projekt_id"])
-
-    def recipients() -> list[drafts.Recipient]:
-        podpis = signature(user["login"])
-        return [(a, {**v, "podpis": podpis}) for a, v in drafts.zarzad_recipients(p["wspolnota_id"])]
-
-    _decide(request, user["login"], wiadomosc_id, decyzja, temat, tresc, recipients,
-            "Wysłano porównanie ofert do zarządu.")
-    return _back(s["projekt_id"], kid)
-
-
-# --- decyzja ---------------------------------------------------------------------------------
-
-@register("decyzja")
-def decyzja_panel(projekt: dict[str, Any], krok: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
-    ctx: dict[str, Any] = {"url": f"/panel/decyzja/{krok['id']}", "tor": krok["tor"]}
-    if krok["tor"]:
-        cmp = compare_offers(project_offers(projekt["id"], krok["tor"]), {})
-        ctx["oferty"] = comparison_view(cmp)["oferty"]
-        ctx["pokaz_cene"] = cmp["podstawa"] == "m2"
-    else:
-        share = projekt.get("udzial_wlascicieli_proc")
-        ctx["uchwala"] = {"nr": projekt.get("uchwala_nr") or "",
-                          "data": projekt["uchwala_data"].isoformat() if projekt.get("uchwala_data") else "",
-                          "udzial": "" if share is None else format(share.normalize(), "f").replace(".", ",")}
-    return ctx
-
-
-@router.post("/panel/decyzja/{kid}/uchwala")
-def decyzja_uchwala(request: Request, user: CurrentUser, kid: int, uchwala_nr: Annotated[str, Form()] = "",
-                    uchwala_data: Annotated[str, Form()] = "", udzial: Annotated[str, Form()] = "",
-                    notatka: Annotated[str, Form()] = "") -> Response:
-    s = _step(kid, "decyzja")
-    try:
-        changed = save_resolution(user["login"], kid, uchwala_nr, uchwala_data, udzial)
-        if notatka.strip():
-            projects.add_comment(user["login"], kid, notatka)
-        flash(request, "Zapisano decyzję." if changed or notatka.strip() else "Bez zmian.")
-    except projects.ActionError as e:
-        flash(request, str(e))
-    return _back(s["projekt_id"], kid)
-
-
-@router.post("/panel/decyzja/{kid}/wybor")
-def decyzja_wybor(request: Request, user: CurrentUser, kid: int, oferta_id: Annotated[str, Form()] = "",
-                  notatka: Annotated[str, Form()] = "") -> Response:
-    s = _step(kid, "decyzja")
-    try:
-        if not oferta_id.strip().isdigit():
-            raise projects.ActionError("Zaznacz wybraną ofertę.")
-        firma = choose_offer(user["login"], kid, int(oferta_id))
-        if notatka.strip():
-            projects.add_comment(user["login"], kid, notatka)
-        flash(request, f"Wybrana oferta: {firma}.")
-    except projects.ActionError as e:
-        flash(request, str(e))
-    return _back(s["projekt_id"], kid)
+def choose_offer_in(conn: Any, s: Mapping[str, Any], oferta_id: int, aktor: str) -> str:
+    """The board's choice: exactly one chosen offer per project and track (the step's track)."""
+    track = conn.execute("SELECT o.id, o.status, k.nazwa FROM app.oferta o "
+                         "JOIN crm.kontrahent k ON k.id = o.kontrahent_id "
+                         "WHERE o.projekt_id = %s AND o.tor IS NOT DISTINCT FROM %s FOR UPDATE OF o",
+                         (s["projekt_id"], s["tor"])).fetchall()
+    chosen = next((o for o in track if o["id"] == oferta_id and o["status"] != "odrzucona"), None)
+    if chosen is None:
+        raise projects.ActionError("Ta oferta nie należy do tego toru.")
+    conn.execute("UPDATE app.oferta SET wybrana = (id = %s) WHERE projekt_id = %s AND tor IS NOT DISTINCT FROM %s "
+                 "AND wybrana <> (id = %s)", (oferta_id, s["projekt_id"], s["tor"], oferta_id))
+    events.log_event(conn, s["projekt_id"], "oferta_wybrana", aktor, krok=s["id"],
+                     dane={"oferta_id": oferta_id, "firma": chosen["nazwa"], "tor": s["tor"]})
+    return str(chosen["nazwa"])

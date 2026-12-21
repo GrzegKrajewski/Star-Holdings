@@ -514,7 +514,7 @@ def test_header_address_without_a_name_is_the_bare_address() -> None:
 def test_recipients_render_as_name_role_and_small_address() -> None:
     from app.web import templates
 
-    macro = templates.env.get_template("panels/_adresaci.html").module.lista  # type: ignore[attr-defined]
+    macro = templates.env.get_template("bloki/_adresaci.html").module.lista  # type: ignore[attr-defined]
     out = str(macro([{"nazwa": "Fasadex s.c.", "rola": "wykonawca", "adres": "remonty.demo+wykonawca2@gmail.com"},
                      "12 właścicieli w kopii ukrytej (BCC)"]))
     assert "Fasadex s.c. (wykonawca) <small>remonty.demo+wykonawca2@gmail.com</small>" in out

@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, config, db, mcp_server, panels, routes_pages, routes_projects
+from app import auth, bloki, config, db, mcp_server, routes_demo, routes_pages, routes_projects
 from app.web import TABS, LoginRequired, page
 
 log = logging.getLogger("remonty")
@@ -45,7 +45,8 @@ app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.add_route(mcp_server.PATH, mcp_server.endpoint, include_in_schema=False)  # MCP, every method, bearer token
 app.include_router(routes_projects.router)
 app.include_router(routes_pages.router)
-for _router in panels.load():
+app.include_router(routes_demo.router)
+for _router in bloki.load():
     app.include_router(_router)
 
 

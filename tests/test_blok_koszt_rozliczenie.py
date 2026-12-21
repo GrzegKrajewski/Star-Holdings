@@ -1,4 +1,6 @@
-"""Panels zakres, umowa, odbior, faktura and rozdzielnik (APP_SPEC 6.6, 6.7, 10; checks 16 and 17).
+"""Money in the blocks: lista_lokali (scope, cost, agreed and accepted m²), the email block's contract letter
+with Annex no. 1, and the rozliczenie block (KSeF, rozdzielnik, four eyes, XLSX). APP_SPEC 6.6, 6.7, 10;
+checks 16 and 17.
 
 The pure helpers run without a database. The tests marked `db` (RUN_DB_TESTS=1) use the database as it
 is (db_ready, no reset): each creates its own project. AI and email are always faked.
@@ -20,7 +22,7 @@ from psycopg.types.json import Jsonb
 
 from app import config, db, drafts, mail, money, projects
 from app.ai import client as ai_client
-from app.panels import rozliczenia as rz
+from app.bloki import koszt as rz
 from demo.make_documents import OUT_DIR, documents_data
 
 FOUR_EYES = "Zatwierdzić musi inna osoba niż ta, która liczyła."
@@ -192,7 +194,7 @@ def step(pid: int, nr: str) -> dict[str, Any]:
 
 def new_project(wspolnota: int, budynek: int, piony: list[int]) -> int:
     return projects.create_project("bolek", wspolnota_id=wspolnota, budynek_id=budynek, piony=piony,
-                                   owner_id=uid("bolek"), start_plan=None, szablon="remont_balkonow_z_inspektorem")
+                                   owner_id=uid("bolek"), start_plan=None, szablon="remont_z_inspektorem")
 
 
 def add_offer(pid: int, kontrahent_id: int, tor: str, dane: dict[str, Any], wybrana: bool) -> None:
@@ -216,7 +218,7 @@ def app_instance() -> Any:
 def page(c: TestClient, pid: int, kid: int) -> str:
     r = c.get(f"/projekty/{pid}?krok={kid}")
     assert r.status_code == 200
-    assert "Panel niedostępny" not in r.text
+    assert "Blok niedostępny" not in r.text
     return r.text
 
 
@@ -262,7 +264,7 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
     assert "Brak wybranej oferty wykonawcy." in page(bolek, pid, s21["id"])
 
     # Check 16, part 1: picking piony fills lokale and m² from the register.
-    r = bolek.post(f"/panel/zakres/{s21['id']}/piony", data={"piony": ["3", "4", "5"]}, follow_redirects=True)
+    r = bolek.post(f"/bloki/{s21['id']}/lista/piony", data={"piony": ["3", "4", "5"]}, follow_redirects=True)
     assert "Zapisano piony." in r.text
     rows = db.rows("SELECT l.pion, pl.m2_ewidencja FROM app.projekt_lokal pl JOIN crm.lokal l ON l.id = pl.lokal_id "
                    "WHERE pl.projekt_id = %s AND pl.dotyczy", (pid,))
@@ -275,11 +277,11 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
 
     # Removing a pion never deletes its lokale; adding it back brings them in again.
     total = db.row("SELECT count(*) AS n FROM app.projekt_lokal WHERE projekt_id = %s", (pid,))["n"]
-    bolek.post(f"/panel/zakres/{s21['id']}/piony", data={"piony": ["3", "4"]})
+    bolek.post(f"/bloki/{s21['id']}/lista/piony", data={"piony": ["3", "4"]})
     counts = db.row("SELECT count(*) AS n, count(*) FILTER (WHERE dotyczy) AS d FROM app.projekt_lokal "
                     "WHERE projekt_id = %s", (pid,))
     assert counts["n"] == total and counts["d"] == 10
-    bolek.post(f"/panel/zakres/{s21['id']}/piony", data={"piony": ["3", "4", "5"]})
+    bolek.post(f"/bloki/{s21['id']}/lista/piony", data={"piony": ["3", "4", "5"]})
 
     # Check 16, part 2: the chosen offer's off-register pion is flagged.
     add_offer(pid, 1, "Wykonawca", offer_dane(offer(docs, 1)), wybrana=False)
@@ -290,7 +292,7 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
     assert "Fasadex" in html and "do uzgodnienia" in html
 
     # 2.2: the discrepancy email (AI draft, faked) and the settled m².
-    bolek.post(f"/panel/zakres/{s22['id']}/rozbieznosci")
+    bolek.post(f"/bloki/{s22['id']}/email/przygotuj")
     action, inputs = fake_ai[-1]
     assert action == "rozbieznosci" and [d["pion"] for d in inputs["rozbieznosci"]] == [4]
     reg4 = rz.fmt(docs["demo_project"]["m2_by_pion"][4])
@@ -298,63 +300,59 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
     draft = drafts.latest(s22["id"], "rozbieznosci")
     assert draft is not None
     html = page(bolek, pid, s22["id"])
-    assert "Szkic AI" in html and "Ustalone m²" in html
+    assert "Szkic AI" in html and "m² uzgodnione" in html
 
     pion4 = db.rows("SELECT pl.lokal_id, pl.m2_ewidencja FROM app.projekt_lokal pl JOIN crm.lokal l ON l.id = pl.lokal_id "
                     "WHERE pl.projekt_id = %s AND pl.dotyczy AND l.pion = 4 ORDER BY l.pietro", (pid,))
-    r = bolek.post(f"/panel/zakres/{s22['id']}/m2", follow_redirects=True,
-                   data={"lokal_id": [str(x["lokal_id"]) for x in pion4],
-                         "m2": [str(x["m2_ewidencja"]).replace(".", ",") for x in pion4]})
-    assert "Zapisano ustalone m²" in r.text
+    r = bolek.post(f"/bloki/{s22['id']}/lista", follow_redirects=True,
+                   data={f"m2_umowa_{x['lokal_id']}": str(x["m2_ewidencja"]).replace(".", ",") for x in pion4})
+    assert f"Zapisano zmiany w {len(pion4)} lok." in r.text
     settled = db.rows("SELECT pl.m2_umowa, pl.m2_ewidencja, pl.m2_umowa_zrodlo FROM app.projekt_lokal pl "
                       "JOIN crm.lokal l ON l.id = pl.lokal_id WHERE pl.projekt_id = %s AND l.pion = 4 AND pl.dotyczy", (pid,))
     assert all(x["m2_umowa"] == x["m2_ewidencja"] and x["m2_umowa_zrodlo"].startswith("uzgodnione z zarządem, ")
                for x in settled)
     assert "uzgodnione" in page(bolek, pid, s21["id"])
 
-    r = bolek.post(f"/panel/zakres/{s22['id']}/szkic", follow_redirects=True,
+    r = bolek.post(f"/bloki/{s22['id']}/email/szkic", follow_redirects=True,
                    data={"wiadomosc_id": draft["id"], "decyzja": "wyslij", "temat": draft["temat"],
                          "tresc": draft["tresc_szkic"]})
-    assert "Wysłano do zarządu" in r.text
+    assert "Wysłano (" in r.text
     assert sent_mail and all(parseaddr(m["to"][0])[1].startswith(config.demo_inbox().split("@")[0] + "+")
                          for m in sent_mail)
     assert "Bolek" in sent_mail[0]["body"]          # {podpis} filled after the AI call
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (draft["id"],))["status"] == "przekazana"
 
     # 2.1: confirm the scope and cost.
-    r = bolek.post(f"/panel/zakres/{s21['id']}/potwierdz", follow_redirects=True)
+    r = bolek.post(f"/bloki/{s21['id']}/lista/potwierdz", follow_redirects=True)
     assert "Zakres i koszt potwierdzone" in r.text
     e = db.row("SELECT dane FROM app.zdarzenie WHERE krok = %s AND typ = 'zakres_potwierdzony'", (str(s21["id"]),))
     expected_net = offer(docs, 2)["net"] - Decimal("1.20") * Decimal("615.00")
     assert Decimal(e["dane"]["netto"]) == expected_net and e["dane"]["rozbieznosci"] == [4]
     assert Decimal(e["dane"]["brutto"]) == Decimal(e["dane"]["netto"]) + Decimal(e["dane"]["vat"])
 
-    # 2.3: annex PDF, the contract row once, the file on the step, the cover letter with the annex.
-    r = bolek.get(f"/panel/umowa/{s23['id']}/zalacznik.pdf")
+    # 2.3: annex PDF, the cover letter (which records the contract row once), sent with the annex.
+    assert "Pobierz Załącznik nr 1 (PDF)" in page(bolek, pid, s23["id"])
+    r = bolek.get(f"/bloki/{s23['id']}/email/zalacznik.pdf")
     assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content.startswith(b"%PDF")
     kod = db.row("SELECT kod FROM app.projekt WHERE id = %s", (pid,))["kod"]
-    bolek.post(f"/panel/umowa/{s23['id']}/zapisz")
+    bolek.post(f"/bloki/{s23['id']}/email/przygotuj")
     umowy = db.rows("SELECT * FROM app.umowa WHERE projekt_id = %s AND numer = %s", (pid, f"UM/{kod}/WYK"))
     assert len(umowy) == 1 and umowy[0]["wartosc_netto"] == expected_net and umowy[0]["kontrahent_id"] == 2
-    assert db.row("SELECT nazwa FROM app.plik WHERE krok = %s", (str(s23["id"]),))["nazwa"].startswith("Załącznik nr 1")
-    assert "Pobierz Załącznik nr 1 (PDF)" in page(bolek, pid, s23["id"])
-
-    bolek.post(f"/panel/umowa/{s23['id']}/pismo")
     action, inputs = fake_ai[-1]
     assert action == "pismo_umowa" and inputs["wykonawca"]["nazwa"].startswith("Fasadex")
     assert inputs["warunki"]["wartosc_netto"] == rz.text_pl(expected_net) and inputs["zalaczniki"]
     letter = drafts.latest(s23["id"], "pismo_umowa")
     sent_mail.clear()
-    bolek.post(f"/panel/umowa/{s23['id']}/szkic",
+    bolek.post(f"/bloki/{s23['id']}/email/szkic",
                data={"wiadomosc_id": letter["id"], "decyzja": "wyslij", "temat": letter["temat"],
                      "tresc": letter["tresc_szkic"]})
     assert sent_mail and all(m["attachments"][0][:2] == ("Zalacznik_nr_1.pdf", "application/pdf")
                              and m["attachments"][0][2].startswith(b"%PDF") for m in sent_mail)
 
-    # 2.4: the inspector's key terms and contract row.
-    html = page(bolek, pid, s24["id"])
-    assert "Wynagrodzenie ryczałtowe netto" in html and "6\u00a0500,00 zł" in html and "7\u00a0995,00 zł" in html
-    bolek.post(f"/panel/umowa/{s24['id']}/umowa")
+    # 2.4: the inspector's letter (a lump sum, no annex) and contract row.
+    bolek.post(f"/bloki/{s24['id']}/email/przygotuj")
+    action, inputs = fake_ai[-1]
+    assert action == "pismo_umowa" and inputs["warunki"]["wartosc_netto"] == "6 500,00 zł" and not inputs["zalaczniki"]
     ins = db.row("SELECT * FROM app.umowa WHERE projekt_id = %s AND numer = %s", (pid, f"UM/{kod}/INS"))
     assert ins["kontrahent_id"] == 6 and ins["stawka_vat"] == Decimal("23") and ins["wartosc_netto"] == Decimal("6500.00")
 
@@ -365,7 +363,7 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
 @pytest.mark.db
 def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai: list) -> None:
     pid = new_project(3, 5, [1, 2])
-    s52, s61, s62, s63, s64 = (step(pid, nr) for nr in ("5.2", "6.1", "6.2", "6.3", "6.4"))
+    s52, s61, s62 = (step(pid, nr) for nr in ("5.2", "6.1", "6.2"))
     with db.tx("test", "Test: umowy") as conn:
         for c in docs["contracts"]:
             conn.execute("INSERT INTO app.umowa (projekt_id, kontrahent_id, numer, data, wartosc_netto, stawka_vat) "
@@ -379,8 +377,8 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
                      "ORDER BY l.pion, l.pietro", (pid,))
     values = [x["m2_ewidencja"] for x in lokale]
     values[3] -= Decimal("0.40")
-    r = bolek.post(f"/panel/odbior/{s52['id']}/zapisz", follow_redirects=True,
-                   data={"lokal_id": [str(x["lokal_id"]) for x in lokale], "m2": [str(v).replace(".", ",") for v in values]})
+    r = bolek.post(f"/bloki/{s52['id']}/lista", follow_redirects=True,
+                   data={f"m2_przyjete_{x['lokal_id']}": str(v).replace(".", ",") for x, v in zip(lokale, values)})
     assert f"Inne niż w umowie: lokal {lokale[3]['numer_lokalu']}." in r.text
     e = db.row("SELECT dane FROM app.zdarzenie WHERE krok = %s AND typ = 'odbior_zapisany'", (str(s52["id"]),))
     assert e["dane"]["rozne"] == [lokale[3]["numer_lokalu"]]
@@ -388,13 +386,13 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
 
     # 6.1: KSeF invoices matched to the contracts; a bad file and a duplicate are refused.
     for name in ("faktura_wykonawca4_grabowa27.xml", "faktura_inspektor3_grabowa27.xml"):
-        r = bolek.post(f"/panel/faktura/{s61['id']}/wczytaj", follow_redirects=True,
+        r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/faktura", follow_redirects=True,
                        files={"plik": (name, (OUT_DIR / name).read_bytes(), "application/xml")})
         assert "zgodna z umową" in r.text
-    r = bolek.post(f"/panel/faktura/{s61['id']}/wczytaj", follow_redirects=True,
+    r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/faktura", follow_redirects=True,
                    files={"plik": ("x.xml", (OUT_DIR / "faktura_wykonawca4_grabowa27.xml").read_bytes(), "application/xml")})
     assert "jest już wczytana" in r.text
-    r = bolek.post(f"/panel/faktura/{s61['id']}/wczytaj", follow_redirects=True,
+    r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/faktura", follow_redirects=True,
                    files={"plik": ("zly.xml", b"<nie xml", "application/xml")})
     assert "Plik nie jest poprawnym XML" in r.text
     faktury = db.rows("SELECT * FROM app.faktura WHERE projekt_id = %s ORDER BY id", (pid,))
@@ -402,19 +400,19 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
     assert {f["kontrola"]["umowa"] for f in faktury} == {c["numer"] for c in docs["contracts"]}
 
     # 6.2 before any shared invoice: refused with a clear message.
-    r = bolek.post(f"/panel/rozdzielnik/{s62['id']}/oblicz", follow_redirects=True)
+    r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/oblicz", follow_redirects=True)
     assert "Brak faktur dzielonych z właścicielami" in r.text
 
     slab = next(f for f in faktury if f["kontrahent_id"] == 4)
-    bolek.post(f"/panel/faktura/{s61['id']}/dzielona", data={"faktura_id": slab["id"], "dzielona": "1"})
+    bolek.post(f"/bloki/{s61['id']}/rozliczenie/dzielona", data={"faktura_id": slab["id"], "dzielona": "1"})
     assert db.row("SELECT dzielona_z_wlascicielami AS d FROM app.faktura WHERE id = %s", (slab["id"],))["d"] is True
-    bolek.post(f"/panel/faktura/{s61['id']}/notatka", data={"faktura_id": slab["id"]})
+    bolek.post(f"/bloki/{s62['id']}/email/przygotuj", data={"faktura_id": slab["id"]})
     action, inputs = fake_ai[-1]
     assert action == "notatka_faktura" and inputs["dopasowanie"]["zgodna"] is True
-    assert inputs["dzielona_z_wlascicielami"] is True and drafts.latest(s61["id"], "notatka_faktura") is not None
+    assert inputs["dzielona_z_wlascicielami"] is True and drafts.latest(s62["id"], "notatka_faktura") is not None
 
     # Check 17: Bolek computes, his approval is refused, Lolek approves, the XLSX downloads and adds up.
-    r = bolek.post(f"/panel/rozdzielnik/{s62['id']}/oblicz", follow_redirects=True)
+    r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/oblicz", follow_redirects=True)
     assert "Obliczono rozdzielnik" in r.text
     rozdz = db.row("SELECT * FROM app.rozdzielnik WHERE projekt_id = %s ORDER BY id DESC LIMIT 1", (pid,))
     pozycje = db.rows("SELECT * FROM app.rozdzielnik_pozycja WHERE rozdzielnik_id = %s", (rozdz["id"],))
@@ -426,24 +424,24 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
     changed = next(p for p in pozycje if p["lokal_id"] == lokale[3]["lokal_id"])
     assert changed["m2"] == values[3]                      # accepted m², not the contract's
 
-    r = bolek.get(f"/panel/rozdzielnik/{s64['id']}/xlsx", follow_redirects=True)
+    r = bolek.get(f"/bloki/{s61['id']}/rozliczenie/xlsx", follow_redirects=True)
     assert "Plik XLSX jest dostępny po zatwierdzeniu rozdzielnika." in r.text
 
-    r = bolek.post(f"/panel/rozdzielnik/{s63['id']}/zatwierdz", data={"rozdzielnik_id": rozdz["id"]},
+    r = bolek.post(f"/bloki/{s61['id']}/rozliczenie/zatwierdz", data={"rozdzielnik_id": rozdz["id"]},
                    follow_redirects=True)
     assert FOUR_EYES in r.text
     assert db.row("SELECT status FROM app.rozdzielnik WHERE id = %s", (rozdz["id"],))["status"] == "szkic"
 
     lolek = login("Lolek")
-    html = page(lolek, pid, s63["id"])
+    html = page(lolek, pid, s61["id"])
     assert "Obliczył: Bolek" in html and "Lokal " + str(lokale[3]["numer_lokalu"]) + ": przyjęto" in html
-    r = lolek.post(f"/panel/rozdzielnik/{s63['id']}/zatwierdz", data={"rozdzielnik_id": rozdz["id"]},
+    r = lolek.post(f"/bloki/{s61['id']}/rozliczenie/zatwierdz", data={"rozdzielnik_id": rozdz["id"]},
                    follow_redirects=True)
     assert "Zatwierdzono rozdzielnik" in r.text
     approved = db.row("SELECT * FROM app.rozdzielnik WHERE id = %s", (rozdz["id"],))
     assert approved["status"] == "zatwierdzony" and approved["zatwierdzil"] == "lolek"
 
-    r = lolek.get(f"/panel/rozdzielnik/{s64['id']}/xlsx")
+    r = lolek.get(f"/bloki/{s61['id']}/rozliczenie/xlsx")
     assert r.status_code == 200 and r.headers["content-type"].startswith(rz.XLSX_MIME)
     ws = load_workbook(io.BytesIO(r.content)).active
     rows = list(ws.iter_rows(values_only=True))
@@ -454,10 +452,10 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
     assert sum(amounts) + roznica == cel == approved["cel"]
     assert by_label["Obliczył"][1] == "Bolek Mazur" and by_label["Zatwierdził"][1] == "Lolek Kowal"
 
-    r = lolek.post(f"/panel/rozdzielnik/{s64['id']}/przekaz", data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
+    r = lolek.post(f"/bloki/{s61['id']}/rozliczenie/przekaz", data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
     assert "przekazany do księgowości" in r.text
     assert db.row("SELECT status FROM app.rozdzielnik WHERE id = %s", (rozdz["id"],))["status"] == "wyslany"
-    r = lolek.post(f"/panel/rozdzielnik/{s62['id']}/oblicz", follow_redirects=True)
+    r = lolek.post(f"/bloki/{s61['id']}/rozliczenie/oblicz", follow_redirects=True)
     assert "nie można go przeliczyć" in r.text
     types = {e["typ"] for e in db.rows("SELECT typ FROM app.zdarzenie WHERE projekt_id = %s", (pid,))}
     assert {"odbior_zapisany", "faktura_wczytana", "faktura_dzielona", "rozdzielnik_obliczony",

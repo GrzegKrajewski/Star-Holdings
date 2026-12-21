@@ -2,13 +2,14 @@
 # the same step card and blocks, to show reuse: no renovation, no contractor.
 # Resolution adopted by collecting votes individually (art. 23 ust. 1 ustawy o własności lokali);
 # votes are weighted by the flat's share (udział), so the project covers every lokal of the wspólnota.
-# Its stages are its own: the engine must accept stage names from the template (open question
-# in docs/DEMO_CASES.md). Not loaded by app/presets.py until the block engine switches over.
+# Its stages are its own (the engine takes stage names from the template).
 # Dane syntetyczne.
 id: uchwala
 nazwa: Uchwała właścicieli
 opis: Projekt uchwały, zawiadomienie właścicieli, głosy per lokal i ogłoszenie wyniku.
 parametry:
+  nazwa_projektu: Uchwała właścicieli
+  zakres: wspolnota
   termin_glosowania_dni: 14
 etapy:
 - nr: 1
@@ -70,11 +71,10 @@ etapy:
     opcjonalny: true
     opis: Kilka dni przed terminem, do właścicieli, którzy nie głosowali.
     wskazowki:
-    - AI przygotuje przypomnienie – sprawdź termin.
+    - Sprawdź termin w treści i wyślij.
     bloki:
       email:
         do: mieszkancy
-        szkic_ai: przypomnienie
 - nr: 4
   nazwa: Wynik
   kroki:

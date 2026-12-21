@@ -1,5 +1,8 @@
 """The nine demo projects (APP_SPEC 12, 14), seeded after the reset on the demo clock.
 
+Interim seed on the block templates (remont, remont_z_inspektorem; P5 and P6 get a second contractor
+track via Dodaj wykonawcę). The full demo cases of docs/DEMO_CASES.md replace this in a later step.
+
 Spread over the four Kanban columns:
 - P1 demo project, Lipowa 14 piony 3-5, preset with inspector: 1.1 done six days ago, so the
   board shows it in Zablokowane with "brak ruchu 6 dni"; beats 3-4 move it to W toku (PLAN 5.3).
@@ -19,8 +22,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
-from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 from psycopg.types.json import Jsonb
@@ -81,7 +82,10 @@ def _complete_stages(conn: Any, pid: int, aktor: str, stages: set[int], first: d
 
 
 def _uchwala(conn: Any, pid: int, nr: str, day: date) -> None:
+    """The board's resolution on the project and in the fields of step 1.1."""
     conn.execute("UPDATE app.projekt SET uchwala_nr = %s, uchwala_data = %s WHERE id = %s", (nr, day, pid))
+    conn.execute("UPDATE app.krok_projektu SET dane = dane || %s WHERE projekt_id = %s AND nr = '1.1'",
+                 (Jsonb({"uchwala_nr": nr, "uchwala_data": day.isoformat(), "udzial_wlascicieli": "50"}), pid))
 
 
 def _create(login: str, ids: dict[str, int], *, wspolnota: int, budynek: int, piony: list[int], szablon: str,
@@ -95,7 +99,7 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
     log("Projekty demo…")
 
     # P1: the demo project (beats 2-5, 8)
-    p1 = _create("bolek", ids, wspolnota=1, budynek=1, piony=[3, 4, 5], szablon="remont_balkonow_z_inspektorem",
+    p1 = _create("bolek", ids, wspolnota=1, budynek=1, piony=[3, 4, 5], szablon="remont_z_inspektorem",
                  start=date(2027, 7, 1), created=at(date(2027, 5, 10), 9, 30))
     with db.tx("bolek", REASON) as conn:
         first = _steps(p1)[0]
@@ -104,7 +108,7 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
                 "Zarząd zgodził się e-mailem; uchwała nr 4/2027 z 6.05.2027.")
 
     # P2: stage 4 with readiness answers (beat 6)
-    p2 = _create("bolek", ids, wspolnota=4, budynek=7, piony=[1, 2, 3, 4, 5], szablon="remont_balkonow_bez_inspektora",
+    p2 = _create("bolek", ids, wspolnota=4, budynek=7, piony=[1, 2, 3, 4, 5], szablon="remont",
                  start=date(2027, 6, 7), created=at(date(2027, 2, 2)))
     with db.tx("bolek", REASON) as conn:
         _uchwala(conn, p2, "2/2027", date(2027, 1, 26))
@@ -137,7 +141,7 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
                              dane={"lokal": lok["numer_lokalu"], "z": "nie sprawdzono", "na": status}, czas=at(day, 14))
 
     # P3: stage 6, ready for the rozdzielnik (beat 7)
-    p3 = _create("bolek", ids, wspolnota=3, budynek=5, piony=[1, 2], szablon="remont_balkonow_z_inspektorem",
+    p3 = _create("bolek", ids, wspolnota=3, budynek=5, piony=[1, 2], szablon="remont_z_inspektorem",
                  start=date(2027, 3, 15), created=at(date(2026, 11, 18)))
     from demo.make_documents import documents_data
     docs = documents_data()
@@ -183,30 +187,31 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
             conn.execute(f"INSERT INTO app.faktura ({names}) VALUES ({', '.join(['%s'] * len(cols))})", tuple(cols.values()))
             events.log_event(conn, p3, "faktura_wczytana", "bolek", krok=st["6.1"]["id"],
                              dane={"numer": inv.number, "plik_id": fid}, czas=when)
-        _finish(conn, p3, st["6.1"]["id"], "bolek", at(date(2027, 5, 14), 12),
-                "Faktury wczytane; faktura wykonawcy dzielona z właścicielami.")
+        _start(conn, p3, st["6.1"]["id"], "bolek", at(date(2027, 5, 14), 12))
 
     # P4: finished
-    p4 = _create("lolek", ids, wspolnota=2, budynek=3, piony=[1, 2, 3], szablon="remont_balkonow_bez_inspektora",
+    p4 = _create("lolek", ids, wspolnota=2, budynek=3, piony=[1, 2, 3], szablon="remont",
                  start=date(2026, 9, 1), created=at(date(2026, 4, 14)))
     with db.tx("lolek", REASON) as conn:
         _uchwala(conn, p4, "3/2026", date(2026, 4, 8))
         _complete_stages(conn, p4, "lolek", {1, 2, 3, 4, 5, 6}, date(2026, 4, 15), date(2027, 4, 28))
 
-    # P5: not started
-    _create("lolek", ids, wspolnota=1, budynek=2, piony=[1, 2, 3, 4], szablon="remont_balkonow_dwoch_wykonawcow",
-            start=date(2027, 9, 1), created=at(date(2027, 5, 14), 13))
+    # P5: not started, two contractor tracks (Dodaj wykonawcę)
+    p5 = _create("lolek", ids, wspolnota=1, budynek=2, piony=[1, 2, 3, 4], szablon="remont",
+                 start=date(2027, 9, 1), created=at(date(2027, 5, 14), 13))
+    projects.add_contractor("lolek", p5)
 
     # P6: stage 2 in progress
-    p6 = _create("admin", ids, wspolnota=3, budynek=6, piony=[5, 6, 7, 8], szablon="remont_balkonow_dwoch_wykonawcow",
+    p6 = _create("admin", ids, wspolnota=3, budynek=6, piony=[5, 6, 7, 8], szablon="remont",
                  start=date(2027, 8, 2), created=at(date(2027, 3, 22)))
+    projects.add_contractor("admin", p6)
     with db.tx("admin", REASON) as conn:
         _complete_stages(conn, p6, "admin", {1}, date(2027, 3, 23), date(2027, 5, 7))
         st = {s["nr"]: s for s in _steps(p6)}
         _start(conn, p6, st["2.1"]["id"], "admin", at(date(2027, 5, 15), 10))
 
     # P7: blocked by hand
-    p7 = _create("bolek", ids, wspolnota=2, budynek=4, piony=[1, 2, 3, 4, 5, 6], szablon="remont_balkonow_bez_inspektora",
+    p7 = _create("bolek", ids, wspolnota=2, budynek=4, piony=[1, 2, 3, 4, 5, 6], szablon="remont",
                  start=None, created=at(date(2027, 4, 12)))
     with db.tx("bolek", REASON) as conn:
         first = _steps(p7)[0]
@@ -218,7 +223,7 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
 
     # P8: offers coming in on both tracks; Lolek runs the inspector track. No inquiry messages are
     # stored, so the inbox triage of beat 4 still lists only P1 (same AI input, same cache key).
-    p8 = _create("bolek", ids, wspolnota=2, budynek=3, piony=[7, 8, 9], szablon="remont_balkonow_z_inspektorem",
+    p8 = _create("bolek", ids, wspolnota=2, budynek=3, piony=[7, 8, 9], szablon="remont_z_inspektorem",
                  start=date(2027, 8, 16), created=at(date(2027, 4, 26), 11))
     with db.tx("bolek", REASON) as conn:
         conn.execute("UPDATE app.krok_projektu SET wlasciciel_id = %s WHERE projekt_id = %s AND tor = 'Inspektor'",
@@ -226,13 +231,12 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
         st = {s["nr"]: s for s in _steps(p8)}
         _uchwala(conn, p8, "5/2027", date(2027, 4, 22))
         _finish(conn, p8, st["1.1"]["id"], "bolek", at(date(2027, 4, 28), 10), "Uchwała nr 5/2027 z 22.04.2027.")
-        _finish(conn, p8, st["1.2"]["id"], "bolek", at(date(2027, 5, 6), 11))
+        _start(conn, p8, st["1.2"]["id"], "bolek", at(date(2027, 5, 6), 11))
         _finish(conn, p8, st["1.5"]["id"], "lolek", at(date(2027, 5, 6), 14))
-        _start(conn, p8, st["1.3"]["id"], "bolek", at(date(2027, 5, 13), 9, 15))
         _start(conn, p8, st["1.6"]["id"], "lolek", at(date(2027, 5, 13), 12, 40))
 
     # P9: stages 1-2 done, contract signatures under way; Lolek (P5 is in the same building) has stages 3-4.
-    p9 = _create("bolek", ids, wspolnota=1, budynek=2, piony=[5, 6, 7, 8], szablon="remont_balkonow_bez_inspektora",
+    p9 = _create("bolek", ids, wspolnota=1, budynek=2, piony=[5, 6, 7, 8], szablon="remont",
                  start=date(2027, 6, 21), created=at(date(2027, 3, 1), 9))
     with db.tx("bolek", REASON) as conn:
         _uchwala(conn, p9, "1/2027", date(2027, 2, 22))
@@ -247,14 +251,14 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
     # Set without events, so P1 keeps its six idle days. Bolek's dated steps stay at seven, so his
     # Moje zadania (eight rows, dated first) still ends with an undated step.
     dues = [(p7, "1.1", date(2027, 4, 30)), (p6, "2.1", date(2027, 5, 7)), (p2, "4.1", date(2027, 5, 12)),
-            (p1, "1.2", date(2027, 5, 14)), (p3, "6.2", date(2027, 5, 14)), (p1, "1.5", date(2027, 5, 21)),
+            (p1, "1.2", date(2027, 5, 14)), (p3, "6.1", date(2027, 5, 14)), (p1, "1.5", date(2027, 5, 21)),
             (p1, "1.3", date(2027, 5, 28)), (p2, "4.2", date(2027, 6, 4)),
-            (p8, "1.6", date(2027, 5, 15)), (p9, "3.1", date(2027, 5, 16)), (p8, "1.3", date(2027, 5, 20)),
+            (p8, "1.6", date(2027, 5, 15)), (p9, "3.1", date(2027, 5, 16)), (p8, "1.2", date(2027, 5, 20)),
             (p9, "4.1", date(2027, 5, 31))]
     with db.tx("seed", REASON) as conn:
         for pid, nr, due in dues:
             conn.execute("UPDATE app.krok_projektu SET termin = %s WHERE projekt_id = %s AND nr = %s", (due, pid, nr))
-        # Bolek helps on P6 (admin's project): the contract for wykonawca A.
+        # Bolek helps on P6 (admin's project): the contract for the first contractor.
         conn.execute("UPDATE app.krok_projektu SET wlasciciel_id = %s WHERE projekt_id = %s AND nr = '2.3'",
                      (ids["bolek"], p6))
 

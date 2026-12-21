@@ -226,7 +226,7 @@ def project(db_ready: None, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[st
     """A fresh project owned by bolek; soft-deleted afterwards so the demo never sees it."""
     monkeypatch.setattr(mail, "send", lambda *a, **k: pytest.fail("no email in these tests"))
     pid = projects.create_project("bolek", wspolnota_id=1, budynek_id=1, piony=[3, 4, 5], owner_id=bolek_id(),
-                                  start_plan=date(2027, 7, 1), szablon="remont_balkonow_z_inspektorem")
+                                  start_plan=date(2027, 7, 1), szablon="remont_z_inspektorem")
     steps = db.rows("SELECT id, nazwa FROM app.krok_projektu WHERE projekt_id = %s AND usunieto IS NULL "
                     "ORDER BY etap_nr, kolejnosc, id", (pid,))
     yield {"id": pid, "nazwa": db.row("SELECT nazwa FROM app.projekt WHERE id = %s", (pid,))["nazwa"], "kroki": steps}

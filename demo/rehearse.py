@@ -152,28 +152,30 @@ def main(argv: list[str] | None = None) -> int:
     check("Tablica: cztery kolumny", all(h in board for h in ("Nie rozpoczęte", "W toku", "Zablokowane", "Zakończone")))
     check("Karta 'brak ruchu 6 dni'", "brak ruchu 6 dni" in board)
     new = c.get("/projekty/nowy").text
-    r = c.post("/projekty/nowy", data={"wspolnota_id": 3, "budynek_id": 6, "piony": [1, 2], "szablon": "remont_balkonow_z_inspektorem",
+    r = c.post("/projekty/nowy", data={"wspolnota_id": 3, "budynek_id": 6, "piony": [1, 2], "szablon": "remont_z_inspektorem",
                                         "wlasciciel_id": db.row("SELECT id FROM app.uzytkownik WHERE login = 'bolek'")["id"]},
                follow_redirects=False)
     pid_new = int(r.headers["location"].rstrip("/").split("/")[-1])
     owners = db.row("SELECT count(DISTINCT wlasciciel_id) AS n, count(*) AS k FROM app.krok_projektu WHERE projekt_id = %s", (pid_new,))
-    check("Nowy projekt z presetu z inspektorem", "Remont balkonów – z inspektorem" in new and owners["k"] == 26 and owners["n"] == 1,
+    check("Nowy projekt z szablonu z inspektorem", "Remont z inspektorem" in new and owners["k"] == 23 and owners["n"] == 1,
           f"{owners['k']} kroków, właściciel na każdym")
+    page = post_form(c, c.get(f"/projekty/{pid_new}").text, "/wykonawca")
+    tracks = db.row("SELECT count(*) AS n FROM app.krok_projektu WHERE projekt_id = %s AND tor = 'Wykonawca B'", (pid_new,))
+    check("Dodaj wykonawcę: tor Wykonawca B", tracks["n"] > 0, flash(page))
 
     print("Beat 3: zapytanie ofertowe (AI) i wysyłka")
     p1, k12 = step(1, "1.2")
     page = c.get(f"/projekty/{p1}?krok={k12}").text
     page = post_form(c, page, "/przygotuj")
     check("Szkic zapytania", "Szkic AI" in page or "Szablon" in page, flash(page) or "szkic gotowy")
-    page = post_form(c, page, f"/panel/zapytanie/{k12}/szkic", decyzja="wyslij")
-    check("Zapytania wysłane", "Wysł" in flash(page) or "wysł" in page.lower(), flash(page))
+    page = post_form(c, page, f"/bloki/{k12}/email/szkic", decyzja="wyslij")
+    check("Zapytania wysłane", "Wysłano" in flash(page), flash(page))
 
     print("Beat 4: oferty – skrzynka, analiza AI, przypisanie, podsumowanie")
     from demo import inject_offers
     inject_offers.main()
     time.sleep(8)
-    _, k13 = step(1, "1.3")
-    page = c.get(f"/projekty/{p1}?krok={k13}").text
+    page = c.get(f"/projekty/{p1}?krok={k12}").text      # offers land on the inquiry step (1.2)
     page = post_form(c, page, "/skrzynka")
     check("Sprawdź skrzynkę", "3" in flash(page), flash(page))
     page = post_form(c, page, "/analizuj")
@@ -183,15 +185,16 @@ def main(argv: list[str] | None = None) -> int:
     n = db.row("SELECT count(*) AS n FROM app.oferta WHERE projekt_id = %s", (p1,))["n"]
     check("Trzy oferty przypisane", n == 3, f"ofert: {n}")
     check("Porównanie: pion 4 oznaczony", "flaga" in page, "Fasadex najtańszy" if "Fasadex" in page else "")
-    page = post_form(c, page, "/podsumuj")
+    _, k13 = step(1, "1.3")
+    page = post_form(c, c.get(f"/projekty/{p1}?krok={k13}").text, "/przygotuj")
     check("Podsumowanie AI", "Szkic AI" in page or "Szablon" in page, flash(page))
-    page = post_form(c, page, f"/panel/oferty/{k13}/szkic", decyzja="wyslij")
+    page = post_form(c, page, f"/bloki/{k13}/email/szkic", decyzja="wyslij")
     check("Podsumowanie wysłane zarządowi", True, flash(page))
     _, k14 = step(1, "1.4")
     fasadex = db.row("SELECT o.id FROM app.oferta o JOIN crm.kontrahent k ON k.id = o.kontrahent_id "
                      "WHERE o.projekt_id = %s AND k.nazwa LIKE 'Fasadex%%'", (p1,))["id"]
     page = c.get(f"/projekty/{p1}?krok={k14}").text
-    post_form(c, page, "/wybor", oferta_id=fasadex)
+    post_form(c, page, f"/bloki/{k14}/pola", oferta=fasadex)
     check("Zarząd wybiera: Fasadex", bool(db.row("SELECT wybrana FROM app.oferta WHERE id = %s", (fasadex,))["wybrana"]))
 
     print("Beat 5: zakres i koszt, rozbieżności (AI)")
@@ -200,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     check("Zakres: lokale z rejestru, pion oznaczony", 'class="flaga"' in page)
     _, k22 = step(1, "2.2")
     page = c.get(f"/projekty/{p1}?krok={k22}").text
-    page = post_form(c, page, "/rozbieznosci")
+    page = post_form(c, page, "/przygotuj")
     check("Szkic e-maila o rozbieżnościach", "Szkic AI" in page or "Szablon" in page, flash(page))
 
     print("Beat 6: ogłoszenie (AI), gotowość, Dane")
@@ -208,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     page = c.get(f"/projekty/{p2}?krok={k41}").text
     page = post_form(c, page, "/przygotuj")
     check("Szkic ogłoszenia", "Szkic AI" in page or "Szablon" in page, flash(page))
-    pdf = re.search(r'href="(/panel/komunikat/\d+/pdf/\d+)"', page)
+    pdf = re.search(r'href="(/bloki/\d+/email/pdf/\d+)"', page)
     check("PDF na klatkę", bool(pdf) and c.get(pdf.group(1)).content[:4] == b"%PDF")
     _, k42 = step(7, "4.2")
     ready = c.get(f"/projekty/{p2}?krok={k42}").text
@@ -217,18 +220,16 @@ def main(argv: list[str] | None = None) -> int:
     check("Dane: wyszukiwanie", "Telefon" in c.get(f"/dane?q={surname}").text, surname)
 
     print("Beat 7: rozdzielnik i cztery oczy")
-    p3, k62 = step(5, "6.2")
-    page = c.get(f"/projekty/{p3}?krok={k62}").text
-    page = post_form(c, page, "/oblicz")
+    p3, k61 = step(5, "6.1")
+    page = c.get(f"/projekty/{p3}?krok={k61}").text
+    page = post_form(c, page, "/rozliczenie/oblicz")
     check("Bolek oblicza rozdzielnik", "Różnica zaokrągleń" in page, flash(page))
-    _, k63 = step(5, "6.3")
-    page = c.get(f"/projekty/{p3}?krok={k63}").text
-    page = post_form(c, page, "/zatwierdz")
+    page = post_form(c, page, "/rozliczenie/zatwierdz")
     check("Zatwierdzenie Bolka odrzucone", "Zatwierdzić musi inna osoba niż ta, która liczyła." in page)
     login(c, "Lolek")
-    page = c.get(f"/projekty/{p3}?krok={k63}").text
-    page = post_form(c, page, "/zatwierdz")
-    x = c.get(f"/panel/rozdzielnik/{k63}/xlsx")
+    page = c.get(f"/projekty/{p3}?krok={k61}").text
+    page = post_form(c, page, "/rozliczenie/zatwierdz")
+    x = c.get(f"/bloki/{k61}/rozliczenie/xlsx")
     check("Lolek zatwierdza, XLSX", x.status_code == 200 and x.content[:2] == b"PK", flash(page))
 
     print("Beat 8: projekt demo w toku")

@@ -16,6 +16,9 @@
         </select>
       </label>
     </form>
+    {% if mozna_dodac_wykonawce %}
+    <form method="post" action="/projekty/{{ projekt.id }}/wykonawca"><button class="drugorzedny" title="Kopiuje tor Wykonawca jako kolejny tor">Dodaj wykonawcę</button></form>
+    {% endif %}
     {% if projekt.zablokowany %}
     <form method="post" action="/projekty/{{ projekt.id }}/odblokuj"><button class="drugorzedny">Odblokuj</button></form>
     {% else %}
@@ -93,14 +96,29 @@
           </select>
         </label>
         <label>Nazwa <input name="nazwa" required></label>
-        <label>Rodzaj kroku
-          <select name="rodzaj">{% for value, label in rodzaje %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
-        </label>
-        <label>Opis <input name="opis"></label>
-        <label>Wskazówki <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
+        <label>Cel kroku <input name="opis"></label>
+        <label>Jak to zrobić <textarea name="wskazowki" rows="2" placeholder="jedna w wierszu"></textarea></label>
         <label>Tor <input name="tor" list="tory"></label>
         <datalist id="tory">{% for t in tory %}<option value="{{ t }}">{% endfor %}</datalist>
         <label class="opcja"><input type="checkbox" name="opcjonalny" value="1"> Opcjonalny</label>
+        <fieldset>
+          <legend>Bloki <span class="szary">(bez bloków to zwykłe zadanie)</span></legend>
+          <label>Pola <textarea name="pola" rows="2" placeholder="jedno w wierszu, np. Numer uchwały albo Kwota: kwota"></textarea></label>
+          <label>E-mail do
+            <select name="email_do"><option value="">bez e-maila</option>{% for k, v in opcje_blokow.do.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          </label>
+          <label>Szkic AI
+            <select name="szkic_ai"><option value="">zwykły szablon</option>{% for a in opcje_blokow.ai if a != 'analiza_skrzynki' %}<option value="{{ a }}">{{ a }}</option>{% endfor %}</select>
+          </label>
+          <label>Odpowiedzi
+            <select name="odpowiedzi"><option value="">nie zbieraj</option>{% for k, v in opcje_blokow.odpowiedzi.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          </label>
+          <label class="opcja"><input type="checkbox" name="podpis_osobiscie" value="1"> Podpis osobiście (skan z datą i miejscem)</label>
+          <div><span class="etykieta">Lista lokali</span>
+            {% for k, v in opcje_blokow.kolumny.items() %}<label class="opcja"><input type="checkbox" name="kolumny" value="{{ k }}"> {{ v }}</label>{% endfor %}
+          </div>
+          <label class="opcja"><input type="checkbox" name="rozliczenie" value="1"> Rozliczenie (faktury i rozdzielnik)</label>
+        </fieldset>
         <div><button>Dodaj krok</button></div>
       </form>
       {% endif %}
@@ -137,7 +155,11 @@
     </div>
     {% endif %}
 
-    {% if panel %}<div class="panel-typu" id="panel-typu">{% include panel.template %}</div>{% endif %}
+    {% if bloki %}
+    <div class="panel-typu" id="panel-typu">
+      {% for x in bloki %}{% with blok=x.blok, cfg=x.cfg %}<div class="blok blok-{{ x.nazwa }}">{% include x.template %}</div>{% endwith %}{% endfor %}
+    </div>
+    {% endif %}
 
     <div class="akcje">
       {% if krok.status == 'nie_rozpoczety' %}

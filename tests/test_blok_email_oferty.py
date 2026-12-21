@@ -1,4 +1,5 @@
-"""Panels zapytanie, oferty and decyzja (APP_SPEC 6.7, 8.1, 9; acceptance checks 13-15).
+"""The email block with offers (inquiry, inbox, comparison, summary) and the pola block's offer choice
+(APP_SPEC 6.7, 8.1, 9; acceptance checks 13-15).
 
 The pure helpers (inquiry inputs, the comparison table, triage) run without a database. Tests marked
 `db` use the database as it is (db_ready, no reset): each creates its own project and soft-deletes it
@@ -20,7 +21,7 @@ import pytest
 
 from app import money
 from app.ai import actions
-from app.panels import oferty as P
+from app.bloki import oferty as P
 from demo.make_documents import OUT_DIR, documents_data
 
 DOCS = documents_data()
@@ -291,9 +292,12 @@ def project(db_ready: None) -> Iterator[dict[str, Any]]:
 
     bolek = db.row("SELECT id FROM app.uzytkownik WHERE login = 'bolek'")["id"]
     pid = projects.create_project("bolek", wspolnota_id=1, budynek_id=1, piony=[3, 4, 5], owner_id=bolek,
-                                  start_plan=date(2027, 7, 1), szablon="remont_balkonow_z_inspektorem")
-    steps = {s["nr"]: s for s in db.rows("SELECT * FROM app.krok_projektu WHERE projekt_id = %s AND usunieto IS NULL",
-                                         (pid,))}
+                                  start_plan=date(2027, 7, 1), szablon="remont_z_inspektorem")
+    # The inspector track of the template is gathered by hand; this test project also asks inspectors by email.
+    projects.add_step("bolek", pid, 1, "Zapytaj inspektorów e-mailem", tor="Inspektor",
+                      bloki={"email": {"do": "wykonawcy", "szkic_ai": "zapytanie_ofertowe", "odpowiedzi": "oferty"}})
+    steps = {s["nr"] if s["nr"] != "+" else "insp": s for s in db.rows(
+        "SELECT * FROM app.krok_projektu WHERE projekt_id = %s AND usunieto IS NULL", (pid,))}
     p = db.row("SELECT * FROM app.projekt WHERE id = %s", (pid,))
     yield {"id": pid, "kod": p["kod"], "nazwa": p["nazwa"], "kroki": steps}
     with db.tx("bolek", "Test: sprzątanie") as conn:
@@ -315,7 +319,7 @@ def client(db_ready: None) -> Any:
 def page(client: Any, project: dict[str, Any], nr: str) -> str:
     r = client.get(f"/projekty/{project['id']}?krok={project['kroki'][nr]['id']}")
     assert r.status_code == 200
-    assert "Panel niedostępny" not in r.text
+    assert "Blok niedostępny" not in r.text
     return r.text
 
 
@@ -349,7 +353,7 @@ def test_inquiry_draft_is_sent_to_each_company_and_refused_outside_the_allowlist
     firms = db.rows("SELECT id, nazwa, email, osoba_kontaktowa FROM crm.kontrahent WHERE typ = 'wykonawca' "
                     "ORDER BY id LIMIT 3")
     fake_ai.answers["zapytanie_ofertowe"] = INQUIRY
-    r = client.post(f"/panel/zapytanie/{kid}/przygotuj", data={"firmy": [f["id"] for f in firms]},
+    r = client.post(f"/bloki/{kid}/email/przygotuj", data={"firmy": [f["id"] for f in firms]},
                     follow_redirects=True)
     assert r.status_code == 200 and "Szkic AI" in r.text
     assert all(f["email"] in r.text for f in firms)
@@ -367,10 +371,10 @@ def test_inquiry_draft_is_sent_to_each_company_and_refused_outside_the_allowlist
 
     draft = drafts.latest(kid, "zapytanie_ofertowe")
     assert draft["zalaczniki"]["kontrahenci"] == [f["id"] for f in firms]
-    r = client.post(f"/panel/zapytanie/{kid}/szkic", data={"wiadomosc_id": draft["id"], "decyzja": "wyslij",
-                                                           "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
+    r = client.post(f"/bloki/{kid}/email/szkic", data={"wiadomosc_id": draft["id"], "decyzja": "wyslij",
+                                                       "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
                     follow_redirects=True)
-    assert "Wysłano zapytanie do 3 firm." in r.text
+    assert "Wysłano (3): " + ", ".join(f["nazwa"] for f in firms) in r.text
     assert [[parseaddr(t)[1] for t in m["to"]] for m in outbox] == [[f["email"]] for f in firms]
     assert all(m["to"][0].startswith(f'"{f["nazwa"]} (') for m, f in zip(outbox, firms, strict=True))
     for message, firm in zip(outbox, firms, strict=True):
@@ -378,20 +382,20 @@ def test_inquiry_draft_is_sent_to_each_company_and_refused_outside_the_allowlist
         assert "{podpis}" not in message["body"] and "Bolek" in message["body"]
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (draft["id"],))["status"] == "przekazana"
     assert events_of(kid, "email_wyslany") and step_status(kid) == "w_toku"
-    assert "Wysłane zapytania" in r.text
+    assert "Wysłano: " + draft["temat"] in r.text
 
     # A recipient outside ALLOWED_EMAIL_PATTERN refuses the whole send.
-    client.post(f"/panel/zapytanie/{kid}/przygotuj", data={"firmy": [firms[0]["id"]]})
+    client.post(f"/bloki/{kid}/email/przygotuj", data={"firmy": [firms[0]["id"]]})
     second = drafts.latest(kid, "zapytanie_ofertowe")
     assert second["id"] != draft["id"]
     monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", r"nikt@example\.com")
     outbox.clear()
-    r = client.post(f"/panel/zapytanie/{kid}/szkic", data={"wiadomosc_id": second["id"], "decyzja": "wyslij",
-                                                           "temat": second["temat"], "tresc": second["tresc_szkic"]},
+    r = client.post(f"/bloki/{kid}/email/szkic", data={"wiadomosc_id": second["id"], "decyzja": "wyslij",
+                                                       "temat": second["temat"], "tresc": second["tresc_szkic"]},
                     follow_redirects=True)
     assert "nie jest dozwolony" in r.text and outbox == []
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (second["id"],))["status"] == "szkic"
-    client.post(f"/panel/zapytanie/{kid}/szkic", data={"wiadomosc_id": second["id"], "decyzja": "odrzuc"})
+    client.post(f"/bloki/{kid}/email/szkic", data={"wiadomosc_id": second["id"], "decyzja": "odrzuc"})
     assert db.row("SELECT status FROM app.wiadomosc WHERE id = %s", (second["id"],))["status"] == "anulowana"
 
 
@@ -400,16 +404,20 @@ def test_inquiry_falls_back_to_the_template_and_inspectors_get_their_own_list(
         client: Any, project: dict[str, Any], fake_ai: FakeAI, outbox: list[dict[str, Any]]) -> None:
     from app import db
 
-    kid = project["kroki"]["1.5"]["id"]
-    text = page(client, project, "1.5")
+    kid = project["kroki"]["insp"]["id"]
+    text = page(client, project, "insp")
     assert "Inspektorzy nadzoru" in text and "Inspekt-Bud Jan Wrona" in text and "Murex" not in text
     inspectors = db.rows("SELECT id FROM crm.kontrahent WHERE typ = 'inspektor nadzoru' ORDER BY id")
     fake_ai.fail.add("zapytanie_ofertowe")
-    r = client.post(f"/panel/zapytanie/{kid}/przygotuj", data={"firmy": [k["id"] for k in inspectors]},
+    r = client.post(f"/bloki/{kid}/email/przygotuj", data={"firmy": [k["id"] for k in inspectors]},
                     follow_redirects=True)
     assert "AI niedostępne – użyj szablonu" in r.text and "Szablon" in r.text
     assert fake_ai.last("zapytanie_ofertowe")["rodzaj_firm"] == "inspektor nadzoru"
-    r = client.post(f"/panel/zapytanie/{kid}/przygotuj", data={}, follow_redirects=True)
+    r = client.post(f"/bloki/{kid}/email/przygotuj", data={}, follow_redirects=True)
+    assert "Najpierw wyślij albo odrzuć obecny szkic." in r.text            # one open draft per step
+    from app import drafts
+    client.post(f"/bloki/{kid}/email/szkic", data={"wiadomosc_id": drafts.latest(kid)["id"], "decyzja": "odrzuc"})
+    r = client.post(f"/bloki/{kid}/email/przygotuj", data={}, follow_redirects=True)
     assert "Wybierz co najmniej jedną firmę." in r.text and outbox == []
 
 
@@ -437,7 +445,7 @@ def marker(project: dict[str, Any]) -> Iterator[str]:
     tag = f"test-{uuid.uuid4().hex[:8]}"
     yield tag
     for e in db.rows("SELECT id FROM app.email_przychodzacy WHERE status = 'nowy' AND temat LIKE %s", (f"%[{tag}]%",)):
-        P.ignore_email("bolek", e["id"], project["id"], project["kroki"]["1.3"]["id"])
+        P.ignore_email("bolek", e["id"], project["id"], project["kroki"]["1.2"]["id"])
 
 
 def triage_answer(project: dict[str, Any], marker: str) -> Any:
@@ -452,8 +460,8 @@ def triage_answer(project: dict[str, Any], marker: str) -> Any:
                 items.append({"indeks": e["indeks"], "projekt_kod": "", "krok_nr": "", "krok_nazwa": "",
                               "rodzaj": "inne", "firma": "", "uzasadnienie": "Brak oferty.", "oferta": None})
             elif doc["kind"] == "oferta_wykonawca":
-                step = project["kroki"]["1.3"]
-                items.append({"indeks": e["indeks"], "projekt_kod": project["kod"], "krok_nr": "1.3",
+                step = project["kroki"]["1.2"]
+                items.append({"indeks": e["indeks"], "projekt_kod": project["kod"], "krok_nr": "1.2",
                               "krok_nazwa": step["nazwa"], "rodzaj": "oferta", "firma": doc["company"],
                               "uzasadnienie": "Odpowiedź na zapytanie ofertowe.", "oferta": ai_offer(doc)})
             else:                                         # no project: the person corrects it (Popraw)
@@ -477,32 +485,32 @@ def test_inbox_triage_assigns_the_three_offers_and_the_summary_goes_to_the_zarza
         monkeypatch: pytest.MonkeyPatch) -> None:
     from app import db, drafts, mail
 
-    kid = project["kroki"]["1.3"]["id"]
+    kid, k13 = project["kroki"]["1.2"]["id"], project["kroki"]["1.3"]["id"]
     own_address = mail.status()["address"]   # the outbox fixture set GMAIL_ADDRESS
     incoming = [offer_email(d, marker) for d in CONTRACTOR]
     incoming.append(offer_email(CONTRACTOR[0], marker, sender=own_address, pdf=False))   # our own sent mail
     monkeypatch.setattr(mail, "fetch_unread", lambda: list(incoming))
 
-    r = client.post(f"/panel/oferty/{kid}/skrzynka", follow_redirects=True)
+    r = client.post(f"/bloki/{kid}/email/skrzynka", follow_redirects=True)
     assert "Nowe wiadomości: 3." in r.text
     mine = db.rows("SELECT * FROM app.email_przychodzacy WHERE temat LIKE %s ORDER BY id", (f"%[{marker}]%",))
     assert len(mine) == 3 and all(e["status"] == "nowy" and len(e["pliki"]) == 1 for e in mine)
     assert all(d["company"] in r.text for d in CONTRACTOR)
 
     fake_ai.answers["analiza_skrzynki"] = triage_answer(project, marker)
-    r = client.post(f"/panel/oferty/{kid}/analizuj", follow_redirects=True)
+    r = client.post(f"/bloki/{kid}/email/analizuj", follow_redirects=True)
     assert "Przeanalizowano wiadomości" in r.text
     _, inputs, docs = next(c for c in reversed(fake_ai.calls) if c[0] == "analiza_skrzynki")
     assert {d["file"] for d in CONTRACTOR} <= {name for name, _ in docs}
     assert all("otrzymano" in e and "@" in e["od"] for e in inputs["emaile"])
     mine = db.rows("SELECT * FROM app.email_przychodzacy WHERE temat LIKE %s ORDER BY id", (f"%[{marker}]%",))
     assert all(e["klasyfikacja"]["krok_id"] == kid and e["klasyfikacja"]["projekt_id"] == project["id"] for e in mine)
-    assert f"{project['kod']} · 1.3" in r.text and "Przypisz" in r.text
+    assert f"{project['kod']} · 1.2" in r.text and "Przypisz" in r.text
 
     for e in mine:
-        r = client.post(f"/panel/oferty/{kid}/przypisz", data={"email_id": e["id"]}, follow_redirects=True)
+        r = client.post(f"/bloki/{kid}/email/przypisz", data={"email_id": e["id"]}, follow_redirects=True)
         assert "Przypisano ofertę" in r.text
-    r = client.post(f"/panel/oferty/{kid}/przypisz", data={"email_id": mine[0]["id"]}, follow_redirects=True)
+    r = client.post(f"/bloki/{kid}/email/przypisz", data={"email_id": mine[0]["id"]}, follow_redirects=True)
     assert "już przypisana" in r.text
 
     offers = db.rows("SELECT o.*, k.nazwa FROM app.oferta o JOIN crm.kontrahent k ON k.id = o.kontrahent_id "
@@ -523,25 +531,25 @@ def test_inbox_triage_assigns_the_three_offers_and_the_summary_goes_to_the_zarza
         "SELECT status FROM app.email_przychodzacy WHERE temat LIKE %s", (f"%[{marker}]%",)))
     assert len(events_of(kid, "oferta_przypisana")) == 3 and step_status(kid) == "w_toku"
 
-    text = page(client, project, "1.3")
+    text = page(client, project, "1.2")
     assert "Porównanie ofert" in text and 'class="flaga"' in text and "(+1,20)" in text
     assert "najtańsza za m²" in text and "Najniższa cena za m² płyty: Fasadex s.c. (615,00 zł netto)." in text
 
     fake_ai.answers["podsumowanie_ofert"] = SUMMARY
-    r = client.post(f"/panel/oferty/{kid}/podsumuj", follow_redirects=True)
+    r = client.post(f"/bloki/{k13}/email/przygotuj", follow_redirects=True)
     assert "Szkic AI" in r.text and "TEST-PODSUMOWANIE" in r.text
     inputs = fake_ai.last("podsumowanie_ofert")
     assert inputs["tor"] == "Wykonawca" and [x["pion"] for x in inputs["rozbieznosci"]] == [4]
     assert "@" not in json.dumps(inputs, ensure_ascii=False)
-    draft = drafts.latest(kid, "podsumowanie_ofert")
+    draft = drafts.latest(k13, "podsumowanie_ofert")
     assert draft["temat"] == f"Porównanie ofert – {project['nazwa']}"
     assert "Fasadex s.c. | 615,00" in draft["tresc_szkic"] and "TEST-PODSUMOWANIE" in draft["tresc_szkic"]
     zarzad = [a for a, _ in drafts.zarzad_recipients(1)]
     assert zarzad and all(a in r.text for a in zarzad)
-    r = client.post(f"/panel/oferty/{kid}/szkic", data={"wiadomosc_id": draft["id"], "decyzja": "wyslij",
-                                                        "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
+    r = client.post(f"/bloki/{k13}/email/szkic", data={"wiadomosc_id": draft["id"], "decyzja": "wyslij",
+                                                       "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
                     follow_redirects=True)
-    assert "Wysłano porównanie ofert do zarządu." in r.text
+    assert f"Wysłano ({len(zarzad)}): " in r.text
     assert [[parseaddr(t)[1] for t in m["to"]] for m in outbox] == [[a] for a in zarzad]
     assert all("zarządu, WM Lipowa 14)" in m["to"][0] for m in outbox)
     assert all(m["subject"] == draft["temat"] and "Fasadex s.c." in m["body"] for m in outbox)
@@ -554,32 +562,32 @@ def test_popraw_ignoruj_and_an_unknown_sender(
         monkeypatch: pytest.MonkeyPatch) -> None:
     from app import db, mail
 
-    k13, k16 = project["kroki"]["1.3"]["id"], project["kroki"]["1.6"]["id"]
+    k13, k16 = project["kroki"]["1.2"]["id"], project["kroki"]["insp"]["id"]
     incoming = [offer_email(INSPECTOR[0], marker),
                 offer_email(CONTRACTOR[0], marker, sender="nieznany@example.com", pdf=False)]
     monkeypatch.setattr(mail, "fetch_unread", lambda: list(incoming))
-    client.post(f"/panel/oferty/{k16}/skrzynka")
+    client.post(f"/bloki/{k16}/email/skrzynka")
     fake_ai.answers["analiza_skrzynki"] = triage_answer(project, marker)
-    client.post(f"/panel/oferty/{k16}/analizuj")
+    client.post(f"/bloki/{k16}/email/analizuj")
     inspector, stranger = db.rows("SELECT * FROM app.email_przychodzacy WHERE temat LIKE %s ORDER BY id",
                                   (f"%[{marker}]%",))
     assert inspector["klasyfikacja"]["krok_id"] is None
 
-    r = client.post(f"/panel/oferty/{k16}/przypisz", data={"email_id": inspector["id"]}, follow_redirects=True)
+    r = client.post(f"/bloki/{k16}/email/przypisz", data={"email_id": inspector["id"]}, follow_redirects=True)
     assert "Popraw" in r.text and "Wybierz projekt i krok" in r.text
-    r = client.post(f"/panel/oferty/{k16}/przypisz", data={"email_id": inspector["id"], "krok_id": k16},
+    r = client.post(f"/bloki/{k16}/email/przypisz", data={"email_id": inspector["id"], "krok_id": k16},
                     follow_redirects=True)
     assert "Przypisano ofertę" in r.text
     offer = db.row("SELECT * FROM app.oferta WHERE email_id = %s", (inspector["id"],))
     assert offer["tor"] == "Inspektor" and offer["kontrahent_id"] == INSPECTOR[0]["kontrahent_id"]
     assert events_of(k16, "oferta_przypisana")[-1]["dane"]["poprawiono"] is True
-    text = page(client, project, "1.6")
+    text = page(client, project, "insp")
     assert "najtańsza netto" in text and INSPECTOR[0]["company"] in text
 
-    r = client.post(f"/panel/oferty/{k13}/przypisz", data={"email_id": stranger["id"], "krok_id": k13},
+    r = client.post(f"/bloki/{k13}/email/przypisz", data={"email_id": stranger["id"], "krok_id": k13},
                     follow_redirects=True)
     assert "Nie rozpoznano firmy" in r.text
-    r = client.post(f"/panel/oferty/{k13}/ignoruj", data={"email_id": stranger["id"]}, follow_redirects=True)
+    r = client.post(f"/bloki/{k13}/email/ignoruj", data={"email_id": stranger["id"]}, follow_redirects=True)
     assert "Wiadomość zignorowana." in r.text
     assert db.row("SELECT status FROM app.email_przychodzacy WHERE id = %s", (stranger["id"],))["status"] == "zignorowany"
     assert events_of(k13, "email_zignorowany")
@@ -594,29 +602,32 @@ def test_inbox_says_when_mail_is_not_configured(client: Any, project: dict[str, 
         raise mail.MailNotConfigured("Brak GMAIL_ADDRESS lub GMAIL_APP_PASSWORD: test.")
 
     monkeypatch.setattr(mail, "fetch_unread", not_configured)
-    kid = project["kroki"]["1.3"]["id"]
-    r = client.post(f"/panel/oferty/{kid}/skrzynka", follow_redirects=True)
+    kid = project["kroki"]["1.2"]["id"]
+    r = client.post(f"/bloki/{kid}/email/skrzynka", follow_redirects=True)
     assert "Brak GMAIL_ADDRESS lub GMAIL_APP_PASSWORD: test." in r.text
 
 
 @pytest.mark.db
-def test_decision_1_1_records_the_resolution(client: Any, project: dict[str, Any]) -> None:
+def test_fields_of_1_1_record_the_resolution_on_the_step_and_the_project(client: Any, project: dict[str, Any]) -> None:
     from app import db
 
     kid = project["kroki"]["1.1"]["id"]
     text = page(client, project, "1.1")
-    assert "Numer uchwały" in text and 'value="50"' in text
-    r = client.post(f"/panel/decyzja/{kid}/uchwala", data={"uchwala_nr": "7/2027", "uchwala_data": "2027-05-12",
-                                                           "udzial": "45,5", "notatka": "Zarząd zgodził się e-mailem."},
+    assert "Numer uchwały" in text and 'name="udzial_wlascicieli" value="50"' in text   # from the template
+    r = client.post(f"/bloki/{kid}/pola", data={"uchwala_nr": "7/2027", "uchwala_data": "2027-05-12",
+                                                "udzial_wlascicieli": "45,5", "budzet_netto": "85 000"},
                     follow_redirects=True)
-    assert "Zapisano decyzję." in r.text
-    p = db.row("SELECT uchwala_nr, uchwala_data, udzial_wlascicieli_proc FROM app.projekt WHERE id = %s", (project["id"],))
-    assert (p["uchwala_nr"], p["uchwala_data"], p["udzial_wlascicieli_proc"]) == ("7/2027", date(2027, 5, 12),
-                                                                                  Decimal("45.50"))
-    assert events_of(kid, "projekt_edytowany")[-1]["dane"]["uchwala_nr"] == "7/2027"
-    assert db.row("SELECT tresc FROM app.notatka WHERE krok = %s", (str(kid),))["tresc"] == "Zarząd zgodził się e-mailem."
-    assert step_status(kid) == "w_toku"
-    r = client.post(f"/panel/decyzja/{kid}/uchwala", data={"uchwala_nr": "7/2027", "udzial": "150"},
+    assert "Zapisano: Numer uchwały, Data uchwały, Udział właścicieli w kosztach, Budżet z planu (netto)." in r.text
+    p = db.row("SELECT uchwala_nr, uchwala_data, udzial_wlascicieli_proc, budzet_plan FROM app.projekt WHERE id = %s",
+               (project["id"],))
+    assert (p["uchwala_nr"], p["uchwala_data"], p["udzial_wlascicieli_proc"], p["budzet_plan"]) == \
+        ("7/2027", date(2027, 5, 12), Decimal("45.50"), Decimal("85000.00"))
+    dane = db.row("SELECT dane FROM app.krok_projektu WHERE id = %s", (kid,))["dane"]
+    assert dane == {"uchwala_nr": "7/2027", "uchwala_data": "2027-05-12", "udzial_wlascicieli": "45.5",
+                    "budzet_netto": "85000.00"}
+    assert events_of(kid, "pola_zapisane")[-1]["dane"]["pola"][0] == "Numer uchwały"
+    assert step_status(kid) == "w_toku" and 'value="85000,00"' in r.text
+    r = client.post(f"/bloki/{kid}/pola", data={"uchwala_nr": "7/2027", "udzial_wlascicieli": "150"},
                     follow_redirects=True)
     assert "od 0 do 100%" in r.text
     assert db.row("SELECT udzial_wlascicieli_proc AS u FROM app.projekt WHERE id = %s", (project["id"],))["u"] == \
@@ -637,18 +648,16 @@ def test_decision_on_a_track_keeps_exactly_one_chosen_offer(client: Any, project
                for d, tor in ((CONTRACTOR[0], "Wykonawca"), (CONTRACTOR[1], "Wykonawca"), (INSPECTOR[0], "Inspektor"))]
         events.log_event(conn, pid, "oferta_przypisana", "bolek", dane={"test": True})
     text = page(client, project, "1.4")
-    assert "Murex Remonty Sp. z o.o." in text and INSPECTOR[0]["company"] not in text and "Zapisz wybór" in text
+    assert "Murex Remonty Sp. z o.o." in text and INSPECTOR[0]["company"] not in text and "Wybrana oferta" in text
 
     def chosen() -> list[int]:
         return [r["id"] for r in db.rows("SELECT id FROM app.oferta WHERE projekt_id = %s AND wybrana ORDER BY id", (pid,))]
 
-    r = client.post(f"/panel/decyzja/{kid}/wybor", data={"oferta_id": ids[0]}, follow_redirects=True)
-    assert "Wybrana oferta: Murex Remonty Sp. z o.o." in r.text and chosen() == [ids[0]]
-    client.post(f"/panel/decyzja/{kid}/wybor", data={"oferta_id": ids[1], "notatka": "Zarząd wybrał Fasadex."})
+    r = client.post(f"/bloki/{kid}/pola", data={"oferta": ids[0], "data_decyzji": "2027-05-20"}, follow_redirects=True)
+    assert "Zapisano: Wybrana oferta, Data decyzji." in r.text and chosen() == [ids[0]]
+    client.post(f"/bloki/{kid}/pola", data={"oferta": ids[1], "data_decyzji": "2027-05-20"})
     assert chosen() == [ids[1]]
-    r = client.post(f"/panel/decyzja/{kid}/wybor", data={"oferta_id": ids[2]}, follow_redirects=True)
+    r = client.post(f"/bloki/{kid}/pola", data={"oferta": ids[2]}, follow_redirects=True)
     assert "nie należy do tego toru" in r.text and chosen() == [ids[1]]
-    r = client.post(f"/panel/decyzja/{kid}/wybor", data={}, follow_redirects=True)
-    assert "Zaznacz wybraną ofertę." in r.text
     assert len(events_of(kid, "oferta_wybrana")) == 2 and step_status(kid) == "w_toku"
-    assert f'value="{ids[1]}" id="oferta-{ids[1]}" checked' in page(client, project, "1.4")
+    assert f'value="{ids[1]}" id="o-{ids[1]}" checked' in page(client, project, "1.4")

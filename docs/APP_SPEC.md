@@ -117,19 +117,19 @@ The “Nowy projekt” button opens a form:
 
 **Header:** name, wspólnota, owner selector (6.4), status chip, progress, and Zablokuj / Odblokuj with a reason.
 
-**Left column (about 30%):** the six L1 stages as a list. Each shows its number, name, status dot and “done/total”. Only the selected stage expands to show its L2 steps: number, name, track tag (for example Wykonawca or Inspektor), owner initials and status dot. On load, the first stage with open steps is selected.
+**Left column (about 30%):** the L1 stages of the project's template as a list (six for a renovation, four for an uchwała). Each shows its number, name, status dot and “done/total”. Only the selected stage expands to show its L2 steps: number, name, track tag (for example Wykonawca or Inspektor), owner initials and status dot. On load, the first stage with open steps is selected.
 
 **Right column:** the selected step.
 
 - Name, status chip, owner selector, due date and track. Who does it (zarząd, mieszkańcy, wykonawca, księgowość) shows when it isn’t the administrator.
-- The step’s opis (one line) and wskazówki (bullets) from the preset.
-- The panel for the step’s type (6.7): AI action, lokale table, offers table, invoice or rozdzielnik.
+- The step’s opis (“Cel kroku”, one line) and wskazówki (“Jak to zrobić”, bullets) from the template.
+- The step’s blocks (6.7), in a fixed order: fields, email, lokale list, settlement. A step without blocks is a plain task.
 - Pliki: upload, list, download.
 - Komentarze: add and list.
 - Historia: the step’s events, newest first (who, what, when, człowiek or AI).
 - Buttons: Zakończ (opens an optional comment box), Pomiń (optional steps only; a reason is required), Cofnij (reopens the step).
 
-**Editing steps:** a small “Edytuj kroki” toggle on the stage lets the administrator add a step below another (name, track, optional), delete a step that hasn’t started, or mark one optional. Every change is logged.
+**Editing steps:** a small “Edytuj kroki” toggle on the stage lets the administrator add a step below another (name, goal, how-to, track, optional and a minimal block config: fields, whom to email, AI draft or plain template, replies, list columns, settlement), change a step’s name, goal and how-to, delete a step that hasn’t started, or mark one optional. **Dodaj wykonawcę** in the header copies the Wykonawca track as Wykonawca B, C, … Every change is logged.
 
 ### 5.4 Dane
 
@@ -197,33 +197,26 @@ A project copies its preset’s steps at creation, so later preset edits don’t
 
 The rozdzielnik’s approver must be a different user from the one who computed it. This is enforced in code and tested. A blocked attempt shows “Zatwierdzić musi inna osoba niż ta, która liczyła.”
 
-### 6.7 Step types
+### 6.7 Step blocks
 
-Each step has one of 11 types, which decides its panel:
+Every step is one card; its template switches on up to four blocks (full config in `docs/BLOCKS.md`):
 
-| Type | Panel |
+| Block | What it does |
 | --- | --- |
-| zadanie | none |
-| decyzja | record the decision and attach the email |
-| zapytanie | AI email to companies |
-| oferty | inbox, offers table, summary |
-| zakres | lokale from the register, cost, discrepancies |
-| umowa | annex PDF and cover note |
-| komunikat | resident notice or reminder |
-| gotowosc | readiness per lokal |
-| odbior | accepted m² per lokal |
-| faktura | KSeF XML import and match |
-| rozdzielnik | compute, approve, export XLSX |
+| pola | named fields saved on the step (text, number, percent, amount, date, or the chosen offer); a few fill the project (resolution, owners’ share, budget, start date) |
+| email | an email to a role (zarząd, companies from the register, the chosen contractor, the inspector, owners in BCC), drafted by AI or from a plain template, optionally with Annex no. 1 or the stairwell PDF; replies can be offers (inbox, triage, comparison computed in code) or signed copies (done when every party’s copy is in), and a signing step can be signed in person instead (scan, date, place) |
+| lista_lokali | one table of the project’s lokale with configurable columns: register m², cost from the chosen offer (discrepancies flagged), agreed m², readiness, accepted m², vote (totals weighted by udział); code computes every total |
+| rozliczenie | KSeF invoices matched to the contracts, the rozdzielnik, four eyes, XLSX |
 
-## 7. Presets
+## 7. Templates
 
-Three preset files are provided in `presets/`:
+Three template files are provided in `presets/` (format: `docs/BLOCKS.md`):
 
-- `remont_balkonow_z_inspektorem.yaml`: contractor and inspector chosen in parallel. 26 steps.
-- `remont_balkonow_bez_inspektora.yaml`: one contractor, no inspector. 21 steps.
-- `remont_balkonow_dwoch_wykonawcow.yaml`: two contractor tracks, no inspector. 26 steps.
+- `remont.yaml`: Remont, one contractor. 19 steps.
+- `remont_z_inspektorem.yaml`: Remont z inspektorem, contractor and inspector chosen in parallel. 23 steps.
+- `uchwala.yaml`: Uchwała właścicieli, a second process from the same blocks: draft, board check, notice, votes per lokal, result. Four stages of its own; the project covers every lokal of the wspólnota. 7 steps.
 
-L1 stages are the six stages of the to-be map. Each L2 step’s `mapa` field names the to-be step it belongs to. App steps can be finer than the map’s; for example, the map’s 4.1 is two app steps, the notice and the reminder.
+A second contractor is not a template: “Dodaj wykonawcę” copies the Wykonawca track. Stage names come from the template. Each renovation step’s `mapa` field names the to-be step it belongs to.
 
 ## 8. AI
 
@@ -321,7 +314,7 @@ Seeded after every reset:
 
 1. Each user logs in with `123`; a wrong password is refused.
 2. The top bar shows the five tabs and the user’s name.
-3. A project created from each preset gets the preset’s steps, and every step’s owner is the project’s owner.
+3. A project created from each template gets the template’s stages and steps, and every step’s owner is the project’s owner.
 4. Changing the project’s owner asks about N steps. With Tak, it changes only the steps that had the old owner.
 5. A project with no started step sits in Nie rozpoczęte. After one comment it moves to W toku. After N+1 demo days with no event it moves to Zablokowane. With every step done or skipped, it moves to Zakończone.
 6. In the project view, only the selected stage shows its steps, and the status dots use the palette.
@@ -332,9 +325,9 @@ Seeded after every reset:
 11. A PDF uploaded to a step downloads as the same file.
 12. In Dane, searching a seeded surname returns owners with phone, email and bank account, and opening a card logs `dane_podglad`.
 13. zapytanie_ofertowe shows a draft, and Wyślij sends it to allowlisted plus-addresses. A recipient outside the allowlist is refused.
-14. After `demo/inject_offers.py`, “Sprawdź skrzynkę” imports 3 emails. Triage proposes the demo project and its offers step, and Przypisz stores the offers with their fields.
+14. After `demo/inject_offers.py`, “Sprawdź skrzynkę” imports 3 emails. Triage proposes the demo project and its inquiry step (1.2, the email block that collects offers), and Przypisz stores the offers with their fields.
 15. podsumowanie_ofert shows the table computed in code and the AI summary. Prześlij zarządowi sends the prepopulated email.
-16. In Zakres i koszt, picking piony fills lokale and m² from the register, and the off-register pion is flagged.
+16. In Ustal zakres i koszt (the lokale list with register m² and cost), picking piony fills lokale and m² from the register, and the off-register pion is flagged.
 17. The rozdzielnik’s amounts sum to the target plus the rounding difference shown. Bolek computes it, Bolek’s approval is refused, Lolek approves, and the XLSX downloads.
 18. With `cache_only` and no API key, every AI action in the demo script still works.
 19. Resetuj demo restores the seeded state.

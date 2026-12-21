@@ -1,6 +1,6 @@
 """Demo quick actions (the "Demo" menu, top right): run the demo's helpers without leaving the app.
 
-Lives in app/panels so its router is picked up automatically; it registers no step panel.
+Included by app/main.py.
 """
 
 from __future__ import annotations

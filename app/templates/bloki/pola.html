@@ -1,0 +1,30 @@
+{# Block pola: named fields saved on the step. `blok.pola`: {klucz, etykieta, typ, wartosc[, oferty]}. #}
+<form method="post" action="/bloki/{{ krok.id }}/pola" class="formularz pola">
+  {% for f in blok.pola %}
+  {% if f.typ == 'oferta' %}
+  <fieldset>
+    <legend>{{ f.etykieta }}</legend>
+    {% if f.oferty %}
+    <table class="tabela">
+      <thead><tr><th></th><th>Firma</th><th class="liczba">Cena za m² netto</th><th class="liczba">Razem netto</th><th class="liczba">Razem brutto</th><th></th></tr></thead>
+      <tbody>
+        {% for o in f.oferty %}
+        <tr>
+          <td><input type="radio" name="{{ f.klucz }}" value="{{ o.id }}" id="o-{{ o.id }}"{% if f.wartosc == o.id|string %} checked{% endif %}></td>
+          <td><label for="o-{{ o.id }}" class="opcja">{{ o.firma }}</label>{% if o.najtansza %} <span class="szary">najtańsza</span>{% endif %}</td>
+          <td class="liczba">{{ o.cena_m2 }}</td><td class="liczba">{{ o.netto }}</td><td class="liczba">{{ o.brutto }}</td>
+          <td>{% if o.plik_id %}<a href="/pliki/{{ o.plik_id }}" hx-boost="false">PDF</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<span class="szary">Brak ofert w tym torze.</span>{% endif %}
+  </fieldset>
+  {% else %}
+  <label>{{ f.etykieta }}{% if f.typ == 'procent' %} (%){% elif f.typ == 'kwota' %} (zł){% endif %}
+    <input name="{{ f.klucz }}" value="{{ f.wartosc }}"{% if f.typ == 'data' %} type="date"{% elif f.typ in ('liczba', 'kwota', 'procent') %} inputmode="decimal"{% endif %}>
+  </label>
+  {% endif %}
+  {% endfor %}
+  <div><button>Zapisz</button></div>
+</form>

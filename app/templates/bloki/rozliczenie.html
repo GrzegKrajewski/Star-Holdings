@@ -1,0 +1,69 @@
+{# Block rozliczenie: KSeF invoices matched to the contracts, then the rozdzielnik (oblicz, zatwierdź – cztery oczy,
+   XLSX, przekaż do księgowości). #}
+{% set b = blok %}
+{% set url = '/bloki/' ~ krok.id ~ '/rozliczenie' %}
+<section>
+  <h3>Faktury</h3>
+  <form method="post" action="{{ url }}/faktura" enctype="multipart/form-data" class="wiersz">
+    <input type="file" name="plik" accept=".xml,application/xml,text/xml" required aria-label="Plik XML z KSeF">
+    <button class="drugorzedny">Wczytaj fakturę</button>
+  </form>
+  {% if b.faktury %}
+  <table class="tabela">
+    <thead><tr><th>Faktura</th><th>Wystawca</th><th class="liczba">Brutto</th><th>Umowa</th><th>Zgodność</th><th>Dzielona z właścicielami</th></tr></thead>
+    <tbody>
+      {% for f in b.faktury %}
+      <tr{% if not f.zgodna %} class="flaga"{% endif %}>
+        <td>{% if f.plik_id %}<a href="/pliki/{{ f.plik_id }}" hx-boost="false">{{ f.numer }}</a>{% else %}{{ f.numer }}{% endif %}<div class="szary">{{ f.data|data }}</div></td>
+        <td>{{ f.firma }}<div class="szary">NIP {{ f.nip }}</div></td>
+        <td class="liczba">{{ f.brutto }}</td>
+        <td>{{ f.umowa or '–' }}</td>
+        <td>{{ 'zgodna' if f.zgodna else 'niezgodna' }}{% if f.roznica_proc %} <span class="szary">({{ f.roznica_proc }}%)</span>{% endif %}{% for x in f.flagi %}<div class="szary">{{ x }}</div>{% endfor %}</td>
+        <td><form method="post" action="{{ url }}/dzielona"><input type="hidden" name="faktura_id" value="{{ f.id }}">
+          <label class="opcja"><input type="checkbox" name="dzielona" value="1"{% if f.dzielona %} checked{% endif %} onchange="this.form.requestSubmit()"> {{ 'Tak' if f.dzielona else 'Nie' }}</label></form></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="szary">Brak wczytanych faktur.</p>{% endif %}
+</section>
+
+<section>
+  <h3>Rozdzielnik</h3>
+  <div class="podsumowanie">
+    <div><span class="szary">Koszt dzielony brutto</span><strong>{{ b.koszt_brutto }} zł</strong></div>
+    <div><span class="szary">Udział właścicieli</span><strong>{{ (b.udzial ~ '%') if b.udzial is not none else 'brak' }}</strong></div>
+    <div><span class="szary">m² przyjęte</span><strong>{{ b.m2_przyjete }}</strong></div>
+    <div><span class="szary">Lokale</span><strong>{{ b.liczba_lokali }}</strong></div>
+  </div>
+  {% if not b.dzielone %}<p class="szary">Zaznacz faktury dzielone z właścicielami.</p>{% endif %}
+  {% if b.udzial is none %}
+  <form method="post" action="{{ url }}/udzial" class="wiersz">
+    <label class="inline">Udział właścicieli (%) <input name="udzial" inputmode="decimal" size="6" required></label>
+    <button class="drugorzedny">Zapisz</button>
+  </form>
+  {% endif %}
+  {% if b.mozna_obliczyc %}
+  <div class="akcje"><form method="post" action="{{ url }}/oblicz"><button{% if b.r %} class="drugorzedny"{% endif %}>{{ 'Oblicz ponownie' if b.r else 'Oblicz' }}</button></form></div>
+  {% endif %}
+  {% if b.r %}
+  <h3>Rozdzielnik {{ b.r.numer }} · {{ b.r.status }}</h3>
+  <table class="tabela">
+    <thead><tr><th>Lokal</th><th>Właściciel</th><th class="liczba">m² przyjęte</th><th class="liczba">Udział</th><th class="liczba">Kwota (zł)</th></tr></thead>
+    <tbody>{% for x in b.r.wiersze %}<tr><td>{{ x.numer }}</td><td>{{ x.wlasciciel }}</td><td class="liczba">{{ x.m2 }}</td><td class="liczba">{{ x.udzial }}%</td><td class="liczba">{{ x.kwota }}</td></tr>{% endfor %}</tbody>
+    <tfoot>
+      <tr><td colspan="2">Razem</td><td class="liczba">{{ b.r.m2 }}</td><td></td><td class="liczba">{{ b.r.suma }}</td></tr>
+      <tr><td colspan="4">Różnica zaokrągleń (fundusz)</td><td class="liczba">{{ b.r.roznica }}</td></tr>
+      <tr><td colspan="4">Do rozdzielenia ({{ b.r.udzial }}% z {{ b.r.koszt }} zł)</td><td class="liczba">{{ b.r.cel }}</td></tr>
+    </tfoot>
+  </table>
+  <p class="szary">Obliczył: {{ b.r.obliczyl }} · {{ b.r.obliczono|czas }}{% if b.r.zatwierdzil %} · Zatwierdził: {{ b.r.zatwierdzil }} · {{ b.r.zatwierdzono|czas }}{% endif %}</p>
+  <h3>Wyjątki</h3>
+  {% if b.r.wyjatki %}<ul class="lista">{% for w in b.r.wyjatki %}<li>{{ w }}</li>{% endfor %}</ul>{% else %}<p class="szary">Brak wyjątków.</p>{% endif %}
+  <div class="akcje">
+    {% if b.r.status_kod == 'szkic' %}<form method="post" action="{{ url }}/zatwierdz"><input type="hidden" name="rozdzielnik_id" value="{{ b.r.id }}"><button>Zatwierdź</button></form>{% endif %}
+    {% if b.r.status_kod in ('zatwierdzony', 'wyslany') %}<a class="przycisk{% if b.r.status_kod == 'wyslany' %} drugorzedny{% endif %}" href="{{ url }}/xlsx" hx-boost="false">Pobierz XLSX</a>{% endif %}
+    {% if b.r.status_kod == 'zatwierdzony' %}<form method="post" action="{{ url }}/przekaz"><input type="hidden" name="rozdzielnik_id" value="{{ b.r.id }}"><button class="drugorzedny">Przekaż do księgowości</button></form>{% endif %}
+  </div>
+  {% endif %}
+</section>

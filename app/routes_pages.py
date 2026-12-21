@@ -110,7 +110,7 @@ def to_approve(login: str) -> list[dict[str, Any]]:
                       "kiedy": w["utworzono"]})
     for r in db.rows(
             "SELECT r.projekt_id, r.numer, r.obliczyl, r.obliczono, p.nazwa AS projekt, "
-            "  (SELECT k.id FROM app.krok_projektu k WHERE k.projekt_id = r.projekt_id AND k.typ = 'rozdzielnik' "
+            "  (SELECT k.id FROM app.krok_projektu k WHERE k.projekt_id = r.projekt_id AND k.bloki ? 'rozliczenie' "
             "   AND k.usunieto IS NULL ORDER BY k.etap_nr, k.kolejnosc, k.id LIMIT 1) AS krok_id "
             "FROM app.rozdzielnik r JOIN app.projekt p ON p.id = r.projekt_id "
             "WHERE r.status = 'szkic' AND lower(r.obliczyl) <> lower(%s) AND p.usunieto IS NULL "
