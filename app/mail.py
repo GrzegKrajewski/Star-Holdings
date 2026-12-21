@@ -28,6 +28,7 @@ from app.config import env, log
 from app.events import demo_now, log_event
 
 SMTP_HOST, SMTP_PORT = "smtp.gmail.com", 465
+SMTP_STARTTLS_PORT = 587   # fallback when a host blocks port 465
 IMAP_HOST, IMAP_PORT = "imap.gmail.com", 993
 TIMEOUT_S = 30
 
@@ -121,11 +122,31 @@ def send(
         maintype, _, subtype = (mime or "application/octet-stream").partition("/")
         msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=filename)
 
-    with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ssl.create_default_context(),
-                          timeout=TIMEOUT_S) as smtp:
-        smtp.login(sender, password)
-        smtp.send_message(msg, from_addr=sender, to_addrs=to_list + bcc_list)
+    _deliver(msg, sender, password, to_list + bcc_list)
     return str(msg["Message-ID"])
+
+
+def _deliver(msg: EmailMessage, sender: str, password: str, recipients: list[str]) -> None:
+    """SMTP over SSL on 465; if the connection itself fails (some hosts block 465), STARTTLS on 587.
+    Gmail errors (login, refused recipient) are raised as they are, without a retry."""
+    try:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ssl.create_default_context(),
+                              timeout=TIMEOUT_S) as smtp:
+            smtp.login(sender, password)
+            smtp.send_message(msg, from_addr=sender, to_addrs=recipients)
+        return
+    except smtplib.SMTPException:      # an answer from Gmail: no point trying another port
+        raise
+    except OSError as first:           # no connection on 465
+        try:
+            with smtplib.SMTP(SMTP_HOST, SMTP_STARTTLS_PORT, timeout=TIMEOUT_S) as smtp:
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.login(sender, password)
+                smtp.send_message(msg, from_addr=sender, to_addrs=recipients)
+        except smtplib.SMTPException:
+            raise
+        except OSError as second:
+            raise OSError(f"serwer SMTP niedostępny (port {SMTP_PORT}: {first}; port {SMTP_STARTTLS_PORT}: {second})") from second
 
 
 # ---------------------------------------------------------------- receive

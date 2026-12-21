@@ -340,3 +340,30 @@ def test_record_sent_stores_the_message_and_logs_the_event() -> None:
     event = inserts[1][1]
     assert event[:4] == (1, "email_wyslany", "7", "bolek")
     assert event[4].obj["wiadomosc_id"] == wid
+
+
+def test_send_falls_back_to_starttls_587_when_465_is_unreachable(monkeypatch) -> None:
+    """Some hosts (e.g. Render's free tier) block port 465; the message then goes out on 587."""
+    import smtplib
+    from app import mail as m
+    monkeypatch.setenv("GMAIL_ADDRESS", "vava.demo.case@gmail.com")
+    monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcdabcdabcdabcd")
+    monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", r"^vava\.demo\.case(\+[a-z0-9_-]+)?@gmail\.com$")
+    sent: dict = {}
+
+    def unreachable(*a, **k):
+        raise OSError(101, "Network is unreachable")
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            sent["port"] = port
+        def __enter__(self): return self
+        def __exit__(self, *exc): return False
+        def starttls(self, context=None): sent["tls"] = True
+        def login(self, user, password): sent["login"] = user
+        def send_message(self, msg, from_addr=None, to_addrs=None): sent["to"] = to_addrs
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", unreachable)
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+    m.send(["vava.demo.case+wykonawca1@gmail.com"], "Temat", "Treść")
+    assert sent == {"port": 587, "tls": True, "login": "vava.demo.case@gmail.com", "to": ["vava.demo.case+wykonawca1@gmail.com"]}
