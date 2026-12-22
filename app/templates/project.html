@@ -67,7 +67,7 @@
           {% if edycja %}
           <div class="edycja">
             {% if s.mozna_usunac %}
-            <form method="post" action="/kroki/{{ s.id }}/usun"><input type="hidden" name="edycja" value="1"><button class="mini">Usuń</button></form>
+            <form method="post" action="/kroki/{{ s.id }}/usun" hx-confirm="Usunąć krok {{ s.numer }} „{{ s.nazwa }}”?"><input type="hidden" name="edycja" value="1"><button class="mini">Usuń</button></form>
             {% endif %}
             <form method="post" action="/kroki/{{ s.id }}/opcjonalny"><input type="hidden" name="edycja" value="1"><button class="mini">{{ 'Oznacz jako wymagany' if s.opcjonalny else 'Oznacz jako opcjonalny' }}</button></form>
             <details class="zmien-krok">
@@ -154,6 +154,8 @@
       {% if krok.wskazowki %}<div><span class="etykieta">Jak to zrobić</span><ul class="wskazowki">{% for w in krok.wskazowki %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
     </div>
     {% endif %}
+
+    {% if ksiegowosc %}{% with p = ksiegowosc %}{% include "bloki/_przekazano.html" %}{% endwith %}{% endif %}
 
     {% if bloki %}
     <div class="panel-typu" id="panel-typu">

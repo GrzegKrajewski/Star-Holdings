@@ -1,0 +1,7 @@
+{# The hand-over to accounting (rozliczenie.handover): shown on 6.1 and on the step the accounting office does. #}
+<div class="przekazano">
+  <strong>Przekazano do księgowości: {{ p.kiedy|czas }}</strong>
+  <div>{{ p.do }} <span class="szary">(księgowość) · {{ p.adres }}</span></div>
+  <div><span class="etykieta">Pliki</span>{% for id, nazwa in p.pliki %}<a href="/pliki/{{ id }}" hx-boost="false">{{ nazwa }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+  <div class="szary">Wysłał(a): {{ p.kto }} · {{ 'skrzynka demo, bez sieci' if p.kanal == 'demo' else 'e-mail (' ~ p.kanal ~ ')' }}</div>
+</div>

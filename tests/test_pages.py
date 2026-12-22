@@ -55,7 +55,7 @@ def test_like_pattern_treats_the_query_literally() -> None:
 def test_instrukcja_file_is_polish_and_covers_the_spec() -> None:
     text = routes_pages.INSTRUKCJA.read_text(encoding="utf-8")
     for part in ("## Jak płynie projekt", "## Statusy", "## Zasady AI", "Najpierw pamięć", "czterech oczu",
-                 "## Scenariusz demo", "8. Powrót do Projektów"):
+                 "## Scenariusz demo", "Przekaż do księgowości", "Skrzynka demo (bez sieci)"):
         assert part in text
 
 
@@ -163,6 +163,23 @@ def test_send_mail_needs_subject_and_body(monkeypatch: pytest.MonkeyPatch) -> No
 def test_unknown_ai_mode_is_refused(fake_client: TestClient) -> None:
     r = fake_client.post("/opcje/tryb-ai", data={"tryb_ai": "zawsze"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/opcje"
+
+
+def test_unknown_mail_mode_is_refused(fake_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes_pages, "save_settings", lambda *a: pytest.fail("nothing may be saved"))
+    r = fake_client.post("/opcje/tryb-poczty", data={"tryb_poczty": "poczta-golebia"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/opcje"
+
+
+def test_history_names_the_simulated_mailbox() -> None:
+    describe = projects._describe
+    assert describe({"typ": "email_wyslany", "dane": {"adresaci": 5, "kanal": "demo"}}, {}) == \
+        "E-mail wysłany (5 adresatów, skrzynka demo, bez sieci)"
+    assert describe({"typ": "email_wyslany", "dane": {"adresaci": 3, "kanal": "smtp"}}, {}) == \
+        "E-mail wysłany (3 adresatów)"
+    assert describe({"typ": "skrzynka_sprawdzona", "dane": {"nowe": 3, "kanal": "demo"}}, {}) == \
+        "Skrzynka sprawdzona (skrzynka demo, bez sieci)"
+    assert describe({"typ": "skrzynka_sprawdzona", "dane": {}}, {}) == "Skrzynka sprawdzona"
 
 
 # --- database tests ----------------------------------------------------------------------------
@@ -461,6 +478,31 @@ def test_opcje_saves_the_demo_clock_and_ai_mode(client: TestClient, rollback: di
     assert ("Tryb AI: Tylko pamięć." if mode == "cache_only" else "Tryb AI: Na żywo.") in r.text
     # the rollback kept the shared database as it was
     assert db.row("SELECT wartosc FROM app.ustawienia WHERE klucz = 'zegar_demo'")["wartosc"] == current
+
+
+@pytest.mark.db
+def test_opcje_switches_the_mail_mode(client: TestClient, rollback: dict[str, Any]) -> None:
+    current = mail.mode()                     # each request is rolled back: switch to the other mode
+    other = mail.MODE_GMAIL if current == mail.MODE_DEMO else mail.MODE_DEMO
+    r = client.post("/opcje/tryb-poczty", data={"tryb_poczty": other})
+    assert rollback["ustawienia"]["tryb_poczty"] == other
+    assert f"Poczta: {mail.MODES[other]}." in r.text
+    assert 'name="tryb_poczty"' in r.text and f'<option value="{current}" selected>' in r.text
+    assert any(e["dane"]["zmiany"].get("tryb_poczty") for e in events_of(rollback, "ustawienia_zmienione"))
+
+
+@pytest.mark.db
+def test_demo_menu_offers_in_the_simulated_mailbox_need_no_gmail(client: TestClient, rollback: dict[str, Any],
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    import demo.inject_offers as injector
+
+    monkeypatch.setattr(mail, "mode", lambda: mail.MODE_DEMO)
+    monkeypatch.setattr(injector, "main", lambda: pytest.fail("the Gmail injector must not run"))
+    before = int(db.row("SELECT coalesce((SELECT wartosc FROM app.ustawienia WHERE klucz = %s), '1') AS r",
+                        (mail.DEMO_ROUND_SETTING,))["r"])
+    r = client.post("/demo/oferty", data={"wroc": "/"})
+    assert "Skrzynka demo: 3 oferty czekają." in r.text
+    assert rollback["ustawienia"][mail.DEMO_ROUND_SETTING] == str(before + 1)
 
 
 @pytest.mark.db

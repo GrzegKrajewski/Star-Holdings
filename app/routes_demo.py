@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
-from app import auth, config, db, mail
+from app import auth, config, db, events, mail
 from app.web import CurrentUser, flash, redirect
 
 router = APIRouter()
@@ -25,6 +25,13 @@ def _back(wroc: str) -> str:
 
 @router.post("/demo/oferty")
 def inject_offers(request: Request, user: CurrentUser, wroc: Annotated[str, Form()] = "/") -> Response:
+    if mail.mode() == mail.MODE_DEMO:   # the simulated mailbox: no Gmail, the offers wait in the app
+        with db.tx(user["login"], "Wstrzyknij 3 oferty") as conn:
+            runda = mail.demo_new_round(conn)
+            events.log_event(conn, None, "ustawienia_zmienione", user["login"],  # type: ignore[arg-type]
+                             dane={"zmiany": {mail.DEMO_ROUND_SETTING: {"na": str(runda)}}})
+        flash(request, "Skrzynka demo: 3 oferty czekają. Kliknij „Sprawdź skrzynkę”.")
+        return redirect(_back(wroc))
     from demo import inject_offers as injector
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -46,7 +53,8 @@ def test_email(request: Request, user: CurrentUser, wroc: Annotated[str, Form()]
     try:
         sent = mail.send([config.demo_inbox()], "Star Holdings – test poczty",
                          "Wiadomość testowa wysłana z menu Demo aplikacji Star Holdings.")
-        via = " przez IMAP (SMTP zablokowany na serwerze)" if sent.channel == mail.CHANNEL_IMAP else ""
+        via = {mail.CHANNEL_IMAP: " przez IMAP (SMTP zablokowany na serwerze)",
+               mail.CHANNEL_DEMO: " (skrzynka demo: zapisano w aplikacji, bez sieci)"}.get(sent.channel, "")
         flash(request, f"Wysłano testowy e-mail do {config.demo_inbox()}{via}.")
     except (mail.RecipientRefused, mail.MailNotConfigured) as e:
         flash(request, str(e))

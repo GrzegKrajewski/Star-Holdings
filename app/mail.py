@@ -6,6 +6,12 @@ an empty or broken pattern allows nobody. Never weaken this check (CLAUDE.md).
 Some hosts (Render's free tier) block outgoing SMTP on both 465 and 587. Every demo recipient is a
 plus-address of the demo mailbox itself, so in that case the very same message is delivered by IMAP
 APPEND into the demo INBOX. The send result says which channel delivered it ("smtp" or "imap").
+
+Opcje can switch on the simulated mailbox (app.ustawienia.tryb_poczty = "demo"; Resetuj demo does
+this). Then Wyślij records the message as sent with no network call (channel "demo"), and
+Sprawdź skrzynkę receives, from local files, the replies the demo script expects: the three
+contractor offers of demo/inject_offers.py. The allowlist applies in both modes. Real Gmail stays
+the default.
 """
 
 from __future__ import annotations
@@ -30,8 +36,9 @@ from typing import Any, NamedTuple
 
 import psycopg
 
+from app import config, db
 from app.config import env, log
-from app.events import demo_now, log_event
+from app.events import demo_now, log_event, setting
 
 SMTP_HOST, SMTP_PORT = "smtp.gmail.com", 465
 SMTP_STARTTLS_PORT = 587   # fallback when a host blocks port 465
@@ -40,12 +47,17 @@ TIMEOUT_S = 30
 
 Attachment = tuple[str, str, bytes]   # (filename, mime type, content)
 
-CHANNEL_SMTP, CHANNEL_IMAP = "smtp", "imap"
+CHANNEL_SMTP, CHANNEL_IMAP, CHANNEL_DEMO = "smtp", "imap", "demo"
 _last_channel: str | None = None      # the channel of the last delivery in this process (Opcje)
+
+MODE_SETTING = "tryb_poczty"          # app.ustawienia key, set in Opcje and by Resetuj demo
+MODE_GMAIL, MODE_DEMO = "gmail", "demo"
+MODES = {MODE_GMAIL: "Gmail (SMTP i IMAP)", MODE_DEMO: "Skrzynka demo (bez sieci)"}
+DEMO_ROUND_SETTING = "skrzynka_demo_runda"   # each round delivers the demo replies once
 
 
 class Sent(NamedTuple):
-    """What send() returns: the Message-ID and the channel that delivered it ("smtp" or "imap")."""
+    """What send() returns: the Message-ID and the channel ("smtp", "imap", or "demo": recorded, not sent)."""
 
     message_id: str
     channel: str
@@ -107,6 +119,19 @@ def _credentials() -> tuple[str, str]:
     return address, password
 
 
+# ---------------------------------------------------------------- mode
+
+def mode() -> str:
+    """Opcje's tryb_poczty: "demo" (the simulated mailbox) or "gmail". Without a database: "gmail"."""
+    try:
+        with db.connection() as conn:
+            value = setting(conn, MODE_SETTING, MODE_GMAIL)
+    except (db.DatabaseUnavailable, psycopg.Error) as e:
+        log.info("tryb_poczty not read from the database (%s); using Gmail", e)
+        return MODE_GMAIL
+    return value if value in MODES else MODE_GMAIL
+
+
 # ---------------------------------------------------------------- send
 
 def send(
@@ -122,11 +147,13 @@ def send(
     Every recipient is checked before connecting: one bad address refuses the whole message.
     Bcc addresses go only into the SMTP envelope, never into a header. Recipients may carry a
     display name ("Zarząd WM Lipowa 14 <a@x>"); it is kept in the To header.
+    In the simulated mailbox (mode "demo") the checked message is built but nothing is sent.
     """
     to_list, bcc_list = _checked(to), _checked(bcc)
     if not to_list and not bcc_list:
         raise ValueError("Brak adresata: wiadomość nie została wysłana.")
-    sender, password = _credentials()
+    simulated = mode() == MODE_DEMO
+    sender, password = (config.demo_inbox(), "") if simulated else _credentials()
 
     msg = EmailMessage(policy=policy.SMTP)
     msg["From"] = sender
@@ -140,7 +167,7 @@ def send(
         msg.add_attachment(data, maintype=maintype, subtype=subtype or "octet-stream", filename=filename)
 
     global _last_channel
-    channel = _deliver(msg, sender, password, to_list + bcc_list)
+    channel = CHANNEL_DEMO if simulated else _deliver(msg, sender, password, to_list + bcc_list)
     _last_channel = channel
     log.info("Email %s delivered by %s to %d recipient(s).", msg["Message-ID"], channel,
              len(to_list) + len(bcc_list))
@@ -334,7 +361,10 @@ def parse_message(raw: bytes) -> IncomingEmail:
 
 
 def fetch_unread() -> list[IncomingEmail]:
-    """Unread messages in INBOX. Each is marked \\Seen only after it parsed; a bad one stays unread."""
+    """Unread messages in INBOX. Each is marked \\Seen only after it parsed; a bad one stays unread.
+    In the simulated mailbox: the demo replies not yet stored (demo_unread)."""
+    if mode() == MODE_DEMO:
+        return demo_unread()
     address, password = _credentials()
     out: list[IncomingEmail] = []
     with imaplib.IMAP4_SSL(IMAP_HOST, IMAP_PORT, ssl_context=ssl.create_default_context(),
@@ -355,6 +385,34 @@ def fetch_unread() -> list[IncomingEmail]:
             imap.uid("STORE", uid, "+FLAGS", "(\\Seen)")
             out.append(email)
     return out
+
+
+def demo_unread() -> list[IncomingEmail]:
+    """The simulated mailbox: the three contractor offers, built from demo/dokumenty exactly as
+    demo/inject_offers.py puts them into Gmail, with Message-IDs fixed per round. They answer an
+    inquiry, so they arrive once an inquiry went out through this mailbox (or after Wstrzyknij 3
+    oferty). A message already in app.email_przychodzacy counts as read: each round arrives once."""
+    from demo.inject_offers import offer_emails   # demo files and fpdf: loaded on first use
+
+    with db.connection() as conn:
+        runda = setting(conn, DEMO_ROUND_SETTING, "1")
+        asked = conn.execute("SELECT 1 FROM app.wiadomosc WHERE szablon = 'zapytanie_ofertowe' "
+                             "AND status = 'przekazana' AND tryb = %s LIMIT 1", (CHANNEL_DEMO,)).fetchone()
+        if asked is None and runda == "1":
+            return []
+        emails = [parse_message(m.as_bytes()) for m in offer_emails(config.demo_inbox(), runda=runda)]
+        known = {r["message_id"] for r in conn.execute(
+            "SELECT message_id FROM app.email_przychodzacy WHERE message_id = ANY(%s)",
+            ([e.message_id for e in emails],)).fetchall()}
+    return [e for e in emails if e.message_id not in known]
+
+
+def demo_new_round(conn: psycopg.Connection[Any]) -> int:
+    """Wstrzyknij 3 oferty in the simulated mailbox: the next round, so the offers arrive again."""
+    runda = int(setting(conn, DEMO_ROUND_SETTING, "1") or "1") + 1
+    conn.execute("INSERT INTO app.ustawienia (klucz, wartosc) VALUES (%s, %s) "
+                 "ON CONFLICT (klucz) DO UPDATE SET wartosc = EXCLUDED.wartosc", (DEMO_ROUND_SETTING, str(runda)))
+    return runda
 
 
 # ---------------------------------------------------------------- database (caller opens db.tx)
@@ -441,4 +499,5 @@ CHANNEL_LABEL = {
     "": f"SMTP (porty {SMTP_PORT}/{SMTP_STARTTLS_PORT}), zapasowo IMAP do skrzynki demo",
     CHANNEL_SMTP: "SMTP (ostatnia wiadomość)",
     CHANNEL_IMAP: "IMAP – SMTP zablokowany, wiadomość dopisana do skrzynki demo",
+    CHANNEL_DEMO: "Skrzynka demo: wysyłka zapisana w aplikacji, bez sieci",
 }

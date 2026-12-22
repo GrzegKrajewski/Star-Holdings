@@ -24,6 +24,12 @@
 
   <section class="card" id="poczta">
     <h2>Poczta</h2>
+    <form method="post" action="/opcje/tryb-poczty" class="panel-pola">
+      <select name="tryb_poczty" aria-label="Tryb poczty">
+        {% for key, label in tryby_poczty.items() %}<option value="{{ key }}"{% if key == tryb_poczty %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button>Zapisz</button>
+    </form>
     <div class="panel-pola">
       <div><span class="dot {{ 'zakonczony' if poczta.ready else 'nie_rozpoczety' }}"></span> {{ 'Połączona' if poczta.ready else 'Niepołączona' }}</div>
       <div><span class="etykieta">Adres demo</span>{{ adres_demo }}</div>

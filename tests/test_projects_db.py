@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from datetime import timedelta
 
 import pytest
@@ -203,6 +205,8 @@ def test_added_step_gets_its_blocks(seeded, client: TestClient) -> None:
     assert f"/bloki/{kid}/email/przygotuj" in html and f"/bloki/{kid}/lista" in html
     plain = projects.add_step("bolek", pid, 4, "Telefon do zarządu")
     assert db.row("SELECT bloki FROM app.krok_projektu WHERE id = %s", (plain,))["bloki"] == {}
+    edit = client.get(f"/projekty/{pid}?krok={plain}&edycja=1").text   # Usuń asks first: it sits next to Zmień
+    assert re.search(rf'action="/kroki/{plain}/usun" hx-confirm="Usunąć krok [\d.]+ „Telefon do zarządu”\?"', edit)
 
 
 def test_dodaj_wykonawce_copies_the_contractor_track(seeded, client: TestClient) -> None:

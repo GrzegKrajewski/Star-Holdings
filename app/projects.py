@@ -562,6 +562,14 @@ def _describe_edit(zmiany: dict[str, Any]) -> str:
     return "Krok zmieniony" + (": " + ", ".join(parts) if parts else "")
 
 
+DEMO_MAILBOX = "skrzynka demo, bez sieci"   # the channel of mail in the simulated mailbox (app/mail.py)
+
+
+def _in_brackets(*parts: str) -> str:
+    shown = [p for p in parts if p]
+    return f" ({', '.join(shown)})" if shown else ""
+
+
 def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
     d, t = e.get("dane") or {}, e["typ"]
     if not isinstance(d, dict):
@@ -590,7 +598,9 @@ def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
         "projekt_zablokowany": f"Projekt zablokowany: {d.get('powod', '')}",
         "projekt_odblokowany": "Projekt odblokowany",
         "projekt_wlasciciel": f"Właściciel projektu: {_user(user_names, d.get('na'))}",
-        "email_wyslany": f"E-mail wysłany ({d['adresaci']} adresatów)" if d.get("adresaci") else "E-mail wysłany",
+        "email_wyslany": "E-mail wysłany" + _in_brackets(
+            f"{d['adresaci']} adresatów" if d.get("adresaci") else "",
+            DEMO_MAILBOX if d.get("kanal") == "demo" else ""),
         "szkic_utworzony": "Szkic przygotowany",
         "szkic_zapisany": "Szkic zapisany",
         "szkic_odrzucony": "Szkic odrzucony",
@@ -609,10 +619,13 @@ def _describe(e: dict[str, Any], user_names: dict[int, str]) -> str:
         "faktura_dzielona": "Zmieniono podział faktury z właścicielami",
         "rozdzielnik_obliczony": "Rozdzielnik obliczony",
         "rozdzielnik_zatwierdzony": "Rozdzielnik zatwierdzony",
-        "rozdzielnik_wyslany": "Rozdzielnik przekazany do księgowości",
+        "rozdzielnik_wyslany": "Rozdzielnik przekazany do księgowości" + (f": {d['do']}" if d.get("do") else "")
+        + _in_brackets(f"{len(d['pliki'])} pliki" if d.get("pliki") else "",
+                       DEMO_MAILBOX if d.get("kanal") == "demo" else ""),
         "dane_podglad": "Podgląd danych",
         "ustawienia_zmienione": "Ustawienia zmienione",
-        "skrzynka_sprawdzona": "Skrzynka sprawdzona",
+        "skrzynka_sprawdzona": "Skrzynka sprawdzona" + _in_brackets(
+            DEMO_MAILBOX if d.get("kanal") == "demo" else ""),
         "demo_zresetowane": "Demo zresetowane",
         "projekt_usuniety": "Projekt usunięty",
         "ai_wywolanie": f"AI: {d.get('akcja', '')}" + (" (z pamięci)" if d.get("z_pamieci") else ""),

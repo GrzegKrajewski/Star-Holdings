@@ -53,7 +53,7 @@ def test_unique_keys_hold() -> None:
     assert len({(r[1], r[3]) for r in rows["lokal"]}) == len(rows["lokal"])         # klatka, numer
     nips = [r[4] for r in rows["wspolnota"]] + [r[3] for r in rows["kontrahent"]]
     assert len(set(nips)) == len(nips)
-    assert {r[1] for r in rows["kontrahent"]} == {"wykonawca", "inspektor nadzoru"}
+    assert {r[1] for r in rows["kontrahent"]} == {"wykonawca", "inspektor nadzoru", "księgowość"}
 
 
 def test_plus_address_tags_say_whose_address_it_is() -> None:
@@ -76,7 +76,15 @@ def test_contractor_tags_are_unchanged_because_they_are_in_stored_ai_inputs() ->
     """The inbox analysis sends the sender address to the AI; the saved demo answers are keyed on it."""
     tags = [r[9].split("+", 1)[1].split("@")[0] for r in crm_data.build_crm(plus)["kontrahent"]]
     assert tags == ["wykonawca1", "wykonawca2", "wykonawca3", "wykonawca4", "wykonawca5",
-                    "inspektor1", "inspektor2", "inspektor3"]
+                    "inspektor1", "inspektor2", "inspektor3", "ksiegowosc"]
+
+
+def test_the_accounting_office_comes_last_so_earlier_rows_keep_their_values() -> None:
+    """Added after the contractors: their NIPs, people and phones (and the AI cache keys) stay as they were."""
+    rows = crm_data.build_crm(plus)["kontrahent"]
+    office = rows[-1]
+    assert office[1:3] == ("księgowość", "Biuro Rachunkowe Saldo Sp. z o.o.") and office[9] == plus("ksiegowosc") and ALLOW.fullmatch(office[9])
+    assert rows[1][2] == "Fasadex s.c."
 
 
 def test_slug_is_ascii() -> None:

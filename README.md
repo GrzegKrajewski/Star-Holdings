@@ -46,7 +46,7 @@ Today a renovation runs on email threads, spreadsheets and memory. The same flat
 | **Projekty** | A Kanban board with four columns: not started, in progress, blocked, finished. Columns follow from the steps; cards are never dragged |
 | **Project** | The template's stages and their steps. Each step is one card (goal, how to do it, files, comments, history) with up to four building blocks (see below) |
 | **Dane** | Portfolio numbers (flats, buildings, m²) and an instant lookup of any owner or company: phone, email, address, bank account |
-| **Opcje** | Demo clock, AI mode, email status, AI assistant access (MCP), users, reset |
+| **Opcje** | Demo clock, AI mode, mail mode (Gmail or the simulated mailbox), email status, AI assistant access (MCP), users, reset |
 | **Instrukcja** | A how-to guide in Polish, including the demo script |
 | **Demo menu** (bottom right) | One click each to put offers in the inbox, check the inbox, send a test email, test the AI connection, open the demo project, or reset the demo |
 
@@ -197,24 +197,22 @@ Locally, use `http://127.0.0.1:8000/mcp` and the `MCP_TOKEN` from `.env`.
 **Before the demo.**
 
 1. Open the link a few minutes early: a free Render instance sleeps when idle.
-2. Demo menu → Resetuj demo, then Demo menu → Wstrzyknij 3 oferty.
-3. Log in as Bolek. Keep Lolek ready in a second browser and the demo inbox open in a tab.
-4. Leave the AI mode on "Najpierw pamięć" (the default), which uses the stored answers.
+2. Demo menu → Resetuj demo. The reset also leaves the app demo-safe: AI on "Tylko pamięć" (stored answers only, no API call) and Poczta on "Skrzynka demo" (nothing goes to Gmail; sends are recorded, and the three offers arrive from local files). Opcje shows both and switches them back.
+3. Log in as Bolek. Log in as Lolek in a second (InPrivate) window.
 
-**The 10-minute script**
+**The script: one happy path, Bolek's working day**
 
-1. **Start** as Bolek: my tasks (two overdue), the reminder draft waiting for approval, recent changes.
-2. **Projekty:** four columns; Lipowa 14 in Zablokowane shows "brak ruchu 6 dni" (no activity for 6 days), Sasanki 5 its reason. Create a project from Remont z inspektorem: Bolek owns every step, and the contractor and inspector tracks run in parallel.
-3. **Lipowa 14, step 1.2:** AI drafts the inquiry from the register; send it; it lands in the demo inbox.
-4. **Check the inbox:** three offers recognised and assigned to step 1.2, which shows the comparison. Step 1.3: the AI summary goes to the board.
-5. **Step 1.4:** the board picks Fasadex. **Step 2.1:** flats and m² from the register, pion 4 flagged; step 2.2 drafts the discrepancy email.
-6. **Jaśminowa 8, stage 4:** the resident notice (email and stairwell PDF), readiness per flat with two obstacles. Then Dane: an owner's phone number.
-7. **Grabowa 27, step 6.1:** Bolek computes the cost split; his own approval is refused; Lolek approves; the XLSX downloads.
-8. **Projekty:** Lipowa 14 has moved to "W toku" (in progress). Open the Uchwała: the same step card counts the owners' votes per flat.
+1. **Start:** my tasks, with Lipowa 14 step 1.2 overdue. Click it.
+2. **Lipowa 14, step 1.2:** AI drafts the inquiry from the register; Wyślij to five companies.
+3. **Check the inbox:** three offers arrive; Analizuj; Przypisz each: the comparison, pion 4 flagged, Fasadex cheapest.
+4. **Step 1.3:** the AI summary goes to the board. **Step 1.4:** the board picks Fasadex.
+5. **Projekty:** Lipowa 14 has moved to "W toku" (in progress). Open Grabowa 27: step 6.1 has two KSeF invoices matched to the contracts.
+6. **Step 6.1:** Bolek computes the cost split; his own approval is refused.
+7. **Lolek's window:** his Start shows the split waiting for him; he approves and clicks Przekaż do księgowości: the XLSX and both invoices go to the accounting office, and the step shows who, when and which files.
+8. **Dane:** Fasadex's phone number.
+9. **Other processes:** the owners' resolution runs on the same step card; Opcje lists the three templates.
 
-If time runs short, drop beats 5 and 6.
-
-**Rehearse it automatically.** `python -m demo.rehearse` plays all eight beats through the app and runs 29 checks.
+**Rehearse it automatically.** `python -m demo.rehearse` resets the demo and plays these beats (and the older ones) through the app: 33 checks, every AI answer from the cache and every send in the simulated mailbox. `python -m demo.rehearse --na-zywo` does the same with real Gmail and the AI mode from the environment.
 
 Other helpers:
 
@@ -229,7 +227,7 @@ python -m app.ai.client export     # saves the AI cache to demo/ai_cache.json, w
 ## Quality
 
 - 334 automated tests: unit tests for the status rules, cost, cost split and four eyes; route tests; and database tests against Supabase for the acceptance checks.
-- The demo rehearsal passes 29 of 29 checks live (real AI, real email) and in cache-only mode with no API key.
+- The demo rehearsal passes 33 of 33 checks in the demo-safe modes (stored AI answers, simulated mailbox).
 - The specification's 20 acceptance checks are covered by the tests and the rehearsal.
 
 ```bash
@@ -244,7 +242,7 @@ python -m demo.rehearse        # the demo script end to end
 
 - Secrets live only in environment variables; `.env` is never committed.
 - Every email recipient must match the allowlist, so the app can only write to the demo inbox and its plus-addresses.
-- Where the host blocks outgoing SMTP (Render's free tier), the same message is put into the demo inbox by IMAP; the send record says which channel delivered it (`smtp` or `imap`).
+- Where the host blocks outgoing SMTP (Render's free tier), the same message is put into the demo inbox by IMAP; the send record says which channel delivered it (`smtp`, `imap`, or `demo` for the simulated mailbox, which sends nothing).
 - All people, companies and numbers are invented. No personal data goes into AI prompts or out through the MCP server.
 - The database refuses deletes and keeps a full audit trail of every change.
 

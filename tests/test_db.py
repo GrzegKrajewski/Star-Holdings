@@ -11,6 +11,12 @@ from app import auth, db
 pytestmark = pytest.mark.db
 
 
+def test_reset_leaves_the_demo_safe_modes(seeded: dict[str, int]) -> None:
+    """Resetuj demo: stored AI answers only and the simulated mailbox, so the presenter cannot forget."""
+    settings = {r["klucz"]: r["wartosc"] for r in db.rows("SELECT klucz, wartosc FROM app.ustawienia")}
+    assert settings["tryb_ai"] == "cache_only" and settings["tryb_poczty"] == "demo"
+
+
 def test_reset_creates_users_and_administrators(seeded: dict[str, int]) -> None:
     assert seeded["uzytkownicy"] == 3
     assert seeded["administratorzy"] == 3

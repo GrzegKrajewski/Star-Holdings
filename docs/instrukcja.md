@@ -73,21 +73,27 @@ Rozdzielnik zatwierdza inna osoba niż ta, która go policzyła. Gdy liczący pr
 
 Aplikacja wysyła i odbiera pocztę z jednego konta demo. Każdy adresat musi pasować do dozwolonego wzorca adresów, inaczej wiadomość nie zostanie wysłana. Adresy stron w danych demo to adresy z plusem na koncie demo, więc każda wysłana wiadomość wraca do skrzynki demo. Skrzynka nie jest sprawdzana w tle: nowe e-maile pobiera przycisk „Sprawdź skrzynkę”.
 
+Tryb poczty w Opcjach:
+
+- **Gmail (SMTP i IMAP):** wiadomości naprawdę wychodzą i przychodzą.
+- **Skrzynka demo (bez sieci):** „Wyślij” zapisuje wiadomość jako wysłaną, ale nic nie wychodzi z aplikacji; historia pokazuje „skrzynka demo, bez sieci”. „Sprawdź skrzynkę” odbiera trzy oferty z plików demo, gdy zapytanie ofertowe już wyszło. „Resetuj demo” włącza ten tryb i tryb AI „Tylko pamięć”.
+
 ## Użytkownicy
 
 Są trzej użytkownicy: admin, Bolek i Lolek, każdy z hasłem `123`. Mają te same uprawnienia. Jedyną regułą uprawnień jest zasada czterech oczu.
 
 ## Scenariusz demo
 
-1. Zaloguj się jako Bolek. Start: moje zadania, rzeczy do zatwierdzenia, ostatnie zmiany.
-2. Projekty: cztery kolumny, w Zablokowanych karta z „brak ruchu 6 dni”. Nowy projekt z presetu z inspektorem: Bolek właścicielem każdego kroku, tory wykonawcy i inspektora równolegle.
-3. W projekcie demo krok 1.2: AI przygotowuje zapytanie ofertowe z rejestru; Wyślij; wiadomość trafia do skrzynki demo.
-4. Sprawdź skrzynkę: trzy oferty rozpoznane i przypisane. Krok 1.3 pokazuje porównanie i podsumowanie AI; Prześlij zarządowi. W kroku 1.4 zaznacz wybraną ofertę (Fasadex, najtańsza za m²) – krok 2.1 liczy koszt z wybranej oferty.
-5. Krok 2.1: lokale i m² z rejestru; jeden pion oznaczony jako rozbieżny; szkic e-maila o rozbieżności.
-6. Drugi projekt, etap 4: ogłoszenie (e-mail i PDF na klatkę), gotowość lokali, dwie przeszkody. Dane: telefon właściciela.
-7. Trzeci projekt, etap 6: Bolek liczy rozdzielnik; jego zatwierdzenie zostaje odrzucone; przełącz na Lolka; zatwierdzone; pobierz XLSX.
-8. Powrót do Projektów: projekt demo jest teraz w kolumnie W toku. Koniec.
+Przed demo: „Resetuj demo” (ustawia „Tylko pamięć” i „Skrzynkę demo”), zaloguj się jako Bolek, a w drugim oknie (InPrivate) jako Lolek.
 
-Gdy brakuje czasu, najpierw pomiń kroki 5 i 6.
+1. Start (Bolek): moje zadania; kliknij „1.2 Zbierz oferty – wykonawca” (Lipowa 14, po terminie).
+2. Krok 1.2: „Przygotuj szkic” – AI pisze zapytanie z rejestru do pięciu firm; „Wyślij”.
+3. „Sprawdź skrzynkę”: trzy oferty; „Analizuj”; trzy razy „Przypisz”: porównanie ofert, pion 4 oznaczony, Fasadex najtańszy.
+4. Krok 1.3: „Przygotuj szkic” – podsumowanie AI z tabelą; „Wyślij” do zarządu. Krok 1.4: zaznacz Fasadex, „Zapisz”.
+5. Projekty: Lipowa 14 jest teraz w kolumnie W toku. Kliknij Grabowa 27: krok 6.1 z dwiema fakturami z KSeF zgodnymi z umowami.
+6. „Oblicz”: rozdzielnik na lokale co do grosza; „Zatwierdź” Bolka zostaje odrzucone (cztery oczy).
+7. Okno Lolka, F5: w „Do zatwierdzenia” czeka rozdzielnik; kliknij; „Zatwierdź”; „Przekaż do księgowości” – XLSX i obie faktury idą do biura rachunkowego, a krok pokazuje kto, kiedy i jakie pliki.
+8. Dane: wpisz Fasadex – telefon firmy.
+9. Inne procesy: uchwała właścicieli (UCH, krok 3.1) na tej samej karcie kroku; Opcje → Presety.
 
 Po demo przycisk „Resetuj demo” w Opcjach przywraca dane początkowe.

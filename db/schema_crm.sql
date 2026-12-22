@@ -84,7 +84,7 @@ CREATE TABLE zarzad_czlonek (
 
 CREATE TABLE kontrahent (
     id                integer PRIMARY KEY,
-    typ               text NOT NULL CHECK (typ IN ('wykonawca', 'inspektor nadzoru')),
+    typ               text NOT NULL CHECK (typ IN ('wykonawca', 'inspektor nadzoru', 'księgowość')),
     nazwa             text NOT NULL,
     nip               text NOT NULL UNIQUE,
     ulica             text NOT NULL,

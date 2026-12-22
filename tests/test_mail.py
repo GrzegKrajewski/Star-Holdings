@@ -14,11 +14,15 @@ PATTERN = r"^remonty\.demo(\+[a-z0-9_-]+)?@gmail\.com$"
 PDF = b"%PDF-1.4\n% synthetic test file\n%%EOF\n"
 
 
+REAL_MODE = mail.mode   # the autouse fixture pins Gmail; the mode tests call the real function
+
+
 @pytest.fixture(autouse=True)
 def demo_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", PATTERN)
     monkeypatch.setenv("GMAIL_ADDRESS", "remonty.demo@gmail.com")
     monkeypatch.setenv("GMAIL_APP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setattr(mail, "mode", lambda: mail.MODE_GMAIL)   # real Gmail unless a test says otherwise
 
 
 class FakeSMTP:
@@ -519,3 +523,139 @@ def test_recipients_render_as_name_role_and_small_address() -> None:
                      "12 właścicieli w kopii ukrytej (BCC)"]))
     assert "Fasadex s.c. (wykonawca) <small>remonty.demo+wykonawca2@gmail.com</small>" in out
     assert out.endswith("12 właścicieli w kopii ukrytej (BCC)")
+
+
+# ---------------------------------------------------------------- the simulated mailbox (mode "demo")
+
+def _no_network(*_args: Any, **_kwargs: Any) -> None:
+    raise AssertionError("the simulated mailbox must not open a connection")
+
+
+@pytest.fixture
+def demo_mailbox(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mail, "mode", lambda: mail.MODE_DEMO)
+    for module, name in ((mail.smtplib, "SMTP_SSL"), (mail.smtplib, "SMTP"), (mail.imaplib, "IMAP4_SSL")):
+        monkeypatch.setattr(module, name, _no_network)
+
+
+class _Rows:
+    def __init__(self, rows: list[dict[str, Any]]) -> None:
+        self.rows = rows
+
+    def fetchone(self) -> dict[str, Any] | None:
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return self.rows
+
+
+class InboxConn:
+    """Answers the settings and the known Message-IDs, as app.ustawienia and app.email_przychodzacy would."""
+
+    def __init__(self, settings: dict[str, str] | None = None, known: set[str] | None = None,
+                 asked: bool = True) -> None:
+        self.settings = settings or {}
+        self.known = known or set()
+        self.asked = asked          # an inquiry went out through the simulated mailbox
+
+    def execute(self, sql: str, params: tuple[Any, ...] | None = None) -> _Rows:
+        params = tuple(params or ())
+        assert sql.count("%s") == len(params), sql
+        if "app.ustawienia" in sql and sql.lstrip().startswith("SELECT"):
+            value = self.settings.get(params[0])
+            return _Rows([] if value is None else [{"wartosc": value}])
+        if "app.ustawienia" in sql:
+            self.settings[params[0]] = params[1]
+            return _Rows([])
+        if "app.wiadomosc" in sql:
+            return _Rows([{"?column?": 1}] if self.asked else [])
+        return _Rows([{"message_id": m} for m in params[0] if m in self.known])
+
+
+def _with_conn(monkeypatch: pytest.MonkeyPatch, conn: InboxConn) -> None:
+    import contextlib
+
+    monkeypatch.setattr(mail.db, "connection", lambda: contextlib.nullcontext(conn))
+
+
+def test_mode_reads_the_setting_and_defaults_to_gmail(monkeypatch: pytest.MonkeyPatch) -> None:
+    _with_conn(monkeypatch, InboxConn({mail.MODE_SETTING: "demo"}))
+    assert REAL_MODE() == mail.MODE_DEMO
+    _with_conn(monkeypatch, InboxConn({mail.MODE_SETTING: "cokolwiek"}))
+    assert REAL_MODE() == mail.MODE_GMAIL
+    _with_conn(monkeypatch, InboxConn())
+    assert REAL_MODE() == mail.MODE_GMAIL
+
+    def unavailable() -> None:
+        raise mail.db.DatabaseUnavailable("brak bazy")
+
+    monkeypatch.setattr(mail.db, "connection", unavailable)
+    assert REAL_MODE() == mail.MODE_GMAIL
+
+
+def test_demo_mode_records_the_send_without_a_connection_or_a_password(
+        demo_mailbox: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GMAIL_APP_PASSWORD")
+    sent = mail.send('"Jan Nowak (prezes)" <remonty.demo+zarzad@gmail.com>', "Temat", "Treść",
+                     bcc=["remonty.demo+lokal-1@gmail.com"], attachments=[("a.pdf", "application/pdf", PDF)])
+    assert sent.channel == mail.CHANNEL_DEMO and sent.message_id.startswith("<")
+    assert mail.status()["kanal"] == mail.CHANNEL_DEMO
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"to": ["remonty.demo+zarzad@gmail.com", "obcy@example.com"]},
+    {"to": "remonty.demo+zarzad@gmail.com", "bcc": ["obcy@example.com"]},
+    {"to": "remonty.demo+w1@gmail.com\r\nBcc: obcy@example.com"},
+])
+def test_demo_mode_keeps_the_allowlist(demo_mailbox: None, kwargs: dict[str, Any]) -> None:
+    with pytest.raises(mail.RecipientRefused):
+        mail.send(subject="Temat", body="Treść", **kwargs)
+
+
+def test_demo_inbox_delivers_the_three_offers_once_per_round(demo_mailbox: None,
+                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    conn = InboxConn()
+    _with_conn(monkeypatch, conn)
+    first = mail.fetch_unread()
+    assert [e.sender_address for e in first] == [f"remonty.demo+wykonawca{i}@gmail.com" for i in (1, 2, 3)]
+    assert [e.message_id for e in first] == [f"<oferta{i}.runda1@skrzynka-demo>" for i in (1, 2, 3)]
+    for e, i in zip(first, (1, 2, 3), strict=True):
+        [(name, mime, data)] = e.attachments
+        assert name == f"oferta_wykonawca{i}_lipowa14.pdf" and mime == "application/pdf" and data[:4] == b"%PDF"
+        assert "Lipowej 14" in e.body and "tel. +48" in e.body and e.to == "remonty.demo@gmail.com"
+
+    conn.known = {e.message_id for e in first}      # stored by Sprawdź skrzynkę: read
+    assert mail.fetch_unread() == []
+
+    assert mail.demo_new_round(conn) == 2             # Wstrzyknij 3 oferty
+    again = mail.fetch_unread()
+    assert [e.message_id for e in again] == [f"<oferta{i}.runda2@skrzynka-demo>" for i in (1, 2, 3)]
+    assert [e.body for e in again] == [e.body for e in first]
+
+
+def test_demo_offers_wait_for_the_inquiry_or_wstrzyknij(demo_mailbox: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Start's Sprawdź skrzynkę before the inquiry finds nothing; after Wstrzyknij 3 oferty the offers come anyway."""
+    conn = InboxConn(asked=False)
+    _with_conn(monkeypatch, conn)
+    assert mail.fetch_unread() == []
+    mail.demo_new_round(conn)
+    assert len(mail.fetch_unread()) == 3
+    conn.settings[mail.DEMO_ROUND_SETTING], conn.asked = "1", True
+    assert len(mail.fetch_unread()) == 3
+
+
+def test_demo_offers_match_the_gmail_injector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Same sender, subject, text and PDF as demo/inject_offers.py would append, so the stored AI
+    triage answer still applies."""
+    from demo import inject_offers
+    from demo.make_documents import OUT_DIR, documents_data
+
+    simulated = inject_offers.offer_emails("remonty.demo@gmail.com", runda="1")
+    contacts = inject_offers._contacts()
+    offers = [d for d in documents_data()["documents"] if d["kind"] == "oferta_wykonawca"]
+    for msg, entry in zip(simulated, offers, strict=True):
+        contact, phone = contacts[entry["kontrahent_id"]]
+        real = inject_offers.build_offer_email(entry, (OUT_DIR / entry["file"]).read_bytes(),
+                                               "remonty.demo@gmail.com", contact, phone)
+        a, b = mail.parse_message(msg.as_bytes()), mail.parse_message(real.as_bytes())
+        assert (a.sender, a.to, a.subject, a.body, a.attachments) == (b.sender, b.to, b.subject, b.body, b.attachments)

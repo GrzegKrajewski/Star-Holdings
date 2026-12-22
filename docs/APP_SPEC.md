@@ -246,7 +246,7 @@ All actions go through one function, `ai.run(action, inputs)`:
 - **PDFs** go in as document blocks, base64-encoded.
 - **Prompts** live in `prompts/<action>.md`. Output is Polish, plain and formal; names, dates and numbers come only from the inputs.
 - **Personal data:** drafts use placeholders such as `{imie_nazwisko}` and `{adres}`, which the app fills after the call. Email triage sees emails as received, which is acceptable only because all data is synthetic.
-- **Cache:** the key is the action plus a hash of the inputs, stored in `app.ai_cache`. Three modes: `live`, `cache_first`, `cache_only`. Opcje overrides the environment value.
+- **Cache:** the key is the action plus a hash of the inputs, stored in `app.ai_cache`. Three modes: `live`, `cache_first`, `cache_only`. Opcje overrides the environment value. Resetuj demo sets `cache_only` (no live call; a missing answer shows the plain template); Opcje switches it back.
 - **Log:** every call writes an event (action, model, cached or live, milliseconds), and the person’s outcome (accepted, edited, rejected). This gives the edit rate.
 - **Failure:** time out after 60 s and show “AI niedostępne – użyj szablonu” with an editable plain template.
 
@@ -262,6 +262,7 @@ All actions go through one function, `ai.run(action, inputs)`:
 - Every recipient must match `ALLOWED_EMAIL_PATTERN`, or the send is refused with a message.
 - The demo parties’ emails in the seed are plus-addresses of the demo account (for example `remonty.demo+wykonawca1@gmail.com`), so every send lands in the demo inbox. Owners are `+lokal-lipowa14-12`, zarząd members `+zarzad-lipowa14-prezes`; the UI and the To header show “Name (role)”.
 - Every sent message is stored in `app.wiadomosc` (status `przekazana`, mode `smtp`) and logged on its project and step.
+- **Simulated mailbox** (Opcje → Poczta → Skrzynka demo, stored as `app.ustawienia.tryb_poczty = demo`; Resetuj demo switches it on). Wyślij builds and checks the message as usual but sends nothing; the record and the event say channel `demo`, and Historia shows “skrzynka demo, bez sieci”. Sprawdź skrzynkę receives, from `demo/dokumenty`, the three contractor offers that `demo/inject_offers.py` would put into Gmail, once an inquiry went out through this mailbox (or after Wstrzyknij 3 oferty); each set arrives once. The allowlist applies in both modes. Real Gmail stays the default outside the demo.
 - `demo/inject_offers.py` puts three synthetic offer emails with PDF attachments into the demo INBOX through IMAP APPEND, “from” the contractors’ plus-addresses. The demo then doesn’t depend on email timing.
 - There is no background polling: “Sprawdź skrzynkę” fetches on click.
 
@@ -270,6 +271,7 @@ All actions go through one function, `ai.run(action, inputs)`:
 - **Załącznik nr 1 (PDF):** lokale and m² per pion, unit price, cost per pion and in total.
 - **Ogłoszenie (PDF):** the stairwell version of the notice.
 - **Rozdzielnik (XLSX):** lokal, owner, accepted m², share %, amount in PLN, total, rounding difference, computed by, approved by, date.
+- **Przekaż do księgowości:** after the four-eyes approval, one email to the accounting office (`crm.kontrahent`, typ `księgowość`: Biuro Rachunkowe Saldo Sp. z o.o.) through the normal send path, with the rozdzielnik XLSX from the app's export and the project's KSeF invoice files. The message, the XLSX and an event (recipient, files, channel) stay on step 6.1, which shows “Przekazano do księgowości”; step 6.3 (kto: księgowość) shows the same box.
 - **KSeF:** parse a synthetic invoice XML shaped like the FA schema (P_1 date, P_2 number, seller NIP, FaWiersz lines, P_15 gross). Match it to the contract by NIP and amount, within ±1%.
 - **Cost (2.1):** the sum over lokale of m² × the chosen offer’s price per m², plus the other positions. Computed per lokal and in total in `Decimal`, rounded half-up to grosze at the end.
 - **Rozdzielnik (6.2):** per lokal, the slab cost from shared invoices (gross) × the lokal’s accepted m² / the sum of accepted m² × the owners’ share. Round half-up to grosze. The difference to the target goes to `roznica_fundusz` (D9) and shows on the sheet.
@@ -298,7 +300,7 @@ Every write keeps the audit pattern (`app.actor`, `app.reason`) and pairs with a
 
 Seeded after every reset:
 
-- Users admin, Bolek and Lolek.
+- Users admin, Bolek and Lolek; the accounting office in the register of companies.
 - The seven projects of `docs/DEMO_CASES.md` (built by `db/demo_projects.py`) on the demo clock 2027-05-17: L16 in Nie rozpoczęte; G27, J8 and UCH in W toku; L14 (no event for 6 days) and S5 (blocked by hand, with a reason) in Zablokowane; S3 in Zakończone.
 - **The demo project L14:** “Remont balkonów – WM Lipowa 14, piony 3–5”, from Remont z inspektorem, at stage 1 with 1.1 and the inspector track (1.5, 1.6) done.
 - **The stage-4 project J8:** readiness answers for 15 lokale (9 gotowy, 3 without an answer, 2 przeszkoda, 1 odmowa); contract signed by email.
@@ -338,18 +340,21 @@ Seeded after every reset:
 
 ## 14. Demo script (10 minutes)
 
+One happy path, Bolek's working day. Before the call: Resetuj demo (it leaves Tryb AI on Tylko pamięć and Poczta on Skrzynka demo, so nothing depends on the API or Gmail), log in as Bolek, and log in as Lolek in a second (InPrivate) window. No field needs typing.
+
 | # | Time | Beat |
 | --- | --- | --- |
-| 1 | 0:30 | Log in as Bolek. Start: Moje zadania (L14 1.2 and S5 1.1 overdue, J8 4.1, J8 4.2, G27 6.1), Do zatwierdzenia (the J8 4.3 reminder draft), Ostatnie zmiany (G27 invoices, J8 readiness). |
-| 2 | 1:00 | Projekty: four columns; L14 in Zablokowane showing “brak ruchu 6 dni”, S5 with its reason. Nowy projekt from Remont z inspektorem: owner Bolek on every step; contractor and inspector tracks in parallel. Optional 5 s: Dodaj wykonawcę adds Wykonawca B. |
-| 3 | 1:30 | L14 step 1.2 Zbierz oferty – wykonawca: AI drafts the inquiry from the register; Wyślij; it lands in the demo inbox. |
-| 4 | 2:00 | Sprawdź skrzynkę: three offers recognised and assigned to 1.2, which shows the comparison. Step 1.3: the AI summary email; Wyślij to the board. |
-| 5 | 1:00 | Step 1.4: pick Fasadex (one click). Step 2.1: lokale and m² from the register, pion 4 flagged; step 2.2: the discrepancy email drafted. |
-| 6 | 1:00 | J8 step 4.1: the notice drafted (email and stairwell PDF); 4.2: readiness per lokal (9 / 3 / 2 / 1). Dane: lok. 16 Michał Pawlak’s phone. Optional 10 s: J8 3.1 shows the contract signed by email. |
-| 7 | 1:30 | G27 step 6.1 Rozlicz faktury: Bolek computes the rozdzielnik; his approval is refused; switch to Lolek; approved; XLSX downloaded. Optional 10 s: G27 3.1 shows the in-person scan with date and place. |
-| 8 | 0:45 | Back to Projekty: L14 now sits in W toku. Open UCH step 3.1: the same step card, votes per lokal, 49,24 % za, uchwała niepodjęta. Close. |
+| 1 | 0:45 | Start as Bolek: Moje zadania (L14 1.2 Po terminie), Do zatwierdzenia, Ostatnie zmiany. Click 1.2 Zbierz oferty – wykonawca. |
+| 2 | 1:15 | L14 1.2: Przygotuj szkic (AI drafts the inquiry from the register for five companies); Wyślij. |
+| 3 | 1:00 | Sprawdź skrzynkę: three offers; Analizuj; Przypisz three times: the comparison, pion 4 flagged, Fasadex cheapest. |
+| 4 | 0:45 | Step 1.3: Przygotuj szkic (the AI summary with the table); Wyślij to the board. Step 1.4: Fasadex, Zapisz. |
+| 5 | 0:20 | Projekty: L14 has moved from Zablokowane to W toku. Click Grabowa 27: step 6.1 opens with two KSeF invoices matched to the contracts, owners' share 50 %. |
+| 6 | 0:40 | Oblicz: the rozdzielnik per lokal to the grosz; Wyjątki shows lokal 8 accepted at 4,70 m² against 5,10 m² in the contract. Zatwierdź as Bolek: refused (four eyes). |
+| 7 | 1:00 | Lolek's window, F5: Do zatwierdzenia shows the rozdzielnik Bolek computed; click it; Zatwierdź; Przekaż do księgowości: the XLSX and both invoices go to the accounting office; the box and Historia show who, when, what and how. |
+| 8 | 0:45 | Dane: type Fasadex, the phone number. |
+| 9 | 1:30 | Other processes: the Uchwała project UCH 3.1 runs on the same step card (votes per lokal, 49,24 % za); Opcje → Presety lists the three templates. |
 
-Total 9:15. `python -m demo.rehearse` runs these beats through the app’s routes and checks each one. If time runs short, drop beats 5 and 6 first.
+Total 8:00. `python -m demo.rehearse` runs these beats (and the older ones) through the app's routes and checks each one, all AI answers from the cache and every send in the simulated mailbox.
 
 ## 15. Out of v0
 

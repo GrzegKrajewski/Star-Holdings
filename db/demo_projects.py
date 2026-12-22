@@ -33,7 +33,9 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
-from app import config, db, drafts, events, money, projects
+from email.utils import make_msgid
+
+from app import config, db, drafts, events, mail, money, projects
 from app.bloki import koszt, oferty, rozliczenie
 from db.demo_writer import Story, at, case_file, manifest
 from demo import case_documents as cd
@@ -44,7 +46,6 @@ REASON = "Dane demo"
 B, L = "bolek", "lolek"
 NAMES = {B: cd.ADMINS[B][0], L: cd.ADMINS[L][0]}
 PHONES = {B: cd.ADMINS[B][1], L: cd.ADMINS[L][1]}
-XLSX = koszt.XLSX_MIME
 RESIDENTS_TODO = ("opróżnienie balkonu z donic, mebli i rzeczy osobistych do {dzien};",
                   "demontaż anten, suszarek i osłon przymocowanych do balustrad;",
                   "zgłoszenie zabudów i szkleń balkonu – ustalimy sposób prowadzenia robót;",
@@ -415,9 +416,8 @@ def s3(s: Story) -> int:
 
 
 def s3_settle(s: Story) -> None:
-    """S3 after the split: the XLSX from the app's export on 6.1, the note to the board, the payment."""
-    name, data = rozliczenie.xlsx(s.kid("6.1"))
-    s.file("6.1", L, at(date(2026, 11, 4), "10:00"), name, data=data, mime=XLSX)
+    """S3 after the split: the XLSX went to accounting with the invoice (hand_over_split, on 6.1), the note
+    to the board, the payment."""
     s.finish("6.1", L, at(date(2026, 11, 4), "10:05"))
     r = s.conn.execute("SELECT cel, roznica_fundusz FROM app.rozdzielnik WHERE projekt_id = %s ORDER BY id DESC LIMIT 1",
                        (s.pid,)).fetchone()
@@ -744,6 +744,11 @@ def l16(s: Story) -> None:
 
 # ============================================================================== seed
 
+def _sent_in_the_story(*_args: Any, **_kwargs: Any) -> mail.Sent:
+    """The seed writes past emails as sent by SMTP (like db/demo_writer.py) without sending anything."""
+    return mail.Sent(make_msgid(domain="seed.demo"), mail.CHANNEL_SMTP)
+
+
 def _create(login: str, ids: Mapping[str, int], *, wspolnota: int, budynek: int, piony: list[int], szablon: str,
             start: date | None, created: datetime) -> int:
     with events.at(created):
@@ -768,8 +773,8 @@ def seed(log: Log = lambda _m: None) -> dict[str, int]:
         rozliczenie.compute_split(L, k61)
     with events.at(at(date(2026, 11, 4), "09:30")):
         rozliczenie.approve_split(B, k61, None)
-    with events.at(at(date(2026, 11, 4), "09:50")):
-        rozliczenie.hand_over_split(L, k61, None)
+    with events.at(at(date(2026, 11, 4), "09:50")):   # history: it went out by SMTP then; nothing is sent now
+        rozliczenie.hand_over_split(L, k61, None, send=_sent_in_the_story)
     _story(pid_s3, L, s3_settle)
 
     pid = _create(B, ids, wspolnota=3, budynek=5, piony=[1, 2], szablon="remont_z_inspektorem", start=date(2027, 3, 15),

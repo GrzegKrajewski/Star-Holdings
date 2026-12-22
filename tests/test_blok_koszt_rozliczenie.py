@@ -26,6 +26,7 @@ from app.bloki import koszt as rz
 from demo.make_documents import OUT_DIR, documents_data
 
 FOUR_EYES = "Zatwierdzić musi inna osoba niż ta, która liczyła."
+REAL_SEND = mail.send   # some tests fake it; the hand-over test spies on the real one in the simulated mailbox
 
 
 # ============================================================================== fixtures shared by both kinds
@@ -179,6 +180,29 @@ def test_line_gross_and_polish_plural() -> None:
     assert rz.plural(1, "rok", "lata", "lat") == "1 rok" and rz.plural(3, "rok", "lata", "lat") == "3 lata"
     assert rz.plural(12, "rok", "lata", "lat") == "12 lat"
     assert rz.fmt_proc(Decimal("8.00")) == "8" and rz.fmt_proc(Decimal("8.50")) == "8,5"
+
+
+def test_handover_email_lists_the_invoices_the_split_and_both_people() -> None:
+    from app.bloki import rozliczenie
+
+    projekt = {"nazwa": "Remont balkonów – WM Grabowa 27, piony 1–2", "wspolnota": "Wspólnota Mieszkaniowa Grabowa 27"}
+    r = {"numer": "R/PRJ-GRA-2027-01/1", "obliczyl": "bolek", "zatwierdzil": "lolek", "zatwierdzono": date(2027, 5, 17)}
+    rows = [money.RozdzielnikLokal(1, Decimal("4.70"), "8", "A"), money.RozdzielnikLokal(2, Decimal("5.10"), "9", "B")]
+    wynik = money.compute_rozdzielnik(Decimal("1000.00"), rows, Decimal("50"))
+    faktury = [{"numer": "FV/1", "data": date(2027, 4, 30), "firma": "BetonTech Sp. z o.o.", "nip": "1234567890",
+                "brutto": Decimal("43980.30"), "kontrola": {"dopasowana": True, "umowa": "UM/GRA/2027/02"},
+                "dzielona_z_wlascicielami": True},
+               {"numer": "7/05/2027", "data": date(2027, 5, 4), "firma": "Kontrola Budowlana", "nip": "0987654321",
+                "brutto": Decimal("5166.00"), "kontrola": {"dopasowana": False}, "dzielona_z_wlascicielami": False}]
+    temat, tresc = rozliczenie.handover_email(projekt, r, wynik, faktury, {"bolek": "Bolek Mazur", "lolek": "Lolek Kowal"},
+                                              "Lolek Kowal")
+    assert temat == "Rozdzielnik R/PRJ-GRA-2027-01/1 i faktury – Remont balkonów – WM Grabowa 27, piony 1–2"
+    assert "- FV/1 z 30.04.2027, BetonTech Sp. z o.o. (NIP 1234567890): 43\u00a0980,30 zł brutto – zgodna z umową nr " \
+           "UM/GRA/2027/02; dzielona z właścicielami: tak." in tresc
+    assert "7/05/2027 z 04.05.2027" in tresc and "niezgodna z umową; dzielona z właścicielami: nie." in tresc
+    assert "udział właścicieli: 50% = 500,00 zł" in tresc and "2 lokali" in tresc
+    assert "obliczył(a): Bolek Mazur, zatwierdził(a): Lolek Kowal (17.05.2027)" in tresc
+    assert tresc.rstrip().endswith("Dane syntetyczne (demo)") and "@" not in tresc
 
 
 # ============================================================================== database: helpers
@@ -361,7 +385,8 @@ def test_zakres_umowa_flow_check_16(db_ready: None, docs: dict[str, Any], fake_a
 
 
 @pytest.mark.db
-def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai: list) -> None:
+def test_settlement_flow_check_17(seeded: dict[str, int], db_ready: None, docs: dict[str, Any], fake_ai: list,
+                                  monkeypatch: pytest.MonkeyPatch) -> None:
     pid = new_project(3, 5, [1, 2])
     s52, s61, s62 = (step(pid, nr) for nr in ("5.2", "6.1", "6.2"))
     with db.tx("test", "Test: umowy") as conn:
@@ -452,9 +477,57 @@ def test_settlement_flow_check_17(db_ready: None, docs: dict[str, Any], fake_ai:
     assert sum(amounts) + roznica == cel == approved["cel"]
     assert by_label["Obliczył"][1] == "Bolek Mazur" and by_label["Zatwierdził"][1] == "Lolek Kowal"
 
-    r = lolek.post(f"/bloki/{s61['id']}/rozliczenie/przekaz", data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
-    assert "przekazany do księgowości" in r.text
+    # Przekaż do księgowości: an email to the accounting office through mail.send, here in the simulated
+    # mailbox (no connection); the allowlist still refuses an address outside it.
+    sent: list[dict[str, Any]] = []
+
+    def spy(to: Any, subject: str, body: str, **kw: Any) -> mail.Sent:
+        result = REAL_SEND(to, subject, body, **kw)    # raises RecipientRefused before anything is kept
+        sent.append({"to": to, "subject": subject, "body": body, **kw})
+        return result
+
+    monkeypatch.setattr(mail, "mode", lambda: mail.MODE_DEMO)
+    monkeypatch.setattr(mail, "send", spy)
+    przekaz = f"/bloki/{s61['id']}/rozliczenie/przekaz"
+    monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", r"nikt@example\.com")
+    r = lolek.post(przekaz, data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
+    assert "nie jest dozwolony" in r.text
+    assert db.row("SELECT status FROM app.rozdzielnik WHERE id = %s", (rozdz["id"],))["status"] == "zatwierdzony"
+    assert not db.rows("SELECT id FROM app.wiadomosc WHERE projekt_id = %s AND szablon = 'rozdzielnik_ksiegowosc'", (pid,))
+
+    local, _, domain = config.demo_inbox().partition("@")
+    monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", re.escape(local) + r"(\+[A-Za-z0-9._-]+)?@" + re.escape(domain))
+    office = db.row("SELECT id, nazwa, email FROM crm.kontrahent WHERE typ = 'księgowość'")
+    assert office["email"] == config.plus_address("ksiegowosc")
+    r = lolek.post(przekaz, data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
+    xlsx_name = f"Rozdzielnik_{rozdz['numer'].replace('/', '_')}.xlsx"
+    invoice_names = [db.row("SELECT nazwa FROM app.plik WHERE id = %s", (f["plik_id"],))["nazwa"] for f in faktury]
+    assert (f"Rozdzielnik {rozdz['numer']} przekazany do księgowości ({office['nazwa']}): "
+            f"{', '.join([xlsx_name] + invoice_names)} – skrzynka demo, bez sieci.") in r.text
+    [message] = sent
+    assert message["to"] == f'"{office["nazwa"]} (księgowość)" <{office["email"]}>'
+    names = [a[0] for a in message["attachments"]]
+    assert names == [xlsx_name] + invoice_names
+    assert message["attachments"][0][2][:2] == b"PK"
+    assert [a[2] for a in message["attachments"][1:]] == [(OUT_DIR / n).read_bytes() for n in invoice_names]
+    assert rozdz["numer"] in message["subject"] and "zatwierdził(a): Lolek Kowal" in message["body"]
+    assert all(f["numer"] in message["body"] for f in faktury)
     assert db.row("SELECT status FROM app.rozdzielnik WHERE id = %s", (rozdz["id"],))["status"] == "wyslany"
+    w = db.row("SELECT * FROM app.wiadomosc WHERE projekt_id = %s AND szablon = 'rozdzielnik_ksiegowosc'", (pid,))
+    assert (w["status"], w["tryb"], w["krok"], w["do_adres"]) == ("przekazana", "demo", str(s61["id"]), office["email"])
+    assert w["zalaczniki"]["nazwy_plikow"] == names and len(w["zalaczniki"]["pliki"]) == 3
+    stored = db.row("SELECT krok, opis, dane FROM app.plik WHERE id = %s", (w["zalaczniki"]["pliki"][0],))
+    assert stored["krok"] == str(s61["id"]) and office["nazwa"] in stored["opis"] and bytes(stored["dane"])[:2] == b"PK"
+    e = db.row("SELECT dane FROM app.zdarzenie WHERE krok = %s AND typ = 'rozdzielnik_wyslany'", (str(s61["id"]),))
+    assert e["dane"]["kanal"] == "demo" and e["dane"]["pliki"] == names and e["dane"]["do"] == office["nazwa"]
+    html = page(lolek, pid, s61["id"])
+    assert "Przekazano do księgowości:" in html and office["nazwa"] in html and xlsx_name in html
+    assert f"Rozdzielnik przekazany do księgowości: {office['nazwa']} (3 pliki, skrzynka demo, bez sieci)" in html
+    assert "Przekazano do księgowości:" in page(lolek, pid, step(pid, "6.3")["id"])   # Zapłać faktury (księgowość)
+    assert "Przekazano do księgowości:" not in page(lolek, pid, s62["id"])
+
+    r = lolek.post(przekaz, data={"rozdzielnik_id": rozdz["id"]}, follow_redirects=True)
+    assert "już przekazany" in r.text and len(sent) == 1
     r = lolek.post(f"/bloki/{s61['id']}/rozliczenie/oblicz", follow_redirects=True)
     assert "nie można go przeliczyć" in r.text
     types = {e["typ"] for e in db.rows("SELECT typ FROM app.zdarzenie WHERE projekt_id = %s", (pid,))}

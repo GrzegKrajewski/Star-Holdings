@@ -308,3 +308,7 @@ html { font-size: 14px; }
 .zmien-krok form { display: grid; gap: 6px; margin-top: 6px; padding: 10px; border: 1px solid var(--ramka); border-radius: 8px; }
 .zmien-krok input, .zmien-krok textarea { padding: 5px 8px; font-size: .88rem; }
 .edycja { flex-wrap: wrap; }
+
+/* Hand-over to accounting (6.1 and the accounting office's step) */
+.przekazano { border-left: 3px solid #111; background: #FAFAFA; padding: 10px 14px; margin-top: 12px; display: grid; gap: 4px; }
+.przekazano a { overflow-wrap: anywhere; }

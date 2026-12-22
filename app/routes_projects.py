@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, Response
 from urllib.parse import quote
 
 from app import bloki, db, presets, projects
+from app.bloki import rozliczenie
 from app.web import CurrentUser, flash, page, partial, redirect
 
 router = APIRouter()
@@ -100,8 +101,11 @@ def view(request: Request, user: CurrentUser, pid: int, etap: int | None = None,
     historia = [{**e, "opis": projects.describe(e, names, user_names), "kto": names.get(e["aktor"], e["aktor"])}
                 for e in data["szczegoly"].get("historia", [])]
     blocks = bloki.context_for(data["projekt"], data["krok"], user) if data["krok"] else []
+    # the step the accounting office does (e.g. 6.3 Zapłać faktury) shows what it received
+    ksiegowosc = rozliczenie.handover(pid) if data["krok"] and data["krok"].get("kto") == "księgowość" else None
     return page(request, "project.html", user, "projekty", **data, uzytkownicy=users, imiona=user_names,
                 autorzy=names, historia=historia, edycja=bool(edycja), pytanie=question, bloki=blocks,
+                ksiegowosc=ksiegowosc,
                 opcje_blokow={"do": presets.RECIPIENTS, "ai": presets.AI_ACTIONS, "odpowiedzi": presets.REPLIES,
                               "kolumny": presets.COLUMNS, "pola": presets.FIELD_TYPES},
                 mozna_dodac_wykonawce=any(s["tor"] == projects.TRACK for e in data["etapy"] for s in e["kroki"]))

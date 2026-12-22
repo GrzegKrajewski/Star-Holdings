@@ -5,6 +5,8 @@
 IMAP APPEND into INBOX of the demo Gmail account: one unread email per contractor offer, "from" the
 contractor's plus-address in the CRM, with the offer PDF attached. Each run gets fresh Message-IDs,
 so "Sprawdź skrzynkę" imports them again after a demo reset. Nothing is sent over SMTP.
+
+offer_emails() builds the same three messages for the simulated mailbox (app/mail.py, mode "demo").
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from typing import Any
 from app.config import env, plus_address
 from app.mail import IMAP_HOST, IMAP_PORT, TIMEOUT_S
 from db.crm_data import build_crm
-from demo.make_documents import OUT_DIR, make_documents
+from demo.make_documents import OUT_DIR, documents_data, make_documents
 
 BODY = """Dzień dobry,
 
@@ -40,15 +42,16 @@ Dane syntetyczne (demo)
 
 
 def build_offer_email(entry: dict[str, Any], pdf: bytes, to: str,
-                      contact: str = "", phone: str = "") -> EmailMessage:
-    """One offer email as received from the contractor. Pure, so tests can parse it without IMAP."""
+                      contact: str = "", phone: str = "", message_id: str | None = None) -> EmailMessage:
+    """One offer email as received from the contractor. Pure, so tests can parse it without IMAP.
+    Without `message_id` the Message-ID is fresh."""
     msg = EmailMessage(policy=policy.SMTP)
     msg["From"] = formataddr((entry["company"], entry["sender_email"]))
     msg["To"] = to
     msg["Subject"] = entry["subject"]
     msg["Date"] = formatdate(localtime=True)
-    msg["Message-ID"] = make_msgid(idstring=f"oferta{entry['kontrahent_id']}",
-                                   domain=entry["sender_email"].rpartition("@")[2] or None)
+    msg["Message-ID"] = message_id or make_msgid(idstring=f"oferta{entry['kontrahent_id']}",
+                                                 domain=entry["sender_email"].rpartition("@")[2] or None)
     msg.set_content(BODY.format(number=entry["number"], validity=entry["validity_days"], contact=contact,
                                 company=entry["company"], phone=phone), charset="utf-8")
     msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=entry["file"])
@@ -58,6 +61,21 @@ def build_offer_email(entry: dict[str, Any], pdf: bytes, to: str,
 def _contacts() -> dict[int, tuple[str, str]]:
     """kontrahent id -> (contact person, phone) from the CRM."""
     return {k[0]: (k[8], k[10]) for k in build_crm(plus_address)["kontrahent"]}
+
+
+def offer_emails(to: str, *, runda: str) -> list[EmailMessage]:
+    """The three offer emails for the simulated mailbox: the PDFs as they are in demo/dokumenty (made
+    once if missing), the senders from the CRM, and Message-IDs fixed for the round."""
+    offers = [d for d in documents_data()["documents"] if d["kind"] == "oferta_wykonawca"]
+    if not all((OUT_DIR / d["file"]).is_file() for d in offers):
+        make_documents()
+    contacts = _contacts()
+    out = []
+    for entry in offers:
+        contact, phone = contacts.get(entry["kontrahent_id"], ("", ""))
+        out.append(build_offer_email(entry, (OUT_DIR / entry["file"]).read_bytes(), to, contact, phone,
+                                     message_id=f"<oferta{entry['kontrahent_id']}.runda{runda}@skrzynka-demo>"))
+    return out
 
 
 def main() -> int:

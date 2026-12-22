@@ -598,6 +598,7 @@ def check_inbox(aktor: str, pid: int, kid: int) -> str:
     except (imaplib.IMAP4.error, OSError) as e:
         return f"Nie udało się pobrać poczty: {e}"
     own = (mail.status().get("address") or "").strip().lower()
+    kanal = mail.CHANNEL_DEMO if mail.mode() == mail.MODE_DEMO else mail.CHANNEL_IMAP
     new = 0
     with db.tx(aktor, "Sprawdź skrzynkę") as conn:
         for email in incoming:
@@ -606,7 +607,7 @@ def check_inbox(aktor: str, pid: int, kid: int) -> str:
             if mail.store_incoming(conn, email, aktor) is not None:
                 new += 1
         events.log_event(conn, pid, "skrzynka_sprawdzona", aktor, krok=kid,
-                         dane={"pobrane": len(incoming), "nowe": new})
+                         dane={"pobrane": len(incoming), "nowe": new, "kanal": kanal})
     return f"Nowe wiadomości: {new}."
 
 

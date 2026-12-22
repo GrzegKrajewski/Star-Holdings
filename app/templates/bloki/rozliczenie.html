@@ -63,7 +63,8 @@
   <div class="akcje">
     {% if b.r.status_kod == 'szkic' %}<form method="post" action="{{ url }}/zatwierdz"><input type="hidden" name="rozdzielnik_id" value="{{ b.r.id }}"><button>Zatwierdź</button></form>{% endif %}
     {% if b.r.status_kod in ('zatwierdzony', 'wyslany') %}<a class="przycisk{% if b.r.status_kod == 'wyslany' %} drugorzedny{% endif %}" href="{{ url }}/xlsx" hx-boost="false">Pobierz XLSX</a>{% endif %}
-    {% if b.r.status_kod == 'zatwierdzony' %}<form method="post" action="{{ url }}/przekaz"><input type="hidden" name="rozdzielnik_id" value="{{ b.r.id }}"><button class="drugorzedny">Przekaż do księgowości</button></form>{% endif %}
+    {% if b.r.status_kod == 'zatwierdzony' %}<form method="post" action="{{ url }}/przekaz" hx-disabled-elt="find button"><input type="hidden" name="rozdzielnik_id" value="{{ b.r.id }}"><button class="drugorzedny">Przekaż do księgowości</button></form>{% endif %}
   </div>
+  {% if b.przekazano %}{% with p = b.przekazano %}{% include "bloki/_przekazano.html" %}{% endwith %}{% endif %}
   {% endif %}
 </section>

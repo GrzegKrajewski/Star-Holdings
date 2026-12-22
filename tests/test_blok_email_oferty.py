@@ -557,6 +557,58 @@ def test_inbox_triage_assigns_the_three_offers_and_the_summary_goes_to_the_zarza
 
 
 @pytest.mark.db
+def test_simulated_mailbox_records_the_send_and_receives_the_demo_offers(
+        client: Any, project: dict[str, Any], fake_ai: FakeAI, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Opcje → Poczta: Skrzynka demo. Wyślij is recorded with channel "demo" and no connection;
+    Sprawdź skrzynkę receives the three demo offers from local files, once per round."""
+    from app import db, drafts, mail
+
+    def no_network(*_a: Any, **_k: Any) -> None:
+        raise AssertionError("the simulated mailbox must not open a connection")
+
+    monkeypatch.setattr(mail, "mode", lambda: mail.MODE_DEMO)
+    for module, name in ((mail.smtplib, "SMTP_SSL"), (mail.smtplib, "SMTP"), (mail.imaplib, "IMAP4_SSL")):
+        monkeypatch.setattr(module, name, no_network)
+    base = db.row("SELECT email FROM crm.kontrahent ORDER BY id LIMIT 1")["email"]
+    local, domain = base.split("+")[0], base.split("@")[1]
+    monkeypatch.setenv("ALLOWED_EMAIL_PATTERN", rf"{re.escape(local)}(\+[A-Za-z0-9._-]+)?@{re.escape(domain)}")
+    monkeypatch.setenv("GMAIL_ADDRESS", f"{local}@{domain}")
+
+    kid = project["kroki"]["1.2"]["id"]
+    firms = db.rows("SELECT id, nazwa FROM crm.kontrahent WHERE typ = 'wykonawca' ORDER BY id LIMIT 3")
+    fake_ai.answers["zapytanie_ofertowe"] = INQUIRY
+    client.post(f"/bloki/{kid}/email/przygotuj", data={"firmy": [f["id"] for f in firms]})
+    draft = drafts.latest(kid, "zapytanie_ofertowe")
+    r = client.post(f"/bloki/{kid}/email/szkic", data={"wiadomosc_id": draft["id"], "decyzja": "wyslij",
+                                                       "temat": draft["temat"], "tresc": draft["tresc_szkic"]},
+                    follow_redirects=True)
+    assert "Wysłano (3): " in r.text
+    w = db.row("SELECT status, tryb FROM app.wiadomosc WHERE id = %s", (draft["id"],))
+    assert (w["status"], w["tryb"]) == ("przekazana", "demo")
+    assert events_of(kid, "email_wyslany")[-1]["dane"]["kanal"] == "demo"
+    assert "E-mail wysłany (3 adresatów, skrzynka demo, bez sieci)" in page(client, project, "1.2")
+
+    with db.tx("bolek", "Test: nowa runda skrzynki demo") as conn:   # offers no other run has read
+        runda = mail.demo_new_round(conn)
+    ids = [f"<oferta{i}.runda{runda}@skrzynka-demo>" for i in (1, 2, 3)]
+    try:
+        r = client.post(f"/bloki/{kid}/email/skrzynka", follow_redirects=True)
+        assert "Nowe wiadomości: 3." in r.text
+        stored = db.rows("SELECT * FROM app.email_przychodzacy WHERE message_id = ANY(%s) ORDER BY id", (ids,))
+        assert [e["message_id"] for e in stored] == ids
+        assert all(e["status"] == "nowy" and len(e["pliki"]) == 1 for e in stored)
+        assert events_of(kid, "skrzynka_sprawdzona")[-1]["dane"]["kanal"] == "demo"
+        r = client.post(f"/bloki/{kid}/email/skrzynka", follow_redirects=True)
+        assert "Nowe wiadomości: 0." in r.text
+    finally:   # leave the shared demo with three unread offers and no stray emails
+        for e in db.rows("SELECT id FROM app.email_przychodzacy WHERE message_id = ANY(%s) AND status = 'nowy'",
+                         (ids,)):
+            P.ignore_email("bolek", e["id"], project["id"], kid)
+        with db.tx("bolek", "Test: nowa runda skrzynki demo") as conn:
+            mail.demo_new_round(conn)
+
+
+@pytest.mark.db
 def test_popraw_ignoruj_and_an_unknown_sender(
         client: Any, project: dict[str, Any], fake_ai: FakeAI, outbox: list[dict[str, Any]], marker: str,
         monkeypatch: pytest.MonkeyPatch) -> None:

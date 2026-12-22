@@ -97,6 +97,8 @@ KONTRAHENCI = (  # (typ, nazwa, ulica, numer, kod, tag, uprawnienia)
     ("inspektor nadzoru", "Inspekt-Bud Jan Wrona", "Ogrodowa", "9", "00-896", "inspektor1", "MAZ/0412/PWBKb/09"),
     ("inspektor nadzoru", "Nadzór Techniczny Elżbieta Sowa", "Leśna", "15", "05-090", "inspektor2", "MAZ/1187/POOK/12"),
     ("inspektor nadzoru", "Kontrola Budowlana Piotr Gil", "Polna", "4", "05-500", "inspektor3", "MAZ/0938/PWBKb/11"),
+    # the wspólnoty's accounting office: receives the approved rozdzielnik and the invoices (Przekaż do księgowości)
+    ("księgowość", "Biuro Rachunkowe Saldo Sp. z o.o.", "Bankowa", "5", "00-950", "ksiegowosc", None),
 )
 
 BALCONY_SIZES = ("3.20", "3.85", "4.40", "5.10", "6.25")

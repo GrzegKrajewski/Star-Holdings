@@ -4,11 +4,16 @@ grosz, four-eyes approval and the XLSX for accounting (APP_SPEC 6.6, 10; checks 
 Invoices: load the XML, see whether it matches a contract, mark the ones shared with owners. Then
 Oblicz stores a rozdzielnik ('szkic'), someone else Zatwierdź (four eyes), Pobierz XLSX, Przekaż do
 księgowości. Every amount comes from app.money; nothing is recomputed once stored.
+
+Przekaż do księgowości emails the accounting office (crm.kontrahent, typ 'księgowość') through
+app.mail.send: the rozdzielnik XLSX from the app's own export and the project's KSeF invoices. In the
+simulated mailbox the send is recorded with no network call. The sent message (app.wiadomosc) and
+the XLSX (app.plik) stay on the step, and one event names the recipient, the files and the channel.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any
@@ -18,7 +23,7 @@ from fastapi import APIRouter, Form, Request, UploadFile
 from fastapi.responses import Response
 from psycopg.types.json import Jsonb
 
-from app import db, docs_out, events, ksef, money, projects
+from app import db, docs_out, drafts, events, ksef, mail, money, projects
 from app.bloki import back, koszt, register, run, step
 from app.web import CurrentUser, flash
 
@@ -210,19 +215,117 @@ def approve_split(aktor: str, kid: int, rozdzielnik_id: int | None) -> str:
     return r["numer"]
 
 
-def hand_over_split(aktor: str, kid: int, rozdzielnik_id: int | None) -> str:
-    with db.tx(aktor, "Przekaż do księgowości") as conn:
-        s = projects._lock_step(conn, kid)
-        r = _check_latest(_latest_split(conn, s["projekt_id"], lock=True), rozdzielnik_id)
+HANDOVER = "rozdzielnik_ksiegowosc"   # app.wiadomosc.szablon of the email to the accounting office
+ACCOUNTING_ROLE = "księgowość"         # crm.kontrahent.typ of the accounting office
+ACCOUNTING_SQL = ("SELECT id, nazwa, email, osoba_kontaktowa FROM crm.kontrahent WHERE typ = %s "
+                  "AND email IS NOT NULL ORDER BY id LIMIT 1")
+Send = Callable[..., mail.Sent]
+
+
+def _pl_date(value: Any) -> str:
+    return value.strftime("%d.%m.%Y") if value else ""
+
+
+def handover_email(projekt: Row, r: Row, wynik: money.RozdzielnikResult, faktury: list[Row],
+                   names: Mapping[str, str], podpis: str) -> tuple[str, str]:
+    """(subject, body) of the email to the accounting office. Pure: amounts come from the stored split."""
+    lines = [
+        "Szanowni Państwo,", "",
+        f"przekazujemy zatwierdzony rozdzielnik kosztów nr {r['numer']} – {projekt['nazwa']} ({projekt['wspolnota']}).",
+        "", "Faktury (pliki XML z KSeF w załącznikach):",
+    ]
+    for f in faktury:
+        k = f["kontrola"] or {}
+        zgodnosc = f"zgodna z umową nr {k['umowa']}" if k.get("dopasowana") and k.get("umowa") else "niezgodna z umową"
+        lines.append(f"- {f['numer']} z {_pl_date(f['data'])}, {f['firma']} (NIP {f['nip']}): "
+                     f"{koszt.fmt(f['brutto'])} zł brutto – {zgodnosc}; dzielona z właścicielami: "
+                     f"{'tak' if f['dzielona_z_wlascicielami'] else 'nie'}.")
+    lines += [
+        "", "Rozdzielnik (plik XLSX w załączniku):",
+        f"- koszt dzielony brutto: {koszt.fmt(wynik.koszt_brutto)} zł; udział właścicieli: "
+        f"{koszt.fmt_proc(wynik.udzial_wlascicieli_proc)}% = {koszt.fmt(wynik.cel)} zł;",
+        f"- {len(wynik.rows)} lokali według m² przyjętych w protokole odbioru ({koszt.fmt(wynik.m2_razem)} m²); "
+        f"suma kwot {koszt.fmt(wynik.suma)} zł, różnica zaokrągleń {koszt.fmt(wynik.roznica_fundusz)} zł "
+        "(fundusz remontowy);",
+        f"- obliczył(a): {names.get(r['obliczyl'], r['obliczyl'])}, zatwierdził(a): "
+        f"{names.get(r['zatwierdzil'], r['zatwierdzil'])} ({_pl_date(r['zatwierdzono'])}).",
+        "", "Prosimy o zapłatę faktur i obciążenie właścicieli lokali według rozdzielnika.", "",
+        "Z poważaniem", podpis, "", "--", "Dane syntetyczne (demo)",
+    ]
+    return f"Rozdzielnik {r['numer']} i faktury – {projekt['nazwa']}", "\n".join(lines)
+
+
+def hand_over_split(aktor: str, kid: int, rozdzielnik_id: int | None, *, send: Send | None = None) -> str:
+    """Przekaż do księgowości: email the approved rozdzielnik (XLSX) and the invoices to the accounting
+    office, then record it on the step. `send` defaults to app.mail.send (Gmail or the simulated
+    mailbox, as Opcje says); the demo seed passes its own to write history without sending."""
+    s = step(kid, "rozliczenie")
+    with db.connection() as conn:
+        r = _check_latest(_latest_split(conn, s["projekt_id"]), rozdzielnik_id)
         if r["status"] == "szkic":
             raise projects.ActionError("Najpierw zatwierdź rozdzielnik.")
         if r["status"] == "wyslany":
             raise projects.ActionError("Rozdzielnik został już przekazany do księgowości.")
+        projekt = koszt.project_row(conn, s["projekt_id"])
+        office = conn.execute(ACCOUNTING_SQL, (ACCOUNTING_ROLE,)).fetchone()
+        if office is None:
+            raise projects.ActionError("Brak księgowości w rejestrze firm (Dane).")
+        faktury = conn.execute(koszt.INVOICES_SQL.format(extra=""), (s["projekt_id"],)).fetchall()
+        invoice_files = conn.execute("SELECT id, nazwa, typ_mime, dane FROM app.plik WHERE id = ANY(%s) ORDER BY id",
+                                     ([f["plik_id"] for f in faktury if f["plik_id"]],)).fetchall()
+        wynik = _stored(conn, r, projekt["udzial_wlascicieli_proc"])
+    xlsx_name, xlsx_data = xlsx(kid)
+    attachments = [(xlsx_name, koszt.XLSX_MIME, xlsx_data)] + [
+        (f["nazwa"], f["typ_mime"] or "application/xml", bytes(f["dane"])) for f in invoice_files]
+    names = projects.names_by_login()
+    temat, tresc = handover_email(projekt, r, wynik, faktury, names, names.get(aktor, aktor))
+    adresat = {drafts.NAME: office["nazwa"], drafts.ROLE: ACCOUNTING_ROLE}
+    sent = (send or mail.send)(drafts.header_address(office["email"], adresat), temat, tresc,
+                               attachments=attachments)   # mail.send checks the allowlist first
+    file_names = [name for name, _, _ in attachments]
+
+    with db.tx(aktor, "Przekaż do księgowości") as conn:
+        s = projects._lock_step(conn, kid)
+        latest = _latest_split(conn, s["projekt_id"], lock=True)
+        if latest is None or latest["id"] != r["id"] or latest["status"] != "zatwierdzony":
+            raise projects.ActionError("Rozdzielnik zmienił się w trakcie wysyłki. Sprawdź go ponownie.")
+        now = events.demo_now(conn)
+        xlsx_id = conn.execute(
+            "INSERT INTO app.plik (projekt_id, krok, nazwa, opis, typ_mime, rozmiar, dane, dodal, dodano) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            (s["projekt_id"], str(kid), xlsx_name, f"Przekazano do księgowości: {office['nazwa']}",
+             koszt.XLSX_MIME, len(xlsx_data), xlsx_data, aktor, now)).fetchone()["id"]
+        wid = conn.execute(
+            "INSERT INTO app.wiadomosc (projekt_id, krok, szablon, kanal, do_adres, temat, tresc_wyslana, zalaczniki, "
+            "status, tryb, utworzyl, przekazal, utworzono, przekazano) "
+            "VALUES (%s, %s, %s, 'email', %s, %s, %s, %s, 'przekazana', %s, %s, %s, %s, %s) RETURNING id",
+            (s["projekt_id"], str(kid), HANDOVER, office["email"], temat, tresc,
+             Jsonb({"kontrahenci": [office["id"]], "pliki": [xlsx_id] + [f["id"] for f in invoice_files],
+                    "nazwy_plikow": file_names, "rozdzielnik_id": r["id"], "message_id": sent.message_id}),
+             sent.channel, aktor, aktor, now, now)).fetchone()["id"]
         conn.execute("UPDATE app.rozdzielnik SET status = 'wyslany' WHERE id = %s", (r["id"],))
-        events.log_event(conn, s["projekt_id"], "rozdzielnik_wyslany", aktor, krok=kid,
-                         dane={"rozdzielnik_id": r["id"], "numer": r["numer"]})
+        events.log_event(conn, s["projekt_id"], "rozdzielnik_wyslany", aktor, krok=kid, czas=now, dane={
+            "rozdzielnik_id": r["id"], "numer": r["numer"], "wiadomosc_id": wid, "do": office["nazwa"],
+            "adres": office["email"], "pliki": file_names, "kanal": sent.channel})
         projects._touch(conn, s, aktor)
-    return r["numer"]
+    via = " – skrzynka demo, bez sieci" if sent.channel == mail.CHANNEL_DEMO else ""
+    return (f"Rozdzielnik {r['numer']} przekazany do księgowości ({office['nazwa']}): "
+            f"{', '.join(file_names)}{via}.")
+
+
+def handover(pid: int) -> dict[str, Any] | None:
+    """The last hand-over to accounting in the project: when, to whom, which files, which channel."""
+    w = db.row("SELECT w.przekazano, w.do_adres, w.temat, w.tryb, w.zalaczniki, w.przekazal, w.krok "
+               "FROM app.wiadomosc w WHERE w.projekt_id = %s AND w.szablon = %s AND w.status = 'przekazana' "
+               "ORDER BY w.id DESC LIMIT 1", (pid, HANDOVER))
+    if w is None:
+        return None
+    z = w["zalaczniki"] or {}
+    office = drafts.named(w["do_adres"])
+    return {"kiedy": w["przekazano"], "do": office[0]["nazwa"] if office and office[0]["nazwa"] else w["do_adres"],
+            "adres": w["do_adres"], "pliki": list(zip(z.get("pliki") or [], z.get("nazwy_plikow") or [], strict=False)),
+            "temat": w["temat"], "kanal": w["tryb"], "kto": projects.names_by_login().get(w["przekazal"], w["przekazal"]),
+            "krok": w["krok"]}
 
 
 def set_owner_share(aktor: str, kid: int, text: str) -> Decimal:
@@ -269,6 +372,8 @@ def context(projekt: dict[str, Any], krok: dict[str, Any], cfg: Any, user: dict[
             "zatwierdzil": names.get(r["zatwierdzil"], r["zatwierdzil"]) if r["zatwierdzil"] else None,
             "zatwierdzono": r["zatwierdzono"], "wyjatki": koszt.exceptions(inp.faktury, inp.lokale),
         }
+        if r["status"] == "wyslany":
+            ctx["przekazano"] = handover(projekt["id"])
     return ctx
 
 
@@ -343,8 +448,7 @@ def pobierz_xlsx(request: Request, user: CurrentUser, kid: int) -> Response:
 def przekaz(request: Request, user: CurrentUser, kid: int,
             rozdzielnik_id: Annotated[int | None, Form()] = None) -> Response:
     s = step(kid, "rozliczenie")
-    return run(request, s, lambda: f"Rozdzielnik {hand_over_split(user['login'], kid, rozdzielnik_id)} "
-                                   "przekazany do księgowości.")
+    return run(request, s, lambda: hand_over_split(user["login"], kid, rozdzielnik_id))
 
 
 @router.post("/bloki/{kid}/rozliczenie/udzial")

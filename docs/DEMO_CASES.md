@@ -161,6 +161,9 @@ z funduszu remontowego". 1.1 due 30.04 (overdue).
 
 ## Demo script (APP_SPEC §14) on these cases
 
+The live demo now follows one happy path (APP_SPEC §14): L14 1.2–1.4, then G27 6.1 from Oblicz to Przekaż do
+księgowości, then Dane and the Uchwała. The beats below stay in `demo/rehearse.py` as extra checks.
+
 | # | Beat | Case and step | Edit to the script |
 | --- | --- | --- | --- |
 | 1 | Start as Bolek | Moje zadania: L14 1.2 (overdue), S5 1.1 (overdue), J8 4.1 (due today), G27 6.1, J8 4.2; Do zatwierdzenia: J8 4.3 draft; Ostatnie zmiany: G27 invoices, J8 readiness (UCH steps belong to Lolek) | none |

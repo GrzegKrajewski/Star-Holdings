@@ -183,10 +183,11 @@ def check_inbox(login: str) -> str:
         return f"Nie udało się sprawdzić skrzynki: {e}"
     own = (mail.status().get("address") or "").strip().lower()   # our own sent mail is not incoming
     found = [m for m in found if not (own and m.sender_address == own)]
+    kanal = mail.CHANNEL_DEMO if mail.mode() == mail.MODE_DEMO else mail.CHANNEL_IMAP
     with db.tx(login, "Sprawdź skrzynkę") as conn:
         stored = [i for i in (mail.store_incoming(conn, m, login) for m in found) if i is not None]
         events.log_event(conn, None, "skrzynka_sprawdzona", login,  # type: ignore[arg-type]
-                         dane={"pobrane": len(found), "nowe": len(stored), "email_ids": stored})
+                         dane={"pobrane": len(found), "nowe": len(stored), "email_ids": stored, "kanal": kanal})
     if not found:
         return "Brak nowych wiadomości."
     return f"Nowe wiadomości: {len(stored)}."
@@ -385,7 +386,8 @@ def send_mail(login: str, address: str | None, temat: str, tresc: str, dane: dic
     with db.tx(login, "E-mail z Dane") as conn:
         events.log_event(conn, None, "email_wyslany", login,  # type: ignore[arg-type]
                          dane={**dane, "do": address, "temat": temat, "kanal": sent.channel})
-    via = " (przez IMAP: SMTP zablokowany na serwerze)" if sent.channel == mail.CHANNEL_IMAP else ""
+    via = {mail.CHANNEL_IMAP: " (przez IMAP: SMTP zablokowany na serwerze)",
+           mail.CHANNEL_DEMO: " (skrzynka demo, bez sieci)"}.get(sent.channel, "")
     return f"Wiadomość wysłana do {nazwa or address}{via}."
 
 
@@ -445,8 +447,12 @@ def opcje(request: Request, user: CurrentUser) -> HTMLResponse:
                                      ("GMAIL_APP_PASSWORD", status["password_set"]),
                                      ("ALLOWED_EMAIL_PATTERN", status["pattern_valid"])) if not ok]
     lista = [{"id": p.id, "nazwa": p.nazwa, "kroki": len(p.kroki)} for p in presets.presets().values()]
+    tryb_poczty = mail.mode()
+    if tryb_poczty == mail.MODE_DEMO:
+        status = {**status, "kanal_opis": mail.CHANNEL_LABEL[mail.CHANNEL_DEMO]}
     return page(request, "opcje.html", user, "opcje", zegar=zegar, dni=dni, tryb=ai_client.current_mode(),
                 tryby=AI_MODE_LABEL, poczta=status, brakuje=missing, adres_demo=config.demo_inbox(),
+                tryb_poczty=tryb_poczty, tryby_poczty=mail.MODES,
                 presety=lista, uzytkownicy=projects.users(), mcp=mcp_status())
 
 
@@ -477,6 +483,16 @@ def opcje_ai_mode(request: Request, user: CurrentUser, tryb_ai: Annotated[str, F
         return redirect("/opcje")
     changed = save_settings(user["login"], {"tryb_ai": tryb_ai})
     flash(request, f"Tryb AI: {AI_MODE_LABEL[tryb_ai]}." if changed else "Bez zmian.")
+    return redirect("/opcje")
+
+
+@router.post("/opcje/tryb-poczty")
+def opcje_mail_mode(request: Request, user: CurrentUser, tryb_poczty: Annotated[str, Form()] = "") -> Response:
+    if tryb_poczty not in mail.MODES:
+        flash(request, "Nieznany tryb poczty.")
+        return redirect("/opcje")
+    changed = save_settings(user["login"], {mail.MODE_SETTING: tryb_poczty})
+    flash(request, f"Poczta: {mail.MODES[tryb_poczty]}." if changed else "Bez zmian.")
     return redirect("/opcje")
 
 

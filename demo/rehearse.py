@@ -1,12 +1,16 @@
 """Rehearse the demo script (APP_SPEC 14) on the cases of docs/DEMO_CASES.md through the app's own
 routes, then report.
 
-    python -m demo.rehearse              # reset the demo, then beats 1-8
-    python -m demo.rehearse --no-reset   # run on the current data
+    python -m demo.rehearse              # reset the demo (demo-safe modes), then beats 1-8
+    python -m demo.rehearse --na-zywo    # reset with AI_MODE and real Gmail, then beats 1-8
+    python -m demo.rehearse --no-reset   # run on the current data and modes
 
 Cases (building id): L14 = 1 (the hero), J8 and UCH = 7, G27 = 5, S5 = 4, S3 = 3, L16 = 2.
-Uses the real database, the demo Gmail inbox (every recipient is an allowlisted plus-address of it)
-and, in live or Najpierw pamięć mode, real AI calls: a first run fills the AI cache (export it with
+Uses the real database. After a plain reset the app is demo-safe, as after Resetuj demo: stored AI
+answers only (every AI call must come from the cache) and the simulated mailbox (no Gmail; sends are
+recorded with channel "demo", the three offers arrive from local files). With --na-zywo it uses the
+demo Gmail inbox (every recipient is an allowlisted plus-address of it) and, in live or Najpierw
+pamięć mode, real AI calls: a first run fills the AI cache (export it with
 `python -m app.ai.client export`). Every form is submitted with the defaults a presenter sees, so the
 cache keys match the live demo.
 """
@@ -136,12 +140,17 @@ def main(argv: list[str] | None = None) -> int:
             s.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="python -m demo.rehearse")
     ap.add_argument("--no-reset", action="store_true")
+    ap.add_argument("--na-zywo", action="store_true", help="reset with AI_MODE and real Gmail")
     args = ap.parse_args(argv)
+    from app import mail
     from app.ai import client as ai
     if not args.no_reset:
         from db.seed import reset_demo
-        print("Resetuj demo:", reset_demo())
-    print("Tryb AI:", ai.current_mode(), "| skrzynka: oznaczono jako przeczytane", mark_inbox_read())
+        print("Resetuj demo:", reset_demo(demo_safe=not args.na_zywo))
+    tryb_ai, poczta = ai.current_mode(), mail.mode()
+    gmail = poczta == mail.MODE_GMAIL
+    print("Tryb AI:", tryb_ai, "| poczta:", poczta,
+          *(("| skrzynka: oznaczono jako przeczytane", mark_inbox_read()) if gmail else ()))
     from app.main import app
     c = TestClient(app)
     t0 = time.monotonic()
@@ -180,11 +189,17 @@ def main(argv: list[str] | None = None) -> int:
     check("Szkic zapytania", "Szkic AI" in page or "Szablon" in page, flash(page) or "szkic gotowy")
     page = post_form(c, page, f"/bloki/{k12}/email/szkic", decyzja="wyslij")
     check("Zapytania wysłane", "Wysłano" in flash(page), flash(page))
+    if not gmail:
+        tryb = db.row("SELECT tryb FROM app.wiadomosc WHERE krok = %s AND status = 'przekazana' "
+                      "ORDER BY id DESC LIMIT 1", (str(k12),))["tryb"]
+        check("Skrzynka demo: wysyłka zapisana bez sieci (kanał demo)",
+              tryb == mail.CHANNEL_DEMO and "skrzynka demo, bez sieci" in page, f"tryb {tryb}")
 
     print("Beat 4: oferty – skrzynka, analiza AI, przypisanie, podsumowanie")
-    from demo import inject_offers
-    inject_offers.main()
-    time.sleep(8)
+    if gmail:
+        from demo import inject_offers
+        inject_offers.main()
+        time.sleep(8)
     page = c.get(f"/projekty/{p1}?krok={k12}").text      # offers land on the inquiry step (1.2)
     page = post_form(c, page, "/skrzynka")
     check("Sprawdź skrzynkę", "3" in flash(page), flash(page))
@@ -247,10 +262,19 @@ def main(argv: list[str] | None = None) -> int:
     page = post_form(c, page, "/rozliczenie/zatwierdz")
     check("Zatwierdzenie Bolka odrzucone", "Zatwierdzić musi inna osoba niż ta, która liczyła." in page)
     login(c, "Lolek")
+    home = c.get("/").text.split("Do zatwierdzenia", 1)[-1]
+    check("Start Lolka: rozdzielnik czeka w Do zatwierdzenia",
+          "Rozdzielnik" in home and "policzył(a) Bolek Mazur" in home and f"?krok={k61}" in home)
     page = c.get(f"/projekty/{p3}?krok={k61}").text
     page = post_form(c, page, "/rozliczenie/zatwierdz")
     x = c.get(f"/bloki/{k61}/rozliczenie/xlsx")
     check("Lolek zatwierdza, XLSX", x.status_code == 200 and x.content[:2] == b"PK", flash(page))
+    page = post_form(c, page, "/rozliczenie/przekaz")
+    w = db.row("SELECT tryb, zalaczniki FROM app.wiadomosc WHERE krok = %s AND szablon = 'rozdzielnik_ksiegowosc'",
+               (str(k61),))
+    check("Przekaż do księgowości: e-mail z XLSX i fakturami",
+          "przekazany do księgowości" in flash(page) and "Przekazano do księgowości:" in page and w is not None
+          and len(w["zalaczniki"]["nazwy_plikow"]) == 3 and (gmail or w["tryb"] == mail.CHANNEL_DEMO), flash(page))
 
     print("Beat 8: projekt demo w toku; uchwała na tych samych blokach")
     login(c, "Bolek")
@@ -267,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nWywołania AI: {len(calls)}")
     for row in calls:
         print(f"  {row['a']:<20} model={row['m']} z_pamieci={row['cache']} ok={row['ok']}")
+    if tryb_ai == "cache_only":
+        check("Tryb Tylko pamięć: każda odpowiedź AI z pamięci",
+              bool(calls) and all(r["cache"] == "true" and r["ok"] == "true" for r in calls),
+              f"{sum(r['cache'] == 'true' for r in calls)}/{len(calls)} z pamięci")
     bad = [n for n, ok, _ in LOG if not ok]
     print(f"\nWynik: {len(LOG) - len(bad)}/{len(LOG)} OK w {time.monotonic() - t0:.0f} s" + (f"; błędy: {bad}" if bad else ""))
     db.close()
